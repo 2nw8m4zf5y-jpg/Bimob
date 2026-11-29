@@ -4,7 +4,7 @@
 **Status:** DRAFT / PATCH CANDIDATE
 **Scope:** schema, registry JSON, Markdown contract
 **Branch target:** `feature/model-core-v1`
-**GitHub:** not changed by this local preparation
+**GitHub:** persisted as patch candidate in commit `dca06c3f69db884d24cf96b2f1bf11ce94df94fa`
 
 ## Changes
 
@@ -14,7 +14,7 @@
 - R14-06: explicit `anyOf` string SHA-256 or null for three checksum fields.
 
 ### `TEST-REGISTRY.json`
-- DEF-01: add Pilot critical refs to `TEST.PILOT2.DEFERRED.DEPS.001` and `TEST.PILOT3.CLOSURE.001`; section IDs copied from existing `pilot_refs`.
+- DEF-01: add Pilot critical refs to `TEST.PILOT2.DEFERRED.DEPS.001` and `TEST.PILOT3.CLOSURE.001`; exact refs: `PILOT / PASS-A-PILOT-SELECTION / PILOT-2-SCOPE-CLASSIFICATION` and `PILOT / PASS-A-PILOT-SELECTION / PILOT-3-DEPENDENCY-CLOSURE` (copied from existing `pilot_refs`).
 - DEF-02: `unreconciled_estimate` changed 90 → 96.
 
 ### `TEST-REGISTRY.md`
@@ -53,3 +53,7 @@
 - Baseline: `NOT_FROZEN`
 - Approval: `NOT_ASSIGNED`
 - Raw standalone source bytes: `NOT_VERIFIED`; source was extracted from combined DOCX
+
+## Repository persistence correction
+
+This candidate is already committed to `feature/model-core-v1`. GitHub status is `CHANGED` for this branch; `main` remains untouched. The initial local-preparation wording above has been corrected in this revision of the Delta record.
