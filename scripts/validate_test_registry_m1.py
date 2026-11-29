@@ -90,7 +90,7 @@ record("RC-18", "Checksum mismatch yields MISMATCH", mapping_integrity([bad])=="
 # RC-19/20: arithmetic and markdown contract.
 cr=registry.get("count_reconciliation",{})
 claimed=cr.get("claimed_count")
-reconciled=cr.get("reconciled_source_id_count")
+reconciled=cr.get("reconciled_source_id_count", cr.get("recovered_test_id_count"))
 estimate=cr.get("unreconciled_estimate")
 calc=max(0,claimed-reconciled) if isinstance(claimed,int) and isinstance(reconciled,int) else None
 record("RC-19", "Unreconciled arithmetic", calc is not None and estimate==calc, f"claimed={claimed}; reconciled={reconciled}; expected={calc}; actual={estimate}")
