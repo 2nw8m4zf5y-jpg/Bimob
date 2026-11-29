@@ -132,7 +132,7 @@ data class ModelRevision(
 
 enum class CommandFailureCode {
     STALE_REVISION, CANCELLED, VALIDATION_FAILED, COMMAND_FAILED, DEPENDENCY_REJECTED, EVALUATION_FAILED, ENGINE_LIMIT_EXCEEDED,
-    HISTORY_EMPTY, REVISION_OVERFLOW, EVENT_QUEUE_FULL
+    HISTORY_EMPTY, REVISION_OVERFLOW, EVENT_QUEUE_FULL, VALIDATOR_FAILED
 }
 
 sealed interface CommandResult {
@@ -156,6 +156,9 @@ sealed interface ModelEvent {
 enum class HistoryAction { UNDO, REDO }
 
 private data class HistoryEntry(val state: ModelRevision, val estimatedBytes: Long, val order: Long)
+private data class ValidationBinding(val id: String, val extension: ModelValidatorExtension)
+private class ModelValidatorExtensionFailure(val extensionId: String, cause: Exception) : RuntimeException(cause)
+private val VALIDATOR_EXTENSION_ID = Regex("^[a-z][a-z0-9]*(?:[._:-][a-z0-9]+)*$")
 
 /**
  * Writers serialize state changes under a monitor. Events are queued in commit order
@@ -174,7 +177,8 @@ class CommandBus(
     private val engineLimits: EngineLimits = EngineLimits(),
     initialRevisionNumber: Long = 0L,
     initialDependencyGraph: DependencyGraph = DependencyGraph.empty(),
-    initialDerivedValues: Map<DependencyNodeKey, DerivedValue> = emptyMap()
+    initialDerivedValues: Map<DependencyNodeKey, DerivedValue> = emptyMap(),
+    validationExtensions: List<ModelValidatorExtension> = emptyList()
 ) {
     private val configuredEvaluatorRegistry = evaluatorRegistry
     private val monitor = Any()
@@ -187,13 +191,26 @@ class CommandBus(
     private var nextHistoryOrder = 0L
     private var lastGestureId: String? = null
     private val listeners = mutableSetOf<(ModelEvent) -> Unit>()
+    private val validationBindings = validationExtensions.map { extension ->
+        val id = extension.id
+        require(id.length <= 128 && VALIDATOR_EXTENSION_ID.matches(id)) { "Invalid model-validator extension ID: $id" }
+        ValidationBinding(id, extension)
+    }.sortedBy { it.id }
 
     init {
         require(historyLimit >= 0) { "historyLimit must be non-negative" }
         require(pendingEventLimit > 0) { "pendingEventLimit must be positive" }
         require(historyMemoryBudgetBytes >= 0L) { "historyMemoryBudgetBytes must be non-negative" }
-        require(ModelValidator.validate(current.project).none { it.severity == ValidationSeverity.ERROR }) {
-            "Initial project must satisfy model invariants."
+        require(validationBindings.map { it.id }.distinct().size == validationBindings.size) {
+            "Model-validator extension IDs must be unique."
+        }
+        val initialIssues = try {
+            validateProject(current.project)
+        } catch (failure: ModelValidatorExtensionFailure) {
+            throw IllegalArgumentException("Initial project validator '${failure.extensionId}' failed.", failure)
+        }
+        require(initialIssues.none { it.severity == ValidationSeverity.ERROR }) {
+            "Initial project must satisfy model invariants and extension validation."
         }
     }
 
@@ -215,6 +232,7 @@ class CommandBus(
         gestureId: String? = null
     ): CommandResult {
         val committed: ModelRevision
+        val committedIssues: List<ValidationIssue>
         synchronized(monitor) {
             if (expectedRevision != null && expectedRevision != current.number) {
                 return CommandResult.Rejected(
@@ -261,7 +279,11 @@ class CommandBus(
             if (cancellation.isCancelled())
                 return CommandResult.Rejected(CommandFailureCode.CANCELLED, "Cancelled before validation.")
 
-            val issues = ModelValidator.validate(candidate)
+            val issues = try {
+                validateProject(candidate)
+            } catch (failure: ModelValidatorExtensionFailure) {
+                return validatorFailure(failure)
+            }
             if (issues.any { it.severity == ValidationSeverity.ERROR }) {
                 return CommandResult.Rejected(
                     CommandFailureCode.VALIDATION_FAILED,
@@ -288,11 +310,12 @@ class CommandBus(
             }
             current = ModelRevision(nextRevision, candidate, context.dependencyGraph, freezeDerivedValues(candidateValues))
             committed = current
+            committedIssues = issues
             lastGestureId = gestureId
             enqueueEvent(ModelEvent.RevisionCommitted(committed, mutation.label))
         }
         drainEvents()
-        return CommandResult.Committed(committed, ModelValidator.validate(committed.project))
+        return CommandResult.Committed(committed, committedIssues)
     }
 
     fun undo(expectedRevision: Long? = null): CommandResult = restore(HistoryAction.UNDO, expectedRevision)
@@ -300,6 +323,7 @@ class CommandBus(
 
     private fun restore(action: HistoryAction, expectedRevision: Long?): CommandResult {
         val restored: ModelRevision
+        val restoredIssues: List<ValidationIssue>
         synchronized(monitor) {
             if (expectedRevision != null && expectedRevision != current.number) {
                 return CommandResult.Rejected(
@@ -323,11 +347,39 @@ class CommandBus(
             }
             current = ModelRevision(nextRevision, target.state.project, target.state.dependencyGraph, freezeDerivedValues(target.state.derivedValues))
             restored = current
+            restoredIssues = issues
             lastGestureId = null
             enqueueEvent(ModelEvent.RevisionRestored(restored, action))
         }
         drainEvents()
-        return CommandResult.Committed(restored, ModelValidator.validate(restored.project))
+        return CommandResult.Committed(restored, restoredIssues)
+    }
+
+    private fun validateProject(project: Project): List<ValidationIssue> {
+        val issues = ModelValidator.validate(project).toMutableList()
+        validationBindings.forEach { binding ->
+            val extensionIssues = try {
+                val reported = binding.extension.validate(project)
+                require(reported.all { it.code.isNotBlank() && it.message.isNotBlank() }) {
+                    "Extension returned an issue with a blank code or message."
+                }
+                ArrayList(reported)
+            } catch (failure: Exception) {
+                throw ModelValidatorExtensionFailure(binding.id, failure)
+            }
+            issues.addAll(extensionIssues)
+        }
+        return java.util.Collections.unmodifiableList(ArrayList(issues))
+    }
+
+    private fun validatorFailure(failure: ModelValidatorExtensionFailure): CommandResult.Rejected {
+        val detail = failure.cause?.message ?: failure.cause?.javaClass?.simpleName ?: "Unknown failure"
+        val issue = ValidationIssue(
+            "extension.validator.execution_failed",
+            ValidationSeverity.ERROR,
+            "Validator '${failure.extensionId}' failed: $detail"
+        )
+        return CommandResult.Rejected(CommandFailureCode.VALIDATOR_FAILED, issue.message, listOf(issue))
     }
 
     private fun historyEntry(state: ModelRevision): HistoryEntry {

@@ -8,6 +8,7 @@ import com.bimob.app.core.model.ParameterDefinition
 import com.bimob.app.core.model.ParameterValue
 import com.bimob.app.core.model.Project
 import com.bimob.app.core.model.ValidationIssue
+import com.bimob.app.core.model.ModelValidatorExtension
 import java.util.Collections
 
 /** Identity is metadata; it never grants a provider permission to mutate the model. */
@@ -129,8 +130,10 @@ interface GeometryProvider : ExtensionProvider {
     fun generate(element: BimElement, context: GeometryContext): GeometryOutput
 }
 
-interface ValidatorProvider : ExtensionProvider {
-    fun validate(project: Project): List<ValidationIssue>
+interface ValidatorProvider : ExtensionProvider, ModelValidatorExtension {
+    override val id: String
+        get() = "${identity.extensionId}:${identity.contributionId}"
+    override fun validate(project: Project): List<ValidationIssue>
 }
 
 data class ScheduleColumn(val id: String, val title: String, val unitSymbol: String? = null) {
