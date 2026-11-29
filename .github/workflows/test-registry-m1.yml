@@ -36,7 +36,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12.7'
+          python-version: '3.12'
 
       - name: Install pinned validators
         run: |
@@ -47,6 +47,8 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts
+          python --version | tee artifacts/runtime-versions.txt
+          node --version | tee -a artifacts/runtime-versions.txt
           sha256sum docs/test-registry/schemas/test-registry.schema.json docs/test-registry/TEST-REGISTRY.json docs/test-registry/TEST-REGISTRY.md | tee artifacts/raw-sha256.txt
 
       - name: Ajv Draft 2020-12
