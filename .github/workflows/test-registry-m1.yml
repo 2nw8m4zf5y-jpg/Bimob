@@ -1,0 +1,65 @@
+name: NAGAPLAS Test Registry M1 Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: Branch or commit SHA to validate
+        required: true
+        default: feature/model-core-v1
+  push:
+    branches:
+      - feature/model-core-v1
+    paths:
+      - 'docs/test-registry/**'
+      - 'scripts/validate_test_registry_m1.py'
+      - '.github/workflows/test-registry-m1.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  m1-machine-validation:
+    name: Draft 2020-12 + Ajv + RC-01..RC-20
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.target_ref || github.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.18.0'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.7'
+
+      - name: Install pinned validators
+        run: |
+          npm install --no-save ajv@8.17.1 ajv-formats@3.0.1 ajv-cli@5.0.0
+          python -m pip install --no-cache-dir jsonschema==4.26.0 referencing==0.36.2
+
+      - name: Prepare evidence directory and raw SHA-256
+        run: |
+          mkdir -p artifacts
+          sha256sum docs/test-registry/schemas/test-registry.schema.json docs/test-registry/TEST-REGISTRY.json docs/test-registry/TEST-REGISTRY.md | tee artifacts/raw-sha256.txt
+
+      - name: Ajv Draft 2020-12
+        run: |
+          npx --no-install ajv-cli validate --spec=draft2020 -c ajv-formats -s docs/test-registry/schemas/test-registry.schema.json -d docs/test-registry/TEST-REGISTRY.json 2>&1 | tee artifacts/ajv-validation.log
+
+      - name: RC-01..RC-20
+        run: |
+          python scripts/validate_test_registry_m1.py 2>&1 | tee artifacts/rc-01-20-report.md
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-registry-m1-evidence-${{ github.sha }}
+          path: artifacts/
+          retention-days: 90
