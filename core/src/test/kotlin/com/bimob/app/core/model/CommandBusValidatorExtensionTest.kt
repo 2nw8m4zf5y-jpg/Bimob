@@ -93,7 +93,7 @@ class CommandBusValidatorExtensionTest {
             override val id = "com.example.architecture:review"
             override fun validate(project: Project) = emptyList<ValidationIssue>()
         }
-        assertTrue(runCatching { CommandBus(Project(), validationExtensions = listOf(first, duplicate)) }.isFailure)
+        assertTrue(runCatching { CommandBus(Project(name = "validator-id-test"), validationExtensions = listOf(first, duplicate)) }.isFailure)
         val malformed = object : ModelValidatorExtension {
             override val id = "Bad ID"
             override fun validate(project: Project) = emptyList<ValidationIssue>()
