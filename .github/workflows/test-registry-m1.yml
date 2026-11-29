@@ -45,15 +45,18 @@ jobs:
 
       - name: Prepare evidence directory and raw SHA-256
         run: |
+          set -o pipefail
           mkdir -p artifacts
           sha256sum docs/test-registry/schemas/test-registry.schema.json docs/test-registry/TEST-REGISTRY.json docs/test-registry/TEST-REGISTRY.md | tee artifacts/raw-sha256.txt
 
       - name: Ajv Draft 2020-12
         run: |
-          npx --no-install ajv-cli validate --spec=draft2020 -c ajv-formats -s docs/test-registry/schemas/test-registry.schema.json -d docs/test-registry/TEST-REGISTRY.json 2>&1 | tee artifacts/ajv-validation.log
+          set -o pipefail
+          npx --no-install ajv validate --spec=draft2020 -c ajv-formats -s docs/test-registry/schemas/test-registry.schema.json -d docs/test-registry/TEST-REGISTRY.json 2>&1 | tee artifacts/ajv-validation.log
 
       - name: RC-01..RC-20
         run: |
+          set -o pipefail
           python scripts/validate_test_registry_m1.py 2>&1 | tee artifacts/rc-01-20-report.md
 
       - name: Upload evidence
