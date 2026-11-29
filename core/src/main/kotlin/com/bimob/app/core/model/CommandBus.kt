@@ -340,7 +340,20 @@ class CommandBus(
             if (!hasEventCapacity())
                 return CommandResult.Rejected(CommandFailureCode.EVENT_QUEUE_FULL, "Pending event queue is full.")
 
-            val target = source.removeLast()
+            val target = source.last()
+            val issues = try {
+                validateProject(target.state.project)
+            } catch (failure: ModelValidatorExtensionFailure) {
+                return validatorFailure(failure)
+            }
+            if (issues.any { it.severity == ValidationSeverity.ERROR }) {
+                return CommandResult.Rejected(
+                    CommandFailureCode.VALIDATION_FAILED,
+                    "Restored model failed validation.",
+                    issues
+                )
+            }
+            source.removeLast()
             if (historyLimit > 0 && historyMemoryBudgetBytes > 0L) {
                 destination.addLast(historyEntry(current))
                 trimHistory()
