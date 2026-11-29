@@ -1,0 +1,987 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nagaplas.example/schemas/test-registry.schema.json",
+  "title": "NAGAPLAS Test Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "registry_id",
+    "version",
+    "status",
+    "registration_rules",
+    "source_inventory",
+    "mapping_documents",
+    "test_definitions",
+    "test_execution_records",
+    "evidence",
+    "definition_validation_results",
+    "approval_records",
+    "count_reconciliation",
+    "source_id_reconciliation"
+  ],
+  "properties": {
+    "registry_id": {
+      "const": "NAGAPLAS-TEST-REGISTRY"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "REVIEW",
+        "APPROVED",
+        "SUPERSEDED"
+      ]
+    },
+    "registration_rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "definition_vs_execution",
+        "placeholder_rule",
+        "status_separation",
+        "origin_separation",
+        "approval_governance",
+        "validation_governance",
+        "evidence_link_governance",
+        "version_consistency_governance",
+        "count_reconciliation_governance",
+        "category_marker_governance",
+        "valid_level_governance",
+        "reconciliation_governance",
+        "mapping_governance"
+      ],
+      "properties": {
+        "definition_vs_execution": {
+          "const": "SEPARATE"
+        },
+        "placeholder_rule": {
+          "const": "PLACEHOLDER_DOES_NOT_PASS_SCHEMA_AS_FULL_DEFINITION"
+        },
+        "status_separation": {
+          "const": "DEFINITION_VALIDITY_SEPARATE_FROM_EXECUTION_RESULT"
+        },
+        "origin_separation": {
+          "const": "REGISTERED_NOT_EQUAL_APPROVED"
+        },
+        "approval_governance": {
+          "const": "APPROVAL_REQUIRES_APPROVAL_RECORD"
+        },
+        "validation_governance": {
+          "const": "VALID_REQUIRES_MATCHING_VALIDATION_RECORD"
+        },
+        "evidence_link_governance": {
+          "const": "PASS_REQUIRES_VERIFIED_EVIDENCE"
+        },
+        "version_consistency_governance": {
+          "const": "VALIDATION_APPROVAL_REQUIRE_CURRENT_VERSION"
+        },
+        "count_reconciliation_governance": {
+          "const": "RECONCILIATION_INCOMPLETE_UNTIL_EXACT_IDS"
+        },
+        "category_marker_governance": {
+          "const": "CATEGORY_MARKERS_DO_NOT_COUNT_TOWARD_CLAIMED"
+        },
+        "valid_level_governance": {
+          "const": "DEFINITION_VALID_AND_REGISTRY_VALID_ARE_SEPARATE"
+        },
+        "reconciliation_governance": {
+          "const": "DISPOSITION_DEFINES_RECONCILED_NOT_UNRESOLVED"
+        },
+        "mapping_governance": {
+          "const": "ONE_SOURCE_ID_TO_ONE_REGISTRY_ID"
+        }
+      }
+    },
+    "source_inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory_id",
+        "inventory_type",
+        "source_document_ref",
+        "source_document_format",
+        "inventory_version",
+        "verification_status",
+        "claimed_count"
+      ],
+      "properties": {
+        "inventory_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inventory_type": {
+          "const": "TEST_ID_INVENTORY"
+        },
+        "source_document_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_document_format": {
+          "enum": [
+            "CSV",
+            "JSON",
+            "YAML",
+            "TXT_LINES",
+            "NOT_AVAILABLE"
+          ]
+        },
+        "inventory_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification_status": {
+          "enum": [
+            "UNVERIFIED",
+            "VERIFIED",
+            "MISMATCH"
+          ]
+        },
+        "claimed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inventory_checksum": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verified_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "verified_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "mapping_documents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mapping_document"
+      }
+    },
+    "test_definitions": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/full_definition"
+          },
+          {
+            "$ref": "#/$defs/reconstruction_placeholder"
+          },
+          {
+            "$ref": "#/$defs/category_marker"
+          }
+        ]
+      }
+    },
+    "test_execution_records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/execution_record"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence_record"
+      }
+    },
+    "definition_validation_results": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/definition_validation_result"
+      }
+    },
+    "approval_records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/approval_record"
+      }
+    },
+    "count_reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claimed_count",
+        "registered_full_count",
+        "reconstruction_placeholder_count",
+        "placeholder_category_count",
+        "recovered_test_id_count",
+        "unreconciled_estimate",
+        "reconciliation_status"
+      ],
+      "properties": {
+        "claimed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "registered_full_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reconstruction_placeholder_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "placeholder_category_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recovered_test_id_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unreconciled_estimate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reconciliation_status": {
+          "enum": [
+            "COMPLETE",
+            "INCOMPLETE_UNTIL_EXACT_IDS_RECOVERED"
+          ]
+        }
+      }
+    },
+    "source_id_reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "records",
+        "status"
+      ],
+      "properties": {
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reconciliation_record"
+          }
+        },
+        "status": {
+          "enum": [
+            "INCOMPLETE",
+            "COMPLETE"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "traceability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirement_refs",
+        "contract_refs",
+        "critical_refs",
+        "included_feature_refs",
+        "deferred_limited_feature_refs",
+        "change_record_refs",
+        "pilot_refs",
+        "evidence_refs"
+      ],
+      "properties": {
+        "requirement_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "contract_refs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "doc_id",
+              "section_id",
+              "resolution_status"
+            ],
+            "properties": {
+              "doc_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resolution_status": {
+                "enum": [
+                  "SOURCE_VERIFIED",
+                  "RECONSTRUCTED",
+                  "UNRESOLVED"
+                ]
+              }
+            }
+          }
+        },
+        "critical_refs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref_type",
+              "ref_id"
+            ],
+            "properties": {
+              "ref_type": {
+                "enum": [
+                  "CONTRACT",
+                  "PILOT"
+                ]
+              },
+              "ref_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "included_feature_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^F[0-9]{3}$"
+          }
+        },
+        "deferred_limited_feature_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^F[0-9]{3}$"
+          }
+        },
+        "change_record_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "pilot_refs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "doc_id",
+              "section_id",
+              "resolution_status"
+            ],
+            "properties": {
+              "doc_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resolution_status": {
+                "enum": [
+                  "SOURCE_VERIFIED",
+                  "RECONSTRUCTED",
+                  "UNRESOLVED"
+                ]
+              }
+            }
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "contract_refs": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "contract_refs"
+                ]
+              },
+              {
+                "properties": {
+                  "pilot_refs": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "pilot_refs"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "critical_refs": {
+                "minItems": 1
+              }
+            },
+            "required": [
+              "critical_refs"
+            ]
+          }
+        }
+      ]
+    },
+    "full_definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "test_id",
+        "registration_status",
+        "validation_status",
+        "definition_origin",
+        "approval_status",
+        "approval_record_ref",
+        "test_type",
+        "traceability",
+        "preconditions",
+        "input",
+        "execution_path",
+        "expected_result",
+        "definition_version"
+      ],
+      "properties": {
+        "test_id": {
+          "type": "string",
+          "pattern": "^TEST\\.[A-Z0-9_.]+\\.[0-9]{3}$"
+        },
+        "registration_status": {
+          "const": "REGISTERED"
+        },
+        "validation_status": {
+          "enum": [
+            "NOT_VALIDATED",
+            "VALID",
+            "INVALID",
+            "INCOMPLETE"
+          ]
+        },
+        "definition_origin": {
+          "enum": [
+            "SOURCE_DERIVED",
+            "CONTRACT_DERIVED",
+            "PROJECT_DESIGNED",
+            "RECONSTRUCTED_FROM_CONVERSATION"
+          ]
+        },
+        "approval_status": {
+          "enum": [
+            "PENDING",
+            "APPROVED",
+            "REJECTED"
+          ]
+        },
+        "approval_record_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "test_type": {
+          "enum": [
+            "UNIT",
+            "INTEGRATION",
+            "E2E",
+            "NEGATIVE",
+            "SECURITY",
+            "REGRESSION",
+            "SMOKE",
+            "ACCEPTANCE",
+            "PERFORMANCE"
+          ]
+        },
+        "traceability": {
+          "$ref": "#/$defs/traceability"
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "input": {
+          "type": "object"
+        },
+        "execution_path": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "expected_result": {
+          "type": "object"
+        },
+        "definition_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "reconstruction_placeholder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "test_id",
+        "registration_status",
+        "validation_status",
+        "original_test_id",
+        "source_mapping_ref",
+        "definition_origin"
+      ],
+      "properties": {
+        "test_id": {
+          "type": "string",
+          "pattern": "^TEST\\.[A-Z0-9_.]+\\.[0-9]{3}$"
+        },
+        "registration_status": {
+          "const": "RECONSTRUCTION_PLACEHOLDER"
+        },
+        "validation_status": {
+          "const": "NOT_VALIDATED"
+        },
+        "original_test_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_mapping_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition_origin": {
+          "const": "RECONSTRUCTED_FROM_CONVERSATION"
+        }
+      }
+    },
+    "category_marker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "test_id",
+        "registration_status",
+        "validation_status",
+        "execution_status",
+        "category_marker",
+        "counts_toward_claimed",
+        "reason"
+      ],
+      "properties": {
+        "test_id": {
+          "type": "string",
+          "pattern": "^TEST\\.[A-Z0-9_.]+\\.[0-9]{3}$"
+        },
+        "registration_status": {
+          "const": "NOT_REGISTERED"
+        },
+        "validation_status": {
+          "const": "NOT_VALIDATED"
+        },
+        "execution_status": {
+          "const": "NOT_RUN"
+        },
+        "category_marker": {
+          "const": true
+        },
+        "counts_toward_claimed": {
+          "const": false
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "execution_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution_id",
+        "test_id",
+        "definition_version",
+        "commit_sha",
+        "execution_status",
+        "timestamp"
+      ],
+      "properties": {
+        "execution_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_id": {
+          "type": "string",
+          "pattern": "^TEST\\.[A-Z0-9_.]+\\.[0-9]{3}$"
+        },
+        "definition_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "execution_status": {
+          "enum": [
+            "RUNNING",
+            "PASS",
+            "FAIL",
+            "BLOCKED",
+            "SKIPPED"
+          ]
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidence_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "execution_id",
+        "test_id",
+        "evidence_type",
+        "artifact_hash",
+        "evidence_integrity_status"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "execution_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_id": {
+          "type": "string",
+          "pattern": "^TEST\\.[A-Z0-9_.]+\\.[0-9]{3}$"
+        },
+        "evidence_type": {
+          "enum": [
+            "LOG",
+            "SCREENSHOT",
+            "TRACE",
+            "SNAPSHOT",
+            "CORE_OUTPUT"
+          ]
+        },
+        "artifact_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "evidence_integrity_status": {
+          "enum": [
+            "VERIFIED",
+            "MISSING",
+            "HASH_MISMATCH",
+            "UNAVAILABLE"
+          ]
+        }
+      }
+    },
+    "definition_validation_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "validation_id",
+        "test_id",
+        "definition_version",
+        "validation_status",
+        "validated_at"
+      ],
+      "properties": {
+        "validation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_id": {
+          "type": "string",
+          "pattern": "^TEST\\.[A-Z0-9_.]+\\.[0-9]{3}$"
+        },
+        "definition_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "validation_status": {
+          "enum": [
+            "VALID",
+            "INVALID",
+            "INCOMPLETE"
+          ]
+        },
+        "validated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "approval_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approval_id",
+        "test_id",
+        "definition_version",
+        "approver_role",
+        "approver_ref",
+        "decision",
+        "decided_at"
+      ],
+      "properties": {
+        "approval_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_id": {
+          "type": "string",
+          "pattern": "^TEST\\.[A-Z0-9_.]+\\.[0-9]{3}$"
+        },
+        "definition_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "approver_role": {
+          "enum": [
+            "QA",
+            "Architect",
+            "DomainExpert",
+            "TechLead"
+          ]
+        },
+        "approver_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision": {
+          "enum": [
+            "APPROVED",
+            "REJECTED"
+          ]
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "reconciliation_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "original_test_id",
+        "disposition",
+        "reconstruction_status"
+      ],
+      "properties": {
+        "original_test_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "disposition": {
+          "enum": [
+            "REGISTERED",
+            "DEFERRED",
+            "EXCLUDED_WITH_APPROVAL",
+            "RECONSTRUCTED"
+          ]
+        },
+        "reconstruction_status": {
+          "enum": [
+            "SOURCE_MAPPED_ONLY",
+            "PLACEHOLDER_CREATED",
+            "FULL_DEFINITION_CREATED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "registry_test_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "justification": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approval_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_mapping": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "mapping_type",
+            "mapping_ref"
+          ],
+          "properties": {
+            "mapping_type": {
+              "enum": [
+                "DIRECT",
+                "RECONSTRUCTED"
+              ]
+            },
+            "mapping_ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mapping_checksum": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "mapping_document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mapping_id",
+        "mapping_version",
+        "mapping_checksum_algorithm",
+        "records"
+      ],
+      "properties": {
+        "mapping_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mapping_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "mapping_checksum_algorithm": {
+          "const": "SHA-256"
+        },
+        "mapping_checksum": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "original_test_id",
+              "registry_test_id",
+              "mapping_type"
+            ],
+            "properties": {
+              "original_test_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "registry_test_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mapping_type": {
+                "enum": [
+                  "DIRECT",
+                  "RECONSTRUCTED"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
