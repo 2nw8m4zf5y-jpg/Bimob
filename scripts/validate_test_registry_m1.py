@@ -41,14 +41,23 @@ version_paths = [
     ("approval_record.definition_version", schema["$defs"]["approval_record"]["properties"].get("definition_version")),
     ("mapping_document.mapping_version", schema["$defs"]["mapping_document"]["properties"].get("mapping_version")),
 ]
-pattern = next((v.get("pattern") for _, v in version_paths if isinstance(v, dict) and v.get("pattern")), None)
-semver = re.compile(pattern or r"^$")
-record("RC-03", "SemVer valid 0.0.0", bool(pattern) and bool(semver.fullmatch("0.0.0")), f"pattern={pattern}")
-record("RC-04", "SemVer valid 1.2.3", bool(pattern) and bool(semver.fullmatch("1.2.3")), f"pattern={pattern}")
-record("RC-05", "SemVer valid multi-digit", bool(pattern) and bool(semver.fullmatch("10.12.3")), f"pattern={pattern}")
-record("RC-06", "SemVer rejects leading major zero", bool(pattern) and not semver.fullmatch("01.2.3"), f"pattern={pattern}")
-record("RC-07", "SemVer rejects leading minor zero", bool(pattern) and not semver.fullmatch("1.02.3"), f"pattern={pattern}")
-record("RC-08", "SemVer rejects leading patch zero", bool(pattern) and not semver.fullmatch("1.2.03"), f"pattern={pattern}")
+EXPECTED_SEMVER_PATTERN = r"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+all_six_match = all(
+    isinstance(v, dict) and v.get("pattern") == EXPECTED_SEMVER_PATTERN
+    for _, v in version_paths
+)
+semver = re.compile(EXPECTED_SEMVER_PATTERN)
+semver_probes = [
+    ("RC-03", "SemVer valid 0.0.0", "0.0.0", True),
+    ("RC-04", "SemVer valid 1.2.3", "1.2.3", True),
+    ("RC-05", "SemVer valid multi-digit", "10.12.3", True),
+    ("RC-06", "SemVer rejects leading major zero", "01.2.3", False),
+    ("RC-07", "SemVer rejects leading minor zero", "1.02.3", False),
+    ("RC-08", "SemVer rejects leading patch zero", "1.2.03", False),
+]
+for rc, name, value, should_match in semver_probes:
+    probe_ok = bool(semver.fullmatch(value)) == should_match
+    record(rc, name, all_six_match and probe_ok, f"all_6_fields_match={all_six_match}; probe={value}; expected_match={should_match}")
 
 # RC-09..11: condition on traceability contract/pilot refs.
 empty_critical = {"requirement_refs": [], "contract_refs": [{"doc_id":"X","section_id":"Y","resolution_status":"UNRESOLVED"}],
