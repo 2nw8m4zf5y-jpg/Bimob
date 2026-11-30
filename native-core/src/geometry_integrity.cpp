@@ -60,7 +60,10 @@ IntersectionKind classify_intersection(const Segment2d&s,const Segment2d&t) noex
  }
  const int o1=orientation(s.a,s.b,t.a),o2=orientation(s.a,s.b,t.b),o3=orientation(t.a,t.b,s.a),o4=orientation(t.a,t.b,s.b);
  if(o1*o2<0&&o3*o4<0)return IntersectionKind::ProperIntersection;
- if((o1==0&&point_on_segment(t.a,s.a,s.b))||(o2==0&&point_on_segment(t.b,s.a,s.b))||(o3==0&&point_on_segment(s.a,t.a,t.b))||(o4==0&&point_on_segment(s.b,t.a,t.b)))return IntersectionKind::EndpointTouch;
+ if(o1==0&&point_on_segment(t.a,s.a,s.b))return IntersectionKind::EndpointTouch;
+ if(o2==0&&point_on_segment(t.b,s.a,s.b))return IntersectionKind::EndpointTouch;
+ if(o3==0&&point_on_segment(s.a,t.a,t.b))return IntersectionKind::EndpointTouch;
+ if(o4==0&&point_on_segment(s.b,t.a,t.b))return IntersectionKind::EndpointTouch;
  return IntersectionKind::Disjoint;
 }
 IntegrityReport validate_wall(const WallSegmentSpec&w) {
