@@ -1,7 +1,7 @@
 # NAGAPLAS M2 — Source Discovery Record
 
 **Record:** M2-SOURCE-DISCOVERY-001  
-**Version:** 0.1.2  
+**Version:** 0.1.3  
 **Status:** DRAFT / PARTIAL / NOT CANONICAL  
 **Branch:** `feature/model-core-v1`  
 **Commit chain:** `3464323` → `7125400` → `a709075` → `8198828`  
@@ -70,7 +70,7 @@ Added a standalone Python validator and regression tests (no external dependency
 
 Regression tests cover duplicate IDs, empty occurrences, count mismatch, invalid SHA-256, canonical flag mismatch and missing locator. CI runs M2 validation separately from M1 schema validation; M2 candidates are not fed into canonical Registry schema.
 
-## 7. M2 status
+## 7. CI verification of M2-AUD-04\n\n- Run #14 / ID `46357698993`: **SUCCESS** (20s workflow; validation job success).\n- Commit: `c3a89c497e958897f7419d1bae980fe89615de10`.\n- M1: 20/20 PASS. M2 candidate checks: 8/8 PASS. Regression tests: 7/7 PASS.\n- Evidence artifact: `test-registry-m1-evidence-c3a89c497e958897f7419d1bae980fe89615de10`, 2,168 bytes, SHA-256 `67a18634bce9952ab5c0d0d1a352c69567cd88a17548ab937e1817544aa6ab31`.\n- A transient failed run #13 was caused by an escaped literal `\\n` in the workflow path filter; corrected before Run #14. The canonical ID regex escaping and Library source SHA were also corrected and verified on the passing commit.\n\n## 8. M2 status
 - SOURCE_DISCOVERY: PARTIAL (Library text-artifact scan exhausted)
 - CANDIDATE_IDS: 23 / occurrences: 41
 - ORIGINAL_INVENTORY: NOT_RECOVERED
@@ -80,7 +80,7 @@ Regression tests cover duplicate IDs, empty occurrences, count mismatch, invalid
 - CS-03…CS-09: NOT_RECOVERED
 - QA INVENTORY: NOT_RECOVERED
 - LEGACY ID MAPPING: NOT_CREATED
-- M2 CI structural checks: added; awaiting CI result on this commit
+- M2 CI structural checks: VERIFIED PASS in Run #14 on commit `c3a89c497e958897f7419d1bae980fe89615de10`
 
-## 8. Next
+## 9. Next
 M2 source search is timeboxed and exhausted for currently listed Library text artifacts. Continue development of C++20 Core with source provenance discipline: recovered/direct IDs may be mapped; missing historical IDs must remain missing and any necessary reconstructed/project-designed tests must be explicitly labeled, with mapping document and evidence. Do not present reconstructed IDs as recovered originals.
