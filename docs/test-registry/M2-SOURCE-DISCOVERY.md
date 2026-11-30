@@ -24,7 +24,7 @@ These artifacts were materialized from ChatGPT Library and hashed as the exact r
 | Feature source | NAGAPLAS_Features_F001_F120.csv | 101,404 | da4980a175ed1bd8c440a98b4249e89b32dd03df93e18bddf170a6d48ee453bf | Feature inventory, not Test-ID inventory |
 
 ## 4. Candidate Test IDs
-Extraction used exact-token regex `TEST\\.[A-Z0-9_.-]+`, then exact-string deduplication. CS-01 yielded 13 IDs; CS-02 yielded 12; combined unique set is 23. Duplicates across sources: TEST.LIFECYCLE.001 and TEST.SCHEMA.NEGATIVE.001.
+Extraction used exact-token regex `TEST\.[A-Z0-9_.-]+`, then exact-string deduplication. CS-01 yielded 13 IDs; CS-02 yielded 12; combined unique set is 23. Duplicates across sources: TEST.LIFECYCLE.001 and TEST.SCHEMA.NEGATIVE.001.
 
 The detailed source-to-ID list is in `M2-CANDIDATE-TEST-IDS.json`.
 
