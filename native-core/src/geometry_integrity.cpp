@@ -35,7 +35,7 @@ IntegrityReport error(ErrorCode code,const char*message,std::vector<std::string>
 bool valid_id(const std::string&id) noexcept {
  if(id.empty()||id.size()>128)return false;
  for(unsigned char c:id) {
-  if(!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='.'||c=='_'||c==':'||c=='-')return false;
+  if(!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='.'||c=='_'||c==':'||c=='-'))return false;
  }
  return true;
 }
