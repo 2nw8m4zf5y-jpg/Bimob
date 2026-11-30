@@ -35,12 +35,14 @@ jobs:
       - name: Build native core
         run: cmake --build build/native-core --parallel
       - name: Test native contracts
-        run: ctest --test-dir build/native-core --output-on-failure --output-junit build/native-core/ctest-results.xml
+        run: |
+          ctest --test-dir build/native-core --output-on-failure --output-junit "${{ github.workspace }}/build/native-core/ctest-results.xml"
+          test -s "${{ github.workspace }}/build/native-core/ctest-results.xml"
       - name: Validate native parity snapshot outputs
         run: python3 scripts/validate_native_parity_outputs.py
       - name: Build and test Kotlin core and Android app
         run: gradle :core:test testDebugUnitTest assembleDebug
-      - name: Upload test reports
+      - name: Upload Kotlin test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -48,8 +50,14 @@ jobs:
           path: |
             core/build/test-results/test/
             core/build/reports/tests/test/
-            build/native-core/ctest-results.xml
           if-no-files-found: warn
+      - name: Upload native test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nagaplas-native-test-reports
+          path: ${{ github.workspace }}/build/native-core/ctest-results.xml
+          if-no-files-found: error
       - name: Validate Kotlin parity snapshot outputs
         run: python3 scripts/validate_kotlin_parity_outputs.py
       - name: Upload APK

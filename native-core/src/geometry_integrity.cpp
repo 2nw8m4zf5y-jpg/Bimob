@@ -28,6 +28,7 @@ bool point_on_segment(Point2d p,Point2d a,Point2d b) noexcept {
 }
 struct Aabb { double min_x,min_y,max_x,max_y; };
 Aabb bounds(const Segment2d&s) noexcept { return {std::min(s.a.x,s.b.x),std::min(s.a.y,s.b.y),std::max(s.a.x,s.b.x),std::max(s.a.y,s.b.y)}; }
+bool same_point(Point2d a,Point2d b) noexcept { return std::hypot(a.x-b.x,a.y-b.y)<=kEpsilonMm; }
 bool disjoint_aabb(const Aabb&a,const Aabb&b) noexcept {
  return a.max_x+kEpsilonMm<b.min_x||b.max_x+kEpsilonMm<a.min_x||a.max_y+kEpsilonMm<b.min_y||b.max_y+kEpsilonMm<a.min_y;
 }
@@ -98,10 +99,20 @@ IntegrityReport validate_contour(const std::vector<Point2d>&points,bool closed) 
   if(length(first)<kMinSegmentLengthMm)return error(ErrorCode::SegmentTooShort,"edge <1 mm");
   const Aabb first_box=bounds(first);
   for(std::size_t j=i+1;j<edge_count;++j){
-   if(j==i+1||(closed&&i==0&&j==edge_count-1))continue;
    Segment2d second{points[j],points[(j+1)%points.size()]};
    if(disjoint_aabb(first_box,bounds(second)))continue;
-   if(classify_intersection(first,second)!=IntersectionKind::Disjoint)return error(ErrorCode::SelfIntersection,"self crossing");
+   const bool adjacent=(j==i+1)||(closed&&i==0&&j==edge_count-1);
+   const Point2d shared=closed&&i==0&&j==edge_count-1?points[0]:points[i+1];
+   const auto kind=classify_intersection(first,second);
+   if(!adjacent){if(kind!=IntersectionKind::Disjoint)return error(ErrorCode::SelfIntersection,"self crossing");continue;}
+   const bool expected_shared=closed&&i==0&&j==edge_count-1
+       ? same_point(first.a,shared)&&same_point(second.b,shared)
+       : same_point(first.b,shared)&&same_point(second.a,shared);
+   const Point2d first_other=closed&&i==0&&j==edge_count-1?first.b:first.a;
+   const Point2d second_other=closed&&i==0&&j==edge_count-1?second.a:second.b;
+   const bool extra_contact=point_on_segment(first_other,second.a,second.b)||point_on_segment(second_other,first.a,first.b);
+   if(kind!=IntersectionKind::EndpointTouch||!expected_shared||extra_contact)
+       return error(kind==IntersectionKind::CollinearOverlap?ErrorCode::CollinearOverlap:ErrorCode::SelfIntersection,"invalid adjacent edge contact");
   }
  }
  return {};

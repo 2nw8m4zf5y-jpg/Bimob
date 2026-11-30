@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
 namespace nagaplas::geometry {
@@ -10,7 +11,7 @@ struct Point2d { double x{}, y{}; };
 struct Segment2d { Point2d a, b; };
 struct WallSegmentSpec { std::string id; Segment2d axis; double thickness_mm{}, height_mm{}; };
 enum class IntersectionKind { Disjoint, ProperIntersection, EndpointTouch, CollinearOverlap };
-enum class ErrorCode { None, InvalidId, NonFinite, CoordinateOutOfBounds, SegmentTooShort, InvalidThickness, InvalidHeight, DuplicateId, SelfIntersection, DuplicateSegment, CollinearOverlap };
+enum class ErrorCode : int32_t { None=0, InvalidId=1, NonFinite=2, SegmentTooShort=3, InvalidThickness=4, InvalidHeight=5, DuplicateId=6, SelfIntersection=7, DuplicateSegment=8, CollinearOverlap=9, CoordinateOutOfBounds=10 };
 struct IntegrityReport { bool is_valid{true}; ErrorCode error_code{ErrorCode::None}; std::string diagnostic; std::vector<std::string> problem_ids; };
 double length(const Segment2d&) noexcept;
 IntersectionKind classify_intersection(const Segment2d&, const Segment2d&) noexcept;
