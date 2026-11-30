@@ -26,7 +26,7 @@ void t2(){expect_valid(validate_wall(wall("wall-1",{{0,0},{100,0}})));
  expect_valid(validate_wall(wall("micro",{{0,0},{1.0001,0}})));
  expect_invalid(validate_wall(wall("short",{{0,0},{.9999,0}})),ErrorCode::SegmentTooShort,{"short"});
  expect_invalid(validate_wall(wall("nan",{{NAN,0},{100,0}})),ErrorCode::NonFinite,{"nan"});
- expect_invalid(validate_wall(wall("thickness",{{0,0},{100,0}})),ErrorCode::InvalidThickness,{"thickness"});
+ expect_invalid(validate_wall({"thickness",{{0,0},{100,0}},0,2700}),ErrorCode::InvalidThickness,{"thickness"});
  expect_invalid(validate_wall({"height",{{0,0},{100,0}},200,99}),ErrorCode::InvalidHeight,{"height"});
  expect_invalid(validate_segments({wall("dup",{{0,0},{100,0}}),wall("dup",{{0,10},{100,10}})}),ErrorCode::DuplicateId,{"dup"});}
 void t2geom(){assert(classify_intersection({{0,0},{2,2}},{{0,2},{2,0}})==IntersectionKind::ProperIntersection);
