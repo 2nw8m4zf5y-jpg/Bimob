@@ -17,8 +17,8 @@ void t1(){using namespace nagaplas::units;assert(mm_to_m(Millimeters(2500))==2.5
 void t2(){expect_valid(validate_wall(wall("wall-1",{{0,0},{100,0}})));
  expect_invalid(validate_wall(wall("",{{0,0},{100,0}})),ErrorCode::InvalidId,{""});
  expect_invalid(validate_wall(wall("bad id",{{0,0},{100,0}})),ErrorCode::InvalidId,{"bad id"});
- expect_invalid(validate_wall(wall("control\\x01",{{0,0},{100,0}})),ErrorCode::InvalidId,{"control\\x01"});
- expect_invalid(validate_wall(wall(std::string("ab\0cd",5),{{0,0},{100,0}})),ErrorCode::InvalidId,{std::string("ab\\0cd",5)});
+ expect_invalid(validate_wall(wall("control\x01",{{0,0},{100,0}})),ErrorCode::InvalidId,{"control\\x01"});
+ expect_invalid(validate_wall(wall(std::string("ab\0cd",5),{{0,0},{100,0}})),ErrorCode::InvalidId,{std::string("ab\0cd",5)});
  expect_invalid(validate_wall(wall(std::string(129,'x'),{{0,0},{100,0}})),ErrorCode::InvalidId,{std::string(129,'x')});
  expect_invalid(validate_wall(wall("oversize",{{1e12+1,0},{1e12+101,0}})),ErrorCode::CoordinateOutOfBounds,{"oversize"});
  expect_valid(validate_wall(wall("large",{{1e9,1e9},{1e9+100,1e9}})));

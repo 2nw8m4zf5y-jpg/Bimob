@@ -39,6 +39,7 @@ bool valid_id(const std::string&id) noexcept {
  }
  return true;
 }
+bool coordinates_valid(const Segment2d&s) noexcept { return in_domain(s.a)&&in_domain(s.b); }
 }
 double length(const Segment2d&s) noexcept { return std::hypot(s.b.x-s.a.x,s.b.y-s.a.y); }
 IntersectionKind classify_intersection(const Segment2d&s,const Segment2d&t) noexcept {
