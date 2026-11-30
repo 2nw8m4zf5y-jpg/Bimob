@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-CANONICAL = re.compile(r"^TEST\\.[A-Z0-9_.]+\\.[0-9]{3}$")
+CANONICAL = re.compile(r"^TEST\.[A-Z0-9_.]+\.[0-9]{3}$")
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
 
 
