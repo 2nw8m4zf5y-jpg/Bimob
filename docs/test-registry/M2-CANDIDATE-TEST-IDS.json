@@ -1,6 +1,6 @@
 {
   "document_id": "NAGAPLAS-M2-CANDIDATE-TEST-ID-EXTRACTION",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "status": "DRAFT / PARTIAL / NOT_CANONICAL",
   "claimed_inventory_count": 96,
   "canonical_inventory_recovered": false,
@@ -55,6 +55,36 @@
       "size_bytes": 101404,
       "sha256": "da4980a175ed1bd8c440a98b4249e89b32dd03df93e18bddf170a6d48ee453bf",
       "origin": "Feature ID source; not a test inventory"
+    },
+    "Вставленный текст(1).txt": {
+      "size_bytes": 36320,
+      "sha256": "805d5396fd2ab7391366a00b9bda33c17c26d07085d67a14cdafefa78f01e829",
+      "origin": "Library text artifact; UI implementation; scanned, not source inventory"
+    },
+    "Вставленный текст(2).txt": {
+      "size_bytes": 17230,
+      "sha256": "3a3d74f4fc7bea1093573d62e871ef828934e7b4a6d34926ef3fe4b1f8538d2f",
+      "origin": "Library text artifact; architecture critique; scanned, not source inventory"
+    },
+    "Вставленный текст(5).txt": {
+      "size_bytes": 16058,
+      "sha256": "960f65be6e9bfcf8c0b157b5fd5f93c40354bdf2c05be9b01c1294b951910de5",
+      "origin": "Library text artifact; JSON Schema candidate"
+    },
+    "Вставленный текст(6).txt": {
+      "size_bytes": 13109,
+      "sha256": "32442642fa5921887c7177129e8557dc59d2d222bd4bbe1635e548e5ad17e0d7",
+      "origin": "Library text artifact; Registry candidate, inventory list absent"
+    },
+    "Вставленный текст(7).txt": {
+      "size_bytes": 15008,
+      "sha256": "97d34cbcdf61d0a691970d2f27431e9a632768586f2456ab2d8c8c353a6fd84",
+      "origin": "Library text artifact; registry reconciliation rules, no source ID list"
+    },
+    "Вставленный текст.txt": {
+      "size_bytes": 26241,
+      "sha256": "8f88adf82e82c1d60602216b6b5703faa59e28588b1897997e1a95479b811afb",
+      "origin": "Library text artifact; build log"
     }
   },
   "ids_by_source": {
@@ -549,5 +579,81 @@
   "cross_source_duplicate_ids": [
     "TEST.LIFECYCLE.001",
     "TEST.SCHEMA.NEGATIVE.001"
-  ]
+  ],
+  "library_scan": {
+    "scan_scope": "All Library listing items, then all available files matching Вставленный текст*.txt (numbered 1-7 plus unnumbered).",
+    "scanned_text_artifacts": [
+      {
+        "name": "Вставленный текст.txt",
+        "size_bytes": 26241,
+        "sha256": "8f88adf82e82c1d60602216b6b5703faa59e28588b1897997e1a95479b811afb",
+        "classification": "Build log; not a source inventory"
+      },
+      {
+        "name": "Вставленный текст(1).txt",
+        "size_bytes": 36320,
+        "sha256": "805d5396fd2ab7391366a00b9bda33c17c26d07085d67a14cdafefa78f01e829",
+        "classification": "Kotlin UI implementation text; no CS or Test IDs"
+      },
+      {
+        "name": "Вставленный текст(2).txt",
+        "size_bytes": 17230,
+        "sha256": "3a3d74f4fc7bea1093573d62e871ef828934e7b4a6d34926ef3fe4b1f8538d2f",
+        "classification": "Architecture critique/proposal; no CS or Test IDs"
+      },
+      {
+        "name": "Вставленный текст(3).txt",
+        "size_bytes": 18670,
+        "sha256": "7b39ab6cecb54e8a7fc140287ff7829ea9b1a5e51ccc9f200f1e8bd27b59f219",
+        "classification": "CS-01 draft, source already extracted"
+      },
+      {
+        "name": "Вставленный текст(4).txt",
+        "size_bytes": 22432,
+        "sha256": "74dd7a04374e1936ae94e6b65877f89469dc34de14b03a7a2f8a91d095bc6883",
+        "classification": "CS-02 draft, source already extracted"
+      },
+      {
+        "name": "Вставленный текст(5).txt",
+        "size_bytes": 16058,
+        "sha256": "960f65be6e9bfcf8c0b157b5fd5f93c40354bdf2c05be9b01c1294b951910de5",
+        "classification": "JSON Schema candidate; references TEST_ID_INVENTORY type, not source list"
+      },
+      {
+        "name": "Вставленный текст(6).txt",
+        "size_bytes": 13109,
+        "sha256": "32442642fa5921887c7177129e8557dc59d2d222bd4bbe1635e548e5ad17e0d7",
+        "classification": "Registry candidate; declares claimed_count 96, inventory version NOT_RECOVERED, checksum null; includes category marker placeholders"
+      },
+      {
+        "name": "Вставленный текст(7).txt",
+        "size_bytes": 15008,
+        "sha256": "97d34cbcdf61d0a691970d2f27431e9a632768586f2456ab2d8c8c353a6fd84",
+        "classification": "Registry draft/reconciliation specification; states claimed_count 96 but contains no source inventory IDs"
+      }
+    ],
+    "search_terms": [
+      "CS-03",
+      "CS-04",
+      "CS-05",
+      "CS-06",
+      "CS-07",
+      "CS-08",
+      "CS-09",
+      "TEST_ID_INVENTORY",
+      "96",
+      "IR-",
+      "AR-",
+      "NIR-"
+    ],
+    "findings": {
+      "recovered_claimed_count": 96,
+      "original_inventory_recovered": false,
+      "actual_96_id_list_found": false,
+      "cs03_to_cs09_files_found": false,
+      "qa_inventory_found": false,
+      "legacy_category_markers_found_in_registry_drafts": true,
+      "category_marker_counts_are_unknown": true
+    }
+  }
 }

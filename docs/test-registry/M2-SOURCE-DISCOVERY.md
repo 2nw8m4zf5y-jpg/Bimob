@@ -1,84 +1,86 @@
 # NAGAPLAS M2 — Source Discovery Record
 
 **Record:** M2-SOURCE-DISCOVERY-001  
-**Version:** 0.1.1  
+**Version:** 0.1.2  
 **Status:** DRAFT / PARTIAL / NOT CANONICAL  
 **Branch:** `feature/model-core-v1`  
-**Commit chain:** `3464323` → `7125400` → `a709075`  
+**Commit chain:** `3464323` → `7125400` → `a709075` → `8198828`  
 **Discovery date:** 2026-11-30
 
 ## 1. Purpose
-Record source-discovery work without promoting candidate identifiers into the canonical 96-ID inventory or falsely closing reconciliation.
+Maintain source discovery and candidate extraction without promoting unverified IDs into the canonical inventory or closing reconciliation by assumption.
 
-## 2. Repository and CI audit correction
-The M2 documents were added in commit `71254006341f47a68b3a6f03cdb05c2dbde5c43f`, then regex notation corrected in `a7090753699bc470209e07f3a1e54a2c60f7222f`. The latter's parent is `7125400`; `3464323` is the grandparent/baseline, not its direct parent.
+## 2. CI status correction
+Run #10, ID `46357195487`, commit `8198828`, workflow **NAGAPLAS Test Registry M1 Validation** completed **SUCCESS**. Job `Draft 2020-12 + Ajv + RC-01..RC-20` succeeded. Evidence artifact:
+- `test-registry-m1-evidence-8198828f7d3b71aa2d9611833ff0310cd8a9d3ef`
+- Size: 1,672 bytes
+- SHA-256: `d87764fd8130252d4eee2f901f577e1a624fd86645a001fb218fb6dc53152bce`
 
-**M1 validation CI was triggered and passed on both M2 commits:**
-- Run #8, ID `46356538269`, commit `7125400`, Success.
-- Run #9, ID `46356571776`, commit `a709075`, Success.
-- Job: `Draft 2020-12 + Ajv + RC-01..RC-20`, conclusion Success.
+This proves the M1 workflow passed on this commit, not M2 extraction structural validation (which is being added separately).
 
-This corrects the earlier statement that CI was not run for the M2 documentation commit. Run #9 confirms that the M2 documents did not break the existing M1 validation workflow; it does **not** validate candidate extraction logic or establish inventory reconciliation.
+## 3. Complete scan of Library text artifacts
+Library listing was enumerated (148 entries across pages). All available `Вставленный текст*.txt` artifacts were materialized and inspected, including numbered 1–7 and the unnumbered file. Exact retrieved byte hashes:
 
-## 3. Retrieved Library source artifacts
-These artifacts were materialized from ChatGPT Library and hashed as exact retrieved bytes. The two CS contracts are conversation-exported text; original authoring format and approval state remain unverified. Hashes identify retrieved artifacts, not presumed originals.
+| Artifact | Size | SHA-256 | Classification / result |
+|---|---:|---|---|
+| Вставленный текст.txt | 26,241 | 8f88adf82e82c1d60602216b6b5703faa59e28588b1897997e1a95479b811afb | Build log; not inventory |
+| Вставленный текст(1).txt | 36,320 | 805d5396fd2ab7391366a00b9bda33c17c26d07085d67a14cdafefa78f01e829 | UI implementation text; no CS/Test IDs |
+| Вставленный текст(2).txt | 17,230 | 3a3d74f4fc7bea1093573d62e871ef828934e7b4a6d34926ef3fe4b1f8538d2f | Architecture critique; no CS/Test IDs |
+| Вставленный текст(3).txt | 18,670 | 7b39ab6cecb54e8a7fc140287ff7829ea9b1a5e51ccc9f200f1e8bd27b59f219 | CS-01 draft; extracted earlier |
+| Вставленный текст(4).txt | 22,432 | 74dd7a04374e1936ae94e6b65877f89469dc34de14b03a7a2f8a91d095bc6883 | CS-02 draft; extracted earlier |
+| Вставленный текст(5).txt | 16,058 | 960f65be6e9bfcf8c0b157b5fd5f93c40354bdf2c05be9b01c1294b951910de5 | JSON Schema candidate; inventory type referenced, no ID list |
+| Вставленный текст(6).txt | 13,109 | 32442642fa5921887c7177129e8557dc59d2d222bd4bbe1635e548e5ad17e0d7 | Registry candidate; claims 96, inventory version NOT_RECOVERED, checksum null; includes placeholders |
+| Вставленный текст(7).txt | 15,008 | 97d34cbcdf61d0a691970d2f27431e9a632768586f2456ab2d8c8c353a6fd84 | Registry/reconciliation specification; states 96, no inventory ID list |
 
-| Source | Artifact | Size | SHA-256 | Status |
-|---|---|---:|---|---|
-| CS-01 | Вставленный текст(3).txt | 18,670 | 7b39ab6cecb54e8a7fc140287ff7829ea9b1a5e51ccc9f200f1e8bd27b59f219 | Retrieved text; draft |
-| CS-02 | Вставленный текст(4).txt | 22,432 | 74dd7a04374e1936ae94e6b65877f89469dc34de14b03a7a2f8a91d095bc6883 | Retrieved text; draft |
-| Pilot selection | PASS-A-PILOT-SELECTION.md | 9,368 | 40f509afa182b3b97d15c386fc3ac582c27f42c39ca34ff4736f21898fc993a0 | REVIEW; source verification pending |
-| Pilot selection | PASS-A-PILOT-SELECTION.json | 10,641 | c0e50a8345b04a3369a49e32f54b1ed1288abdd2d5d39aec0710c2cbb1a24a28 | REVIEW; source verification pending |
-| Feature source | NAGAPLAS_Features_F001_F120.csv | 101,404 | da4980a175ed1bd8c440a98b4249e89b32dd03df93e18bddf170a6d48ee453bf | Feature inventory, not Test-ID inventory |
+## 4. Search outcome
+Terms searched within the text artifacts: CS-03…CS-09, TEST_ID_INVENTORY, 96, IR-, AR-, NIR-.
 
-CS-01 and CS-02 text artifacts were independently materialized and inspected for token occurrences in this revision. The other Library artifacts listed above have hashes recorded but were not content-inspected during this extraction step.
+- CS-03…CS-09 source files: **not recovered**. They appear as cross-references/dependencies in CS-01/CS-02, not as their own source documents.
+- Original QA/Test-ID inventory: **not recovered**.
+- A claimed count of 96 is confirmed in registry candidate documents `Вставленный текст(6).txt` and `Вставленный текст(7).txt`.
+- Actual 96-ID list, original inventory version, and checksum remain absent.
+- Registry candidates contain legacy category placeholders for IR, AR, NIR, B and M. These are markers, not test IDs; exact counts are unknown. This does not establish a legacy-to-TEST.* mapping.
+- Files 1 and 2 are not source inventory/contracts; file 5 is schema material; unnumbered file is build output.
 
-## 4. Candidate Test IDs and extraction controls
-Discovery uses a broad regex `TEST\.[A-Z0-9_.-]+` to find possible tokens, strips trailing sentence punctuation, then deduplicates normalized exact strings. Each candidate is separately classified against canonical schema pattern:
+This is a timeboxed exhaustive scan of the currently listed Library text artifacts, not proof that no source exists in unexported prior chats or external archives.
 
-`^TEST\.[A-Z0-9_.]+\.[0-9]{3}$`
+## 5. Candidate Test IDs
+CS-01/CS-02 candidate extraction remains:
+- 23 unique IDs, 41 occurrences
+- 13 candidates from CS-01 (28 occurrences)
+- 12 candidates from CS-02 (13 occurrences)
+- 2 cross-source duplicate IDs
+- 23/23 canonical pattern matches
+- each occurrence has source, locator and context
+- no mapping to canonical registry entries
 
-The hyphen is intentionally absent from the canonical pattern. Nonconforming legacy-like tokens must be retained as discovery findings, marked noncanonical, and excluded from canonical registration until reviewed. Every extracted occurrence now records source, line locator, and context snippet.
+The JSON is versioned `0.1.2` and includes scan inventory and SHA-256 records.
 
-- CS-01: 13 unique candidate IDs, 28 occurrences.
-- CS-02: 12 unique candidate IDs, 13 occurrences.
-- Cross-source overlap: 2 IDs (`TEST.LIFECYCLE.001`, `TEST.SCHEMA.NEGATIVE.001`).
-- Combined: 23 unique IDs, 41 occurrences.
-- All 23 candidates match the canonical pattern.
-- No candidate is mapped to a canonical Registry ID.
+## 6. M2-AUD-04 — automated structural validation
+Added a standalone Python validator and regression tests (no external dependency):
+- JSON syntax
+- candidate IDs uniqueness
+- declared candidate count equals list length
+- occurrence list is non-empty per candidate
+- SHA-256 field format
+- occurrence source is declared and has source hash
+- non-empty source locator/context
+- canonical-pattern classification boolean matches regex
+- total occurrence count matches declaration
 
-Regression examples are encoded in the JSON: `See TEST.AI.SAFETY.001.` must extract without the trailing period; `TEST.LEGACY-01` must be retained and classified noncanonical.
+Regression tests cover duplicate IDs, empty occurrences, count mismatch, invalid SHA-256, canonical flag mismatch and missing locator. CI runs M2 validation separately from M1 schema validation; M2 candidates are not fed into canonical Registry schema.
 
-Detailed occurrences and locators are in `M2-CANDIDATE-TEST-IDS.json`.
-
-## 5. Exclusions
-- PASS-A-PILOT-SELECTION defines pilot scope, risks and candidate dependencies; it is not the 96-ID source inventory.
-- NAGAPLAS_Features_F001_F120.csv is a Feature register (F-ID), not a Test-ID inventory. No F-ID is counted as a Test ID.
-- Current registry has six Full Definitions; these do not prove the original source set.
-
-## 6. Audit findings disposition
-- **M2-AUD-01 (MEDIUM):** addressed in v0.1.1. Broad discovery and canonical classification are separated; trailing punctuation normalization and regression cases documented.
-- **M2-AUD-02 (LOW):** addressed. Commit parent chain and M1 CI runs #8/#9 recorded accurately.
-- **M2-AUD-03 (MEDIUM):** addressed for the 23 recovered candidates by adding per-occurrence source/line/context locators. A mapping to existing Registry IDs is intentionally not inferred.
-- **Legacy naming risk:** unresolved. Category markers IR/AR/NIR/B/M are not evidence of the original 96 ID set. Mapping requires source evidence and explicit reconciliation.
-
-## 7. Open source-recovery gaps
-1. Original TEST_ID_INVENTORY not recovered; filename, format, version and checksum unknown.
-2. CS-03 through CS-09 originals not recovered in this pass.
-3. QA source / full test-case list not recovered.
-4. Exact 96-ID set unverified. Candidate set from CS-01/02 must not be used to claim reconciliation.
-5. CS-01/CS-02 provenance remains provisional; approval/original source format not established.
-6. Source artifacts remain in ChatGPT Library; Git currently stores extraction results and hashes, not the original retrieved bytes.
-
-## 8. M2 status
-- SOURCE_DISCOVERY: PARTIAL
+## 7. M2 status
+- SOURCE_DISCOVERY: PARTIAL (Library text-artifact scan exhausted)
 - CANDIDATE_IDS: 23 / occurrences: 41
-- CANONICAL_PATTERN_CHECK: 23/23 PASS (candidate-level classification only)
 - ORIGINAL_INVENTORY: NOT_RECOVERED
+- CLAIMED_96: CONFIRMED AS CLAIM ONLY
+- ACTUAL_96_IDS: NOT_RECOVERED
 - CLAIMED_96_RECONCILIATION: NOT_RUN / BLOCKED
-- MAPPING_DOCUMENTS: NOT_CREATED
-- CS-03…CS-09 / QA inventory: NOT_RECOVERED
-- PASS-A-PILOT-SELECTION: REVIEW / SOURCE_VERIFICATION_PENDING
+- CS-03…CS-09: NOT_RECOVERED
+- QA INVENTORY: NOT_RECOVERED
+- LEGACY ID MAPPING: NOT_CREATED
+- M2 CI structural checks: added; awaiting CI result on this commit
 
-## 9. Next action
-Continue searching Library and prior conversation artifacts for CS-03…CS-09, QA source, original 96-ID inventory and source mapping. On recovery, preserve exact bytes, calculate SHA-256, extract IDs with locators, and compare sets. Do not invent missing IDs or map by name similarity alone.
+## 8. Next
+M2 source search is timeboxed and exhausted for currently listed Library text artifacts. Continue development of C++20 Core with source provenance discipline: recovered/direct IDs may be mapped; missing historical IDs must remain missing and any necessary reconstructed/project-designed tests must be explicitly labeled, with mapping document and evidence. Do not present reconstructed IDs as recovered originals.

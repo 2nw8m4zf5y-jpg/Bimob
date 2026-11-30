@@ -61,6 +61,12 @@ jobs:
           set -o pipefail
           python scripts/validate_test_registry_m1.py 2>&1 | tee artifacts/rc-01-20-report.md
 
+      - name: M2 Candidate Discovery Validation
+        run: |
+          set -o pipefail
+          python scripts/validate_m2_candidate_ids.py 2>&1 | tee artifacts/m2-candidate-validation.log
+          python -m unittest discover -s tests -p 'test_validate_m2_candidate_ids.py' 2>&1 | tee artifacts/m2-validator-regression-tests.log
+
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
