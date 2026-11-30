@@ -12,7 +12,7 @@ on:
       - feature/model-core-v1
     paths:
       - 'docs/test-registry/**'
-      - 'scripts/validate_test_registry_m1.py'
+      - 'scripts/validate_test_registry_m1.py'\n      - 'scripts/validate_m2_candidate_ids.py'\n      - 'tests/test_validate_m2_candidate_ids.py'
       - '.github/workflows/test-registry-m1.yml'
 
 permissions:
