@@ -19,7 +19,7 @@ void t2(){
  w.thickness_mm=200;w.height_mm=99;assert(validate_wall(w).error_code==ErrorCode::InvalidHeight);
  w.height_mm=2700;w.axis.a.x=NAN;assert(validate_wall(w).error_code==ErrorCode::NonFinite);w.axis.a.x=0;
  assert(validate_wall(WallSegmentSpec{"",{{0,0},{100,0}},200,2700}).error_code==ErrorCode::InvalidId);
- assert(validate_wall(WallSegmentSpec{"bad\\nID",{{0,0},{100,0}},200,2700}).error_code==ErrorCode::InvalidId);
+ assert(validate_wall(WallSegmentSpec{"bad\nID",{{0,0},{100,0}},200,2700}).error_code==ErrorCode::InvalidId);
  assert(classify_intersection({{0,0},{2,2}},{{0,2},{2,0}})==IntersectionKind::ProperIntersection);
  assert(classify_intersection({{0,0},{2,0}},{{1,0},{3,0}})==IntersectionKind::CollinearOverlap);
  assert(classify_intersection({{0,0},{1,0}},{{1,0},{1,1}})==IntersectionKind::EndpointTouch);

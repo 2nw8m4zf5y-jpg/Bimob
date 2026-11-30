@@ -22,7 +22,7 @@ bool point_on_segment(Point2d p,Point2d a,Point2d b) noexcept {
  return projection>=-tolerance&&projection<=squared+tolerance;
 }
 IntegrityReport error(ErrorCode code,const char*message,std::vector<std::string>ids={}) { return {false,code,message,std::move(ids)}; }
-bool valid_id(const std::string&id) noexcept { return !id.empty()&&id.find_first_of("\\r\\n\\t")==std::string::npos; }
+bool valid_id(const std::string&id) noexcept { return !id.empty()&&id.find_first_of("\r\n\t")==std::string::npos; }
 }
 double length(const Segment2d&s) noexcept { return std::hypot(s.b.x-s.a.x,s.b.y-s.a.y); }
 IntersectionKind classify_intersection(const Segment2d&s,const Segment2d&t) noexcept {
