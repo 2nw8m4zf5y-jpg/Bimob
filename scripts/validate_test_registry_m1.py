@@ -41,7 +41,7 @@ version_paths = [
     ("approval_record.definition_version", schema["$defs"]["approval_record"]["properties"].get("definition_version")),
     ("mapping_document.mapping_version", schema["$defs"]["mapping_document"]["properties"].get("mapping_version")),
 ]
-EXPECTED_SEMVER_PATTERN = r"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+EXPECTED_SEMVER_PATTERN = r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"
 all_six_match = all(
     isinstance(v, dict) and v.get("pattern") == EXPECTED_SEMVER_PATTERN
     for _, v in version_paths
