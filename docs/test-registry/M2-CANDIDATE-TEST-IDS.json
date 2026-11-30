@@ -1,16 +1,31 @@
 {
   "document_id": "NAGAPLAS-M2-CANDIDATE-TEST-ID-EXTRACTION",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "status": "DRAFT / PARTIAL / NOT_CANONICAL",
   "claimed_inventory_count": 96,
   "canonical_inventory_recovered": false,
   "candidate_unique_ids_extracted": 23,
-  "extraction_method": "Regex extraction of TEST.<uppercase/digit/underscore/dot/hyphen> tokens from two retrieved CS draft text artifacts; deduplicated by exact string.",
+  "extraction_method": "Broad discovery token regex TEST\\.[A-Z0-9_.-]+; strip trailing sentence punctuation; deduplicate exact normalized token; classify each candidate against canonical pattern ^TEST\\.[A-Z0-9_.]+\\.[0-9]{3}$; record every occurrence with source line and context snippet.",
+  "extraction_validation_cases": [
+    {
+      "input": "See TEST.AI.SAFETY.001.",
+      "normalized_token": "TEST.AI.SAFETY.001",
+      "matches_canonical_test_id_pattern": true,
+      "expected": "Trailing sentence punctuation excluded."
+    },
+    {
+      "input": "TEST.LEGACY-01",
+      "normalized_token": "TEST.LEGACY-01",
+      "matches_canonical_test_id_pattern": false,
+      "expected": "Retained as non-canonical legacy discovery token; not eligible for canonical registry."
+    }
+  ],
   "limitations": [
     "Only CS-01 and CS-02 drafts recovered in this pass.",
     "Artifacts are Library text exports; original source bytes/format and approval status are not independently established.",
     "This candidate set is not asserted to be the original TEST_ID_INVENTORY and must not be used to reconcile the claimed 96.",
-    "CS-03 through CS-09 and original QA inventory/source documents remain not recovered."
+    "CS-03 through CS-09 and original QA inventory/source documents remain not recovered.",
+    "No candidate ID is mapped to a canonical registry ID in this extraction."
   ],
   "source_hashes": {
     "CS-01": {
@@ -78,60 +93,180 @@
       "test_id": "TEST.AI.SAFETY.001",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.AI.SAFETY.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 202",
+          "context_snippet": "Test ref: TEST.AI.SAFETY.001"
+        },
+        {
+          "test_id": "TEST.AI.SAFETY.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 309",
+          "context_snippet": "B-01 TEST.AI.SAFETY.001 CS-02 extension + QA"
+        }
       ]
     },
     {
       "test_id": "TEST.AI.SAFETY.002",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.AI.SAFETY.002",
+          "source_id": "CS-01",
+          "section_or_line": "line 217",
+          "context_snippet": "Test ref: TEST.AI.SAFETY.002"
+        },
+        {
+          "test_id": "TEST.AI.SAFETY.002",
+          "source_id": "CS-01",
+          "section_or_line": "line 310",
+          "context_snippet": "B-02 TEST.AI.SAFETY.002 CS-02 extension + CS-09"
+        }
       ]
     },
     {
       "test_id": "TEST.AI.SAFETY.003",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.AI.SAFETY.003",
+          "source_id": "CS-01",
+          "section_or_line": "line 232",
+          "context_snippet": "Test ref: TEST.AI.SAFETY.003"
+        },
+        {
+          "test_id": "TEST.AI.SAFETY.003",
+          "source_id": "CS-01",
+          "section_or_line": "line 311",
+          "context_snippet": "B-03 TEST.AI.SAFETY.003 CS-02 extension + QA"
+        }
       ]
     },
     {
       "test_id": "TEST.AI.SAFETY.004",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.AI.SAFETY.004",
+          "source_id": "CS-01",
+          "section_or_line": "line 262",
+          "context_snippet": "Test ref: TEST.AI.SAFETY.004"
+        },
+        {
+          "test_id": "TEST.AI.SAFETY.004",
+          "source_id": "CS-01",
+          "section_or_line": "line 313",
+          "context_snippet": "B-05 TEST.AI.SAFETY.004 CS-02 extension + QA"
+        }
       ]
     },
     {
       "test_id": "TEST.AI.SAFETY.005",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.AI.SAFETY.005",
+          "source_id": "CS-02",
+          "section_or_line": "line 465",
+          "context_snippet": "AI-generated TEST.AI.SAFETY.005 — cannot enter ACTIVE without acceptance"
+        }
       ]
     },
     {
       "test_id": "TEST.COMPATIBILITY.001",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.COMPATIBILITY.001",
+          "source_id": "CS-02",
+          "section_or_line": "line 463",
+          "context_snippet": "Compatibility TEST.COMPATIBILITY.001 — MINOR core_binding compatible"
+        }
       ]
     },
     {
       "test_id": "TEST.COMPATIBILITY.002",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.COMPATIBILITY.002",
+          "source_id": "CS-02",
+          "section_or_line": "line 464",
+          "context_snippet": "Compatibility TEST.COMPATIBILITY.002 — MAJOR incompatible, registration blocked"
+        }
       ]
     },
     {
       "test_id": "TEST.COMPOSITION.001",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.COMPOSITION.001",
+          "source_id": "CS-02",
+          "section_or_line": "line 459",
+          "context_snippet": "Composition TEST.COMPOSITION.001 — composite registers, shared transaction"
+        }
       ]
     },
     {
       "test_id": "TEST.COMPOSITION.002",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.COMPOSITION.002",
+          "source_id": "CS-02",
+          "section_or_line": "line 460",
+          "context_snippet": "Composition TEST.COMPOSITION.002 — cycle rejected"
+        }
       ]
     },
     {
       "test_id": "TEST.LAYOUT.INVARIANT.001",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.LAYOUT.INVARIANT.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 174",
+          "context_snippet": "Test ref: TEST.LAYOUT.INVARIANT.001"
+        },
+        {
+          "test_id": "TEST.LAYOUT.INVARIANT.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 308",
+          "context_snippet": "A-09 TEST.LAYOUT.INVARIANT.001 CS-06 + CS-09"
+        }
       ]
     },
     {
@@ -139,18 +274,63 @@
       "source_refs": [
         "CS-01",
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.LIFECYCLE.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 54",
+          "context_snippet": "Test ref: TEST.LIFECYCLE.001"
+        },
+        {
+          "test_id": "TEST.LIFECYCLE.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 300",
+          "context_snippet": "A-01 TEST.LIFECYCLE.001 CS-09 + QA"
+        },
+        {
+          "test_id": "TEST.LIFECYCLE.001",
+          "source_id": "CS-02",
+          "section_or_line": "line 461",
+          "context_snippet": "Lifecycle TEST.LIFECYCLE.001 — command_id immutability"
+        }
       ]
     },
     {
       "test_id": "TEST.LIFECYCLE.002",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.LIFECYCLE.002",
+          "source_id": "CS-02",
+          "section_or_line": "line 462",
+          "context_snippet": "Lifecycle TEST.LIFECYCLE.002 — deprecation requires replaced_by"
+        }
       ]
     },
     {
       "test_id": "TEST.PILOT.ATOMIC.001",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.PILOT.ATOMIC.001",
+          "source_id": "CS-02",
+          "section_or_line": "line 349",
+          "context_snippet": "\"test_refs\": [\"TEST.PILOT.ATOMIC.001\"]"
+        },
+        {
+          "test_id": "TEST.PILOT.ATOMIC.001",
+          "source_id": "CS-02",
+          "section_or_line": "line 383",
+          "context_snippet": "\"test_refs\": [\"TEST.PILOT.ATOMIC.001\"]"
+        }
       ]
     },
     {
@@ -158,61 +338,216 @@
       "source_refs": [
         "CS-01",
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.SCHEMA.NEGATIVE.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 84",
+          "context_snippet": "Test ref: TEST.SCHEMA.NEGATIVE.001"
+        },
+        {
+          "test_id": "TEST.SCHEMA.NEGATIVE.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 302",
+          "context_snippet": "A-03 TEST.SCHEMA.NEGATIVE.001 CS-02 + CS-09"
+        },
+        {
+          "test_id": "TEST.SCHEMA.NEGATIVE.001",
+          "source_id": "CS-02",
+          "section_or_line": "line 456",
+          "context_snippet": "Schema negative TEST.SCHEMA.NEGATIVE.001 — missing core_binding rejected"
+        }
       ]
     },
     {
       "test_id": "TEST.SCHEMA.NEGATIVE.002",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.SCHEMA.NEGATIVE.002",
+          "source_id": "CS-02",
+          "section_or_line": "line 457",
+          "context_snippet": "Schema negative TEST.SCHEMA.NEGATIVE.002 — idempotency_required false rejected"
+        }
       ]
     },
     {
       "test_id": "TEST.SCHEMA.NEGATIVE.003",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.SCHEMA.NEGATIVE.003",
+          "source_id": "CS-02",
+          "section_or_line": "line 458",
+          "context_snippet": "Schema negative TEST.SCHEMA.NEGATIVE.003 — unknown extension rejected"
+        }
       ]
     },
     {
       "test_id": "TEST.SCHEMA.POSITIVE.001",
       "source_refs": [
         "CS-02"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.SCHEMA.POSITIVE.001",
+          "source_id": "CS-02",
+          "section_or_line": "line 455",
+          "context_snippet": "Schema positive TEST.SCHEMA.POSITIVE.001 — valid atomic descriptor registers"
+        }
       ]
     },
     {
       "test_id": "TEST.TELEMETRY.001",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.TELEMETRY.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 129",
+          "context_snippet": "Test ref: TEST.TELEMETRY.001"
+        },
+        {
+          "test_id": "TEST.TELEMETRY.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 305",
+          "context_snippet": "A-06 TEST.TELEMETRY.001 CS-02 extension + QA"
+        }
       ]
     },
     {
       "test_id": "TEST.TRACEABILITY.INTEGRITY.001",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.TRACEABILITY.INTEGRITY.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 99",
+          "context_snippet": "Test ref: TEST.TRACEABILITY.INTEGRITY.001"
+        },
+        {
+          "test_id": "TEST.TRACEABILITY.INTEGRITY.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 114",
+          "context_snippet": "Test ref: TEST.TRACEABILITY.INTEGRITY.001"
+        },
+        {
+          "test_id": "TEST.TRACEABILITY.INTEGRITY.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 303",
+          "context_snippet": "A-04 TEST.TRACEABILITY.INTEGRITY.001 CS-03 + CS-08"
+        },
+        {
+          "test_id": "TEST.TRACEABILITY.INTEGRITY.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 304",
+          "context_snippet": "A-05 TEST.TRACEABILITY.INTEGRITY.001 CS-08"
+        }
       ]
     },
     {
       "test_id": "TEST.TRANSACTION.001",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.TRANSACTION.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 69",
+          "context_snippet": "Test ref: TEST.TRANSACTION.001"
+        },
+        {
+          "test_id": "TEST.TRANSACTION.001",
+          "source_id": "CS-01",
+          "section_or_line": "line 301",
+          "context_snippet": "A-02 TEST.TRANSACTION.001 CS-09 + QA"
+        }
       ]
     },
     {
       "test_id": "TEST.TRANSACTION.002",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.TRANSACTION.002",
+          "source_id": "CS-01",
+          "section_or_line": "line 144",
+          "context_snippet": "Test ref: TEST.TRANSACTION.002"
+        },
+        {
+          "test_id": "TEST.TRANSACTION.002",
+          "source_id": "CS-01",
+          "section_or_line": "line 306",
+          "context_snippet": "A-07 TEST.TRANSACTION.002 CS-09 + QA"
+        }
       ]
     },
     {
       "test_id": "TEST.TRANSACTION.003",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.TRANSACTION.003",
+          "source_id": "CS-01",
+          "section_or_line": "line 159",
+          "context_snippet": "Test ref: TEST.TRANSACTION.003"
+        },
+        {
+          "test_id": "TEST.TRANSACTION.003",
+          "source_id": "CS-01",
+          "section_or_line": "line 307",
+          "context_snippet": "A-08 TEST.TRANSACTION.003 CS-09 + QA"
+        }
       ]
     },
     {
       "test_id": "TEST.TRANSACTION.004",
       "source_refs": [
         "CS-01"
+      ],
+      "matches_canonical_test_id_pattern": true,
+      "occurrences": [
+        {
+          "test_id": "TEST.TRANSACTION.004",
+          "source_id": "CS-01",
+          "section_or_line": "line 247",
+          "context_snippet": "Test ref: TEST.TRANSACTION.004"
+        },
+        {
+          "test_id": "TEST.TRANSACTION.004",
+          "source_id": "CS-01",
+          "section_or_line": "line 312",
+          "context_snippet": "B-04 TEST.TRANSACTION.004 CS-09 + QA"
+        }
       ]
     }
+  ],
+  "occurrence_count": 41,
+  "cross_source_duplicate_ids": [
+    "TEST.LIFECYCLE.001",
+    "TEST.SCHEMA.NEGATIVE.001"
   ]
 }
