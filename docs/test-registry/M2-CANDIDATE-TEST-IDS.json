@@ -1,0 +1,218 @@
+{
+  "document_id": "NAGAPLAS-M2-CANDIDATE-TEST-ID-EXTRACTION",
+  "version": "0.1.0",
+  "status": "DRAFT / PARTIAL / NOT_CANONICAL",
+  "claimed_inventory_count": 96,
+  "canonical_inventory_recovered": false,
+  "candidate_unique_ids_extracted": 23,
+  "extraction_method": "Regex extraction of TEST.<uppercase/digit/underscore/dot/hyphen> tokens from two retrieved CS draft text artifacts; deduplicated by exact string.",
+  "limitations": [
+    "Only CS-01 and CS-02 drafts recovered in this pass.",
+    "Artifacts are Library text exports; original source bytes/format and approval status are not independently established.",
+    "This candidate set is not asserted to be the original TEST_ID_INVENTORY and must not be used to reconcile the claimed 96.",
+    "CS-03 through CS-09 and original QA inventory/source documents remain not recovered."
+  ],
+  "source_hashes": {
+    "CS-01": {
+      "artifact": "Вставленный текст(3).txt",
+      "size_bytes": 18670,
+      "sha256": "7b39ab6cecb54e8a7fc140287ff7829ea9b1a5e51ccc9f200f1e8bd27b59f219",
+      "origin": "ChatGPT Library materialized text; original authoring format unavailable"
+    },
+    "CS-02": {
+      "artifact": "Вставленный текст(4).txt",
+      "size_bytes": 22432,
+      "sha256": "74dd7a04374e1936ae94e6b65877f89469dc34de14b03a7a2f8a91d095bc6883",
+      "origin": "ChatGPT Library materialized text; original authoring format unavailable"
+    },
+    "PASS-A-PILOT-SELECTION.md": {
+      "size_bytes": 9368,
+      "sha256": "40f509afa182b3b97d15c386fc3ac582c27f42c39ca34ff4736f21898fc993a0",
+      "origin": "ChatGPT Library markdown artifact; REVIEW"
+    },
+    "PASS-A-PILOT-SELECTION.json": {
+      "size_bytes": 10641,
+      "sha256": "c0e50a8345b04a3369a49e32f54b1ed1288abdd2d5d39aec0710c2cbb1a24a28",
+      "origin": "ChatGPT Library JSON artifact; REVIEW"
+    },
+    "FEATURE-REGISTRY": {
+      "artifact": "NAGAPLAS_Features_F001_F120.csv",
+      "size_bytes": 101404,
+      "sha256": "da4980a175ed1bd8c440a98b4249e89b32dd03df93e18bddf170a6d48ee453bf",
+      "origin": "Feature ID source; not a test inventory"
+    }
+  },
+  "ids_by_source": {
+    "CS-01": [
+      "TEST.AI.SAFETY.001",
+      "TEST.AI.SAFETY.002",
+      "TEST.AI.SAFETY.003",
+      "TEST.AI.SAFETY.004",
+      "TEST.LAYOUT.INVARIANT.001",
+      "TEST.LIFECYCLE.001",
+      "TEST.SCHEMA.NEGATIVE.001",
+      "TEST.TELEMETRY.001",
+      "TEST.TRACEABILITY.INTEGRITY.001",
+      "TEST.TRANSACTION.001",
+      "TEST.TRANSACTION.002",
+      "TEST.TRANSACTION.003",
+      "TEST.TRANSACTION.004"
+    ],
+    "CS-02": [
+      "TEST.AI.SAFETY.005",
+      "TEST.COMPATIBILITY.001",
+      "TEST.COMPATIBILITY.002",
+      "TEST.COMPOSITION.001",
+      "TEST.COMPOSITION.002",
+      "TEST.LIFECYCLE.001",
+      "TEST.LIFECYCLE.002",
+      "TEST.PILOT.ATOMIC.001",
+      "TEST.SCHEMA.NEGATIVE.001",
+      "TEST.SCHEMA.NEGATIVE.002",
+      "TEST.SCHEMA.NEGATIVE.003",
+      "TEST.SCHEMA.POSITIVE.001"
+    ]
+  },
+  "candidate_ids": [
+    {
+      "test_id": "TEST.AI.SAFETY.001",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.AI.SAFETY.002",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.AI.SAFETY.003",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.AI.SAFETY.004",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.AI.SAFETY.005",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.COMPATIBILITY.001",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.COMPATIBILITY.002",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.COMPOSITION.001",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.COMPOSITION.002",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.LAYOUT.INVARIANT.001",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.LIFECYCLE.001",
+      "source_refs": [
+        "CS-01",
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.LIFECYCLE.002",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.PILOT.ATOMIC.001",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.SCHEMA.NEGATIVE.001",
+      "source_refs": [
+        "CS-01",
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.SCHEMA.NEGATIVE.002",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.SCHEMA.NEGATIVE.003",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.SCHEMA.POSITIVE.001",
+      "source_refs": [
+        "CS-02"
+      ]
+    },
+    {
+      "test_id": "TEST.TELEMETRY.001",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.TRACEABILITY.INTEGRITY.001",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.TRANSACTION.001",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.TRANSACTION.002",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.TRANSACTION.003",
+      "source_refs": [
+        "CS-01"
+      ]
+    },
+    {
+      "test_id": "TEST.TRANSACTION.004",
+      "source_refs": [
+        "CS-01"
+      ]
+    }
+  ]
+}
