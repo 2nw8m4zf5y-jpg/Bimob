@@ -35,7 +35,7 @@ jobs:
       - name: Build native core
         run: cmake --build build/native-core --parallel
       - name: Test native contracts
-        run: ctest --test-dir build/native-core --output-on-failure
+        run: ctest --test-dir build/native-core --output-on-failure --output-junit build/native-core/ctest-results.xml
       - name: Validate native parity snapshot outputs
         run: python3 scripts/validate_native_parity_outputs.py
       - name: Build and test Kotlin core and Android app
@@ -47,7 +47,7 @@ jobs:
           name: Nagaplas-test-reports
           path: |
             core/build/test-results/test/
-            core/build/reports/tests/test/
+            core/build/reports/tests/test/\n            build/native-core/ctest-results.xml
           if-no-files-found: warn
       - name: Validate Kotlin parity snapshot outputs
         run: python3 scripts/validate_kotlin_parity_outputs.py
