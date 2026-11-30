@@ -47,7 +47,8 @@ jobs:
           name: Nagaplas-test-reports
           path: |
             core/build/test-results/test/
-            core/build/reports/tests/test/\n            build/native-core/ctest-results.xml
+            core/build/reports/tests/test/
+            build/native-core/ctest-results.xml
           if-no-files-found: warn
       - name: Validate Kotlin parity snapshot outputs
         run: python3 scripts/validate_kotlin_parity_outputs.py

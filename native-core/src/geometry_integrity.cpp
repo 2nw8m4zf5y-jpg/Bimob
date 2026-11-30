@@ -7,7 +7,6 @@ namespace {
 bool finite(Point2d p) noexcept { return std::isfinite(p.x) && std::isfinite(p.y); }
 bool in_domain(Point2d p) noexcept { return finite(p)&&std::abs(p.x)<=kMaxCoordinateMm&&std::abs(p.y)<=kMaxCoordinateMm; }
 double cross(Point2d a,Point2d b,Point2d p) noexcept { return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x); }
-double dot(Point2d a,Point2d b,Point2d p) noexcept { return (p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y); }
 double perpendicular_distance(Point2d a,Point2d b,Point2d p) noexcept {
  const double len=std::hypot(b.x-a.x,b.y-a.y);
  if(len<=kEpsilonMm)return std::hypot(p.x-a.x,p.y-a.y);
@@ -33,7 +32,13 @@ bool disjoint_aabb(const Aabb&a,const Aabb&b) noexcept {
  return a.max_x+kEpsilonMm<b.min_x||b.max_x+kEpsilonMm<a.min_x||a.max_y+kEpsilonMm<b.min_y||b.max_y+kEpsilonMm<a.min_y;
 }
 IntegrityReport error(ErrorCode code,const char*message,std::vector<std::string>ids={}) { return {false,code,message,std::move(ids)}; }
-bool valid_id(const std::string&id) noexcept { return !id.empty()&&id.find_first_of("\r\n\t")==std::string::npos; }
+bool valid_id(const std::string&id) noexcept {
+ if(id.empty()||id.size()>128)return false;
+ for(unsigned char c:id) {
+  if(!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='.'||c=='_'||c==':'||c=='-')return false;
+ }
+ return true;
+}
 }
 double length(const Segment2d&s) noexcept { return std::hypot(s.b.x-s.a.x,s.b.y-s.a.y); }
 IntersectionKind classify_intersection(const Segment2d&s,const Segment2d&t) noexcept {
