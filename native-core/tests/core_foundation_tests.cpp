@@ -6,6 +6,17 @@
 #include <limits>
 #include <type_traits>
 #include <iostream>
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::None)==0);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::InvalidId)==1);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::NonFinite)==2);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::SegmentTooShort)==3);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::InvalidThickness)==4);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::InvalidHeight)==5);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::DuplicateId)==6);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::SelfIntersection)==7);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::DuplicateSegment)==8);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::CollinearOverlap)==9);
+static_assert(static_cast<int32_t>(nagaplas::geometry::ErrorCode::CoordinateOutOfBounds)==10);
 static_assert(!std::is_convertible_v<nagaplas::units::Millimeters,nagaplas::units::Degrees>);
 static_assert(!std::is_convertible_v<nagaplas::units::Degrees,nagaplas::units::Millimeters>);
 namespace {
@@ -40,7 +51,7 @@ void t2geom(){assert(classify_intersection({{0,0},{2,2}},{{0,2},{2,0}})==Interse
  for(double deg:{15.,37.,73.}){double r=deg*std::acos(-1.)/180.,c=std::cos(r),s=std::sin(r);Segment2d a{{-10*c,-10*s},{10*c,10*s}},b{{-10*s,10*c},{10*s,-10*c}};assert(classify_intersection(a,b)==IntersectionKind::ProperIntersection);Segment2d separated{{-10*c+3,-10*s+3},{10*c+3,10*s+3}};assert(classify_intersection(a,separated)==IntersectionKind::Disjoint);}
  assert(classify_intersection({{0,0},{10000,0}},{{0,.5e-6},{10000,.5e-6}})==IntersectionKind::CollinearOverlap);
  assert(classify_intersection({{0,0},{10000,0}},{{0,2e-6},{10000,2e-6}})==IntersectionKind::Disjoint);}
-void t3(){expect_valid(validate_contour({{0,0},{100,0}} ,false));expect_valid(validate_contour({{0,0},{100,0},{100,100},{0,100}}));expect_valid(validate_contour({{0,0},{100,0},{120,100},{0,100}}));expect_invalid(validate_contour({{0,0},{100,100},{0,100},{100,0}}),ErrorCode::SelfIntersection);expect_invalid(validate_contour({{0,0},{100,0},{50,0}},false),ErrorCode::CollinearOverlap);expect_invalid(validate_contour({{0,0},{100,0},{50,0},{50,100}},false),ErrorCode::CollinearOverlap);expect_invalid(validate_contour({{0,0},{100,0},{50,0},{50,100}},true),ErrorCode::CollinearOverlap);expect_valid(validate_contour({{0,0},{100,0},{100,100},{0,100}}));expect_invalid(validate_contour({{0,0},{100,0},{50,0},{50,100}},false),ErrorCode::CollinearOverlap);expect_invalid(validate_contour({{0,0},{1e12+1,0},{0,100}}),ErrorCode::CoordinateOutOfBounds);expect_invalid(validate_segments({wall("a",{{0,0},{100,0}}),wall("b",{{50,0},{150,0}})}),ErrorCode::CollinearOverlap,{"a","b"});expect_invalid(validate_segments({wall("a",{{0,0},{100,0}}),wall("b",{{50,-50},{50,50}})}),ErrorCode::SelfIntersection,{"a","b"});expect_valid(validate_segments({wall("a",{{0,0},{100,0}}),wall("b",{{0,10},{100,10}})}));}
+void t3(){expect_valid(validate_contour({{0,0},{100,0}} ,false));expect_valid(validate_contour({{0,0},{100,0},{100,100},{0,100}}));expect_valid(validate_contour({{0,0},{100,0},{120,100},{0,100}}));expect_invalid(validate_contour({{0,0},{100,100},{0,100},{100,0}}),ErrorCode::SelfIntersection);expect_invalid(validate_contour({{0,0},{100,0},{50,0}},false),ErrorCode::CollinearOverlap);expect_invalid(validate_contour({{0,0},{100,0},{50,0},{50,100}},false),ErrorCode::CollinearOverlap);expect_invalid(validate_contour({{0,0},{100,0},{50,0},{50,100}},true),ErrorCode::CollinearOverlap);expect_invalid(validate_contour({{0,0},{100,0},{100,100},{150,0}},true),ErrorCode::SelfIntersection);expect_valid(validate_contour({{0,0},{100,0},{100,100},{0,100}}));expect_invalid(validate_contour({{0,0},{100,0},{50,0},{50,100}},false),ErrorCode::CollinearOverlap);expect_invalid(validate_contour({{0,0},{1e12+1,0},{0,100}}),ErrorCode::CoordinateOutOfBounds);expect_invalid(validate_segments({wall("a",{{0,0},{100,0}}),wall("b",{{50,0},{150,0}})}),ErrorCode::CollinearOverlap,{"a","b"});expect_invalid(validate_segments({wall("a",{{0,0},{100,0}}),wall("b",{{50,-50},{50,50}})}),ErrorCode::SelfIntersection,{"a","b"});expect_valid(validate_segments({wall("a",{{0,0},{100,0}}),wall("b",{{0,10},{100,10}})}));}
 void t4(){using namespace nagaplas::transactions;CommandDispatcher d;auto f=[](const std::string&,const std::string&p,std::string&o){o=p;return true;};assert(d.dispatch("p","r1","s1",f,0).scene_revision==1);assert(d.dispatch("p","r2","s2",f,0).code==ResultCode::RevisionMismatch);auto du=d.dispatch("p","r1","s1",f);assert(du.code==ResultCode::Duplicate&&du.is_duplicate);assert(d.dispatch("p","r1","different",f).code==ResultCode::IdempotencyConflict);assert(d.dispatch("p","r2","s2",f,1).scene_revision==2);d.reset("new");assert(d.revision()==0&&d.state()=="new");assert(d.dispatch("p","r1","s1",f,0).code==ResultCode::Applied);}
 }
 int main(){t1();t2();t2geom();t3();t4();std::cout<<"core foundation tests passed\\n";}
