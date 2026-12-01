@@ -27,7 +27,7 @@ Neither tree contained a D1 Contract v10.7 document or a D1 specification file. 
 
 | Source | Availability | What it establishes | Limitation |
 |---|---|---|---|
-| User-pasted `D1 CONTRACT v10.7 ATOMIC CORRECTIVE PATCH (CLOSING ALL v10.6 FINDINGS)` | Existence confirmed by prior-conversation metadata | The complete v10.7 text was pasted by the user on 2026-12-01 | Verbatim message body is not currently retrievable in the available conversation context |
+| User-pasted `D1 CONTRACT v10.7 ATOMIC CORRECTIVE PATCH (CLOSING ALL v10.6 FINDINGS)` | Full patch text recovered directly from the user's message on 2026-12-01 and preserved in `recovery_sources/D1_CONTRACT_v10.7_ATOMIC_CORRECTIVE_PATCH_RECOVERED_SOURCE.md` | C1-C7 and Appendices A/B are now available as a recovered source transcription | Markdown indentation/line wrapping normalized; not a byte-for-byte message export; this is the atomic corrective patch, not proof that the entire parent D1 specification is recovered |
 | D1 v10.6 | Not recovered | Version immediately preceding v10.7 is identified by the v10.7 title | Exact source and findings unavailable |
 | D1 v10.5 | Not recovered | Prior history references v10.5 and its rejected status | Exact source unavailable |
 | D1 v10.4 Corrective Patch | Recovered; preserved separately | Exact historical corrective-patch text | Not the whole v10.7 contract |
@@ -88,7 +88,7 @@ The following cannot currently be reconstructed verbatim and must remain marked 
 2. Full sections 1–3 of the user-pasted v10.7 atomic patch.
 3. Exact v10.7 text for sections C1–C7.
 4. Exact v10.7 Appendix A.
-5. Exact v10.7 Appendix B before the audit corrections.
+5. Any v10.7 parent-specification material not contained in the recovered atomic corrective patch.
 6. Full v10.6 source and its findings list.
 7. Full intermediate revision chain v7–v10.1.
 8. Any normative clauses introduced or changed between v10.4 and v10.7 that are not explicitly recorded in the accepted audit baseline.
@@ -109,6 +109,6 @@ Do not merge versions until parent-child relationships and patch applicability a
 
 ## 7. Current disposition
 
-**This file is a recovery checkpoint, not a completed D1 Contract v10.7.**
+**This file remains a recovery checkpoint, not a completed parent D1 Wall Topology Adapter Specification.**
 
-The next necessary source is the original user-pasted v10.7 message body or an export containing that message. Once obtained, compare it against the recovered v10.3/v10.4 patches and the v10.7 Working Baseline 1.0, then replace only the corresponding `UNRECOVERED` blocks with verbatim source text. Do not change the audit baseline or implementation gate as part of document recovery.
+The user-provided v10.7 atomic corrective patch C1-C7 and Appendices A/B has now been recovered as a source transcription at `recovery_sources/D1_CONTRACT_v10.7_ATOMIC_CORRECTIVE_PATCH_RECOVERED_SOURCE.md`. Its Markdown formatting was normalized; it is not a byte-for-byte export. The recovered patch must now be audited independently against RT-01..RT-10 and compared with the v10.3/v10.4 sources and Working Baseline 1.0. Missing parent-specification clauses and unavailable v10.6 source remain unrecovered. Do not change the accepted audit baseline or implementation gate merely because the source text was recovered.
