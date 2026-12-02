@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Bimob"
-include(":app", ":core")
+include(":app", ":core", ":kernel-domain")
