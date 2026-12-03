@@ -1,0 +1,23 @@
+A03 TEST RUN LOG
+Date: 2026-12-03
+Execution environment: Python 3; g++ C++20; Boost.Multiprecision
+
+PASS: R-01..R-08 interface regression
+PASS: exhaustive small-domain pairs = 33489; reduced values=183
+PASS: arithmetic differential/property batches = 20000; seed=0xA03C0DE
+PASS: explicit binary64 edge patterns = 11
+PASS: binary64 patterns = 50000; finite=49976; nonfinite=24; seed=0xB1A2F64
+PASS: directed geometry cases = 12; threshold adjacent-float cases = 3
+PASS: directed distance threshold suite = 15 cases
+PASS: integrated Rat vs Fraction geometry cases = 1000; seed=0xA03B0A
+NOTE: standard-library deterministic randomized checks; Hypothesis not used.
+NOTE: Fraction is a differential oracle, not an independent runtime/stack.
+C++ cpp_int independent oracle vs Python Rat: PASS 10015 cases
+PASS: exact intermediate L, q, O also matched in every case
+C++ distance algorithm: clamped projection; Python Rat: piecewise exact distance
+Input: original binary64 bit patterns; C++ independently decodes IEEE-754
+
+Compiler command:
+g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror a03_exact_oracle.cpp -o a03_exact_oracle
+
+The shell invocation returned a timeout after emitting all test and comparator PASS lines. Treat test results as reported output from that run; the complete command exit status was not independently confirmed in that invocation. Prior successful local compile/comparison runs are documented in the audit package.
