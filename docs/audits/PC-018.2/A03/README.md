@@ -4,18 +4,20 @@ This directory stores reproducible audit tests and evidence for A03. It is test/
 
 ## Contents
 
-- `A03_exact_audit_package.zip` — complete runnable package, containing:
+- `A03_exact_audit_package.zip.b64` — Base64-encoded ZIP containing the complete runnable package:
   - `a03_rat_audit.py`: Rat implementation and R-01…R-08 regression/property/differential tests plus exact A03 geometry tests.
   - `a03_exact_oracle.cpp`: independent C++20 exact oracle using Boost.Multiprecision `cpp_int`, raw binary64 decoding, and clamped-projection distance.
   - `compare_a03_oracles.py`: deterministic cross-language corpus and exact comparison of `L`, `q`, `O`, `D²`, classification, and threshold result.
   - `README_A03_AUDIT.md`: reproduction commands, test configuration, results, and limitations.
-- `A03_TEST_RUN_LOG.txt` — captured stdout from the Python test suite and cross-language comparison.
+- `A03_TEST_RUN_LOG.txt` — test output and a note about the command-level timeout caveat.
 
-## Reproduction
+## Restore and reproduce
 
-Unzip the package, then run:
+Download `A03_exact_audit_package.zip.b64`, then decode it to a ZIP and extract:
 
 ```sh
+base64 -d A03_exact_audit_package.zip.b64 > A03_exact_audit_package.zip
+unzip A03_exact_audit_package.zip
 python3 a03_rat_audit.py
 g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror a03_exact_oracle.cpp -o a03_exact_oracle
 python3 compare_a03_oracles.py
