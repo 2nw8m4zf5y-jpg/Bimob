@@ -11,10 +11,10 @@
 
 | State | Count |
 |---|---:|
-| DONE | 41 |
-| IMPLEMENTED_NOT_VERIFIED | 47 |
+| DONE | 63 |
+| IMPLEMENTED_NOT_VERIFIED | 48 |
 | BLOCKED | 15 |
-| NOT_STARTED | 203 |
+| NOT_STARTED | 180 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -50,6 +50,11 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | 2026-12-05 | I01–I12 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Build/test/APK/artifact operations verified through direct connector; plugin-session acceptance unverified. |
 | 2026-12-05 | O07, O09 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Exact static oracle exists; tautological movement assertions corrected; Run #1021 still in progress. |
 | 2026-12-05 | W07 | NOT_STARTED | DONE | Test criteria reviewed and false movement-oracle assertions corrected without inventing semantics. |
+
+
+| 2026-12-05 | J01–J10 | NOT_STARTED | DONE | Architecture audit completed with findings ARCH-VM-GEOMETRY-01, ARCH-SSOT-01, ARCH-DOC-01 and parity drift; see architecture audit section. |
+| 2026-12-05 | K01–K10, K13, K15 | NOT_STARTED | DONE | Native C++20/header/source/ownership/thread-safety/exception/error/API/warning/performance review completed; findings and evidence recorded. |
+| 2026-12-05 | K14 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Room anchor boundary regression test added; initial FakeEngine assertion failed and was corrected; Run #1025 pending. |
 
 ## P0 findings integrated
 
@@ -166,31 +171,31 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | I10 | IMPLEMENTED_NOT_VERIFIED | Сопоставление результата сборки с исходным commit. | Current direct GitHub Actions connector evidence: Run #1015 head SHA 377abcde... matches feature/model-core-v1; Run #1019 head SHA dfe1669... matches parity branch commit. Plugin-session build/Actions acceptance remains unverified. |  |
 | I11 | IMPLEMENTED_NOT_VERIFIED | Формирование отчёта. | Current direct GitHub Actions connector evidence: Engineering status report and ledger checkpoint recorded with exact run IDs/SHA/results. Plugin-session build/Actions acceptance remains unverified. |  |
 | I12 | IMPLEMENTED_NOT_VERIFIED | Разделение ошибок инфраструктуры и ошибок приложения. | Current direct GitHub Actions connector evidence: Run #1019 isolated application behavior mismatch at parity comparator; build/test steps successful, so failure is not compile/test infrastructure. Plugin-session build/Actions acceptance remains unverified. |  |
-| J01 | NOT_STARTED | Анализ архитектуры NAGAPLAS. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| J02 | NOT_STARTED | Анализ модулей. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| J03 | NOT_STARTED | Анализ зависимостей. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| J04 | NOT_STARTED | Анализ потоков данных. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| J05 | NOT_STARTED | Анализ границ ответственности. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| J06 | NOT_STARTED | Анализ SSOT. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| J07 | NOT_STARTED | Выявление дублирования логики. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| J08 | NOT_STARTED | Выявление архитектурных противоречий. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| J09 | NOT_STARTED | Проверка соответствия реализации архитектурным документам. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| J10 | NOT_STARTED | Анализ влияния изменений на остальные модули. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K01 | NOT_STARTED | Проверка соответствия C++20. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K02 | NOT_STARTED | Анализ заголовочных файлов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K03 | NOT_STARTED | Анализ исходников. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K04 | NOT_STARTED | Анализ владения памятью. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K05 | NOT_STARTED | Анализ RAII. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K06 | NOT_STARTED | Анализ потокобезопасности. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K07 | NOT_STARTED | Анализ mutex и синхронизации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K08 | NOT_STARTED | Анализ исключений. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K09 | NOT_STARTED | Анализ ошибок. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K10 | NOT_STARTED | Анализ API. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| J01 | DONE | Анализ архитектуры NAGAPLAS. | Architecture reviewed across :app, :core, native-core/CMake, JNI bridge, model, command bus and workflows; staged migration described in docs/MASTER_PROMPT.md. |  |
+| J02 | DONE | Анализ модулей. | Module graph verified from settings.gradle.kts and Gradle/CMake: :app, :core, native-core integrated through externalNativeBuild. |  |
+| J03 | DONE | Анализ зависимостей. | Dependency direction reviewed: app depends on core; core is pure Kotlin/JVM with coroutines/test dependencies; native-core is C++20 with JNI bridge. |  |
+| J04 | DONE | Анализ потоков данных. | Data flow traced: UI → NativeEditorViewModel → NativeEngineBridge → JNI → NativeSession/CommandBus/Project; snapshot/render geometry flows back. |  |
+| J05 | DONE | Анализ границ ответственности. | Responsibility boundary reviewed; finding ARCH-VM-GEOMETRY-01: ViewModel still computes wall normal offsets, room axes, opening placement and transforms. |  |
+| J06 | DONE | Анализ SSOT. | SSOT reviewed: C++ bimob::Project is production state; Kotlin Project/CommandBus remain reference/prototype per migration docs; parity acceptance not complete. |  |
+| J07 | DONE | Выявление дублирования логики. | Duplicate domain command/model logic reviewed across Kotlin and C++; Run #1021 proves semantic drift in wall endpoint/join behavior. |  |
+| J08 | DONE | Выявление архитектурных противоречий. | Architecture/document contradictions reviewed; Master Prompt contains stale source path (app/src/main/java/.../core/model vs actual core/src/main/kotlin) and migration status needs reconciliation. |  |
+| J09 | DONE | Проверка соответствия реализации архитектурным документам. | Documentation conformity checked; JNI bridge is thin, but ViewModel geometry calculations remain outside native domain boundary; finding recorded. |  |
+| J10 | DONE | Анализ влияния изменений на остальные модули. | Change impact reviewed: PR #12 affects parity workflow/CMake/tests/oracles; PR #14 ledger docs; PR #15 room-anchor code/test; PR #16 native command parser/JNI/test. |  |
+| K01 | DONE | Проверка соответствия C++20. | C++20 compile feature and warnings-as-errors policy verified in native-core/CMakeLists.txt; native build passed in Runs #1019/#1021. |  |
+| K02 | DONE | Анализ заголовочных файлов. | Reviewed model.hpp, engine.hpp, command_dispatcher.hpp, native_session.hpp, geometry_integrity.hpp and topology.hpp; ownership/API findings recorded. |  |
+| K03 | DONE | Анализ исходников. | Reviewed native_session.cpp, native_bridge.cpp, command_dispatcher.cpp, engine.cpp, model.cpp, geometry_integrity.cpp, topology.cpp, WallCommands.kt and NativeEditorViewModel.kt. |  |
+| K04 | DONE | Анализ владения памятью. | Ownership reviewed: session registry uses shared_ptr<Session>; ModelRevision uses shared_ptr<const Project>; CowVector provides copy-on-write; no raw owning new/delete found in reviewed core paths. |  |
+| K05 | DONE | Анализ RAII. | RAII review found JNI GetStringUTFChars manually released after std::string construction; exception leak risk corrected with ScopedUtfChars in PR #16 (CI pending). |  |
+| K06 | DONE | Анализ потокобезопасности. | Thread safety reviewed: registry mutex protects session registry/session state; CommandBus has per-instance mutex; no unsynchronized access found in reviewed paths. |  |
+| K07 | DONE | Анализ mutex и синхронизации. | Mutex synchronization reviewed; global registry lock is held during command execution and serializes independent sessions (safe but potential throughput bottleneck). |  |
+| K08 | DONE | Анализ исключений. | Exception boundaries reviewed: C++ command paths return Result; JNI wrappers catch exceptions; ScopedUtfChars correction pending CI. |  |
+| K09 | DONE | Анализ ошибок. | Error handling reviewed: typed Result and structured response; JSON string/control escaping corrected in PR #16, CI pending. |  |
+| K10 | DONE | Анализ API. | Native API reviewed: Kotlin calls direct JNI symbols; Master Prompt's versioned C ABI layer is not present in the inspected bridge; architecture gap recorded. |  |
 | K11 | NOT_STARTED | Поиск заглушек и фиктивной реализации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | K12 | NOT_STARTED | Проверка отсутствия `TODO/FIXME` в запрещённых местах. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K13 | NOT_STARTED | Проверка предупреждений компилятора. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K14 | NOT_STARTED | Проверка поведения при граничных условиях. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K15 | NOT_STARTED | Анализ производительности. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| K13 | DONE | Проверка предупреждений компилятора. | Compiler warnings policy verified: -Wall -Wextra -Wpedantic -Werror; first PR #16 CI surfaced misleading-indentation and code was corrected in commit 6264bc2e3bd91a76700cdf8a00e3892901183164. |  |
+| K14 | IMPLEMENTED_NOT_VERIFIED | Проверка поведения при граничных условиях. | Boundary test added in PR #15 for outside/inside/axis room anchors on all four rectangle edges; Run #1023 failed in FakeEngine command selection, fixed in commit c2470e3613db0d023332dcdc2a3334b409442099; Run #1025 in progress. | Regression test not yet passed in CI. |
+| K15 | DONE | Анализ производительности. | Run #1019 CTest performance record: 10,050 nodes, 10,049 edges, 10,050 evaluations, 553 ms; native_model_contracts test 1.18869 s. |  |
 | L01 | NOT_STARTED | Проверка математической корректности алгоритмов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | L02 | NOT_STARTED | Анализ точности вычислений. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | L03 | NOT_STARTED | Анализ floating-point ошибок. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
@@ -383,3 +388,23 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 5. **Plugin MCP configuration gap:** active `.mcp.json` includes only `github-actions`; the repository server is present only in inactive `mcp.json`. This is consistent with the previously blocked B08. Host-owned MCP configuration was not changed.
 6. **False movement-oracle assertions:** the independent static topology oracle in PR #12 claimed movement coverage that its assertions did not provide. Correction commit above removes the false claim and leaves command movement semantics UNDERSPECIFIED.
+
+
+## Architecture audit and P1 code-review findings (2026-12-05)
+
+- **ARCH-VM-GEOMETRY-01 — SOURCE VERIFIED:** `NativeEditorViewModel.kt` calculates wall normal offsets, room wall axes, opening placement, and geometry transforms. This exceeds the intended interaction/application boundary in Master Prompt v1.9; no broad refactor was attempted without a stable command contract.
+- **ARCH-SSOT-01 — VERIFIED:** C++ `bimob::Project` is the production model; Kotlin `Project`/commands remain a reference/prototype during migration. Native/Kotlin parity is not accepted because Run #1021 fails on walljoin_topologies.
+- **ARCH-DOC-01 — SOURCE VERIFIED:** Master Prompt v1.9 contains stale Kotlin source path `app/src/main/java/com/bimob/app/core/model`; actual module path is `core/src/main/kotlin/com/bimob/app/core/model`.
+- **ARCH-API-01 — SOURCE VERIFIED:** `NativeEngineBridge.kt` calls direct JNI symbols; the documented versioned C ABI layer is not present in the inspected bridge.
+- **ARCH-ROOM-ANCHOR-01 — SOURCE VERIFIED / IMPLEMENTATION PENDING CI:** counter-clockwise room edges use left normals; `НАРУЖ` was offset positive (inward) and `ВНУТР` negative (outward). Corrected in PR #15; Run #1023 failed because the test selected the trailing HistoryState command, fixed in commit `c2470e3613db0d023332dcdc2a3334b409442099`; Run #1025 in progress.
+- **ARCH-JSON-01 — SOURCE VERIFIED / IMPLEMENTATION PENDING CI:** native command fields were extracted with regex after JSON validation, losing decoded escaped strings. PR #16 replaces this with typed `json::Value` parsing, recursive Batch parsing, JSON control escaping, and RAII JNI string release. Run #1024 failed `-Werror=misleading-indentation`; corrected in commit `6264bc2e3bd91a76700cdf8a00e3892901183164`; Runs #1026/#1027 in progress.
+
+## Latest CI checkpoints
+
+- Run #1020 — ledger seed commit `161aa40208c0a04c1b00807ba66373fe6cf6d3b6`: SUCCESS.
+- Run #1021 — oracle correction commit `ee6f2f65c2623a008690c89b22695dcaf3561b48`: FAILURE at strict parity comparator; static exact oracle PASS, 611/611 exact geometry cases PASS, CTest/Kotlin/Android passed.
+- Run #1022 — ledger P0 evidence commit `cc92a8f3a5a63f53e8768a7fce3a62d35a09d1c5`: SUCCESS.
+- Run #1023 — room-anchor initial test commit: FAILURE in FakeEngine test command selection (HistoryState selected instead of Batch); not a geometry assertion failure.
+- Run #1025 — room-anchor correction commit `c2470e3613db0d023332dcdc2a3334b409442099`: IN_PROGRESS at last poll.
+- Run #1024 — native JSON parser initial commit: FAILURE at `-Werror=misleading-indentation`; source correction committed.
+- Runs #1026 (RAII commit) and #1027 (warnings fix commit `6264bc2e3bd91a76700cdf8a00e3892901183164`): IN_PROGRESS at last poll.
