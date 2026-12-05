@@ -11,10 +11,10 @@
 
 | State | Count |
 |---|---:|
-| DONE | 88 |
+| DONE | 100 |
 | IMPLEMENTED_NOT_VERIFIED | 60 |
 | BLOCKED | 15 |
-| NOT_STARTED | 143 |
+| NOT_STARTED | 131 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -67,6 +67,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 
 | 2026-12-05 | N01, N02, N04–N10 | NOT_STARTED | DONE | Kotlin UI/JNI/data-transfer/threading/lifecycle/initialization/reset/duplication/geometry-SSOT review completed; findings recorded. |
+
+
+| 2026-12-05 | O01–O07, O10–O12, O14–O15 | NOT_STARTED / IMPLEMENTED_NOT_VERIFIED | DONE | Unit/integration/regression/differential/exact-oracle/reproducibility/false-positive/coverage/reference-data audit completed with bounded findings. |
+| 2026-12-05 | O08–O09 | IMPLEMENTED_NOT_VERIFIED | IMPLEMENTED_NOT_VERIFIED | Parity comparator executed and failed; independent movement oracle remains unavailable pending wall-join semantics. |
 
 ## P0 findings integrated
 
@@ -248,21 +252,21 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | N08 | DONE | Проверка закрытия и сброса состояния. | closeAndReset reviewed: cancels gesture, destroys old handle, creates new session and resets state; close/onCleared destroy handle. Behavioral lifecycle test coverage remains a separate acceptance item. |  |
 | N09 | DONE | Проверка отсутствия дублирования бизнес-логики. | No-duplication check completed with finding: Kotlin core commands/model and C++ model/commands overlap during migration; Run #1021 parity mismatch confirms semantic drift. |  |
 | N10 | DONE | Проверка отсутствия Kotlin как геометрического SSOT. | Kotlin geometry SSOT check completed with finding: NativeEditorViewModel performs wall/room/opening geometry calculations; C++ Project is production state, but geometry responsibilities are not fully native. |  |
-| O01 | NOT_STARTED | Unit tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O02 | NOT_STARTED | Integration tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O03 | NOT_STARTED | Regression tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O04 | NOT_STARTED | Property-based tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O05 | NOT_STARTED | Differential tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O06 | NOT_STARTED | Metamorphic tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O07 | IMPLEMENTED_NOT_VERIFIED | Exact mathematical oracle. | Exact-rational wall-join static topology oracle executed PASS in Run #1019; movement assertions were found tautological and removed in commit ee6f2f65c2623a008690c89b22695dcaf3561b48; updated run #1021 is in progress. | Updated oracle commit has not completed CI; movement semantics remain underspecified. |
-| O08 | NOT_STARTED | Native/Kotlin parity. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O09 | IMPLEMENTED_NOT_VERIFIED | Независимость тестового oracle. | Independent-oracle review found self-comparison and constructed-endpoint assertions falsely labeled as movement checks; corrected in commit ee6f2f65c2623a008690c89b22695dcaf3561b48; Run #1021 in progress. | Correction awaits completed CI; approved command semantics are not established. |
-| O10 | NOT_STARTED | Проверка полноты тестов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O11 | NOT_STARTED | Проверка воспроизводимости. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O12 | NOT_STARTED | Анализ ложноположительных результатов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| O01 | DONE | Unit tests. | Run #1019 and #1021 native CTest 6/6 passed; Kotlin core and Android test steps passed. Exact run SHAs and results recorded. |  |
+| O02 | DONE | Integration tests. | Integration-test audit completed: native build/CTest and Kotlin/Android test steps passed in Run #1019; no connected Android instrumentation test files found in repository tree, so full UI/device integration remains a gap. |  |
+| O03 | DONE | Regression tests. | Regression execution reviewed in Runs #1019/#1021; golden scenarios executed, parity failure preserved as a regression finding rather than suppressed. |  |
+| O04 | DONE | Property-based tests. | Property-based test audit completed: no property-based framework/test found in repository tree; the 600 seeded differential cases are deterministic random tests, not property-based tests. |  |
+| O05 | DONE | Differential tests. | Differential testing completed: native segment classifier compared with independent Python Fraction oracle over 611 cases; Run #1021 PASS. |  |
+| O06 | DONE | Metamorphic tests. | Metamorphic-test audit completed: no metamorphic test suite found in repository tree; gap recorded. |  |
+| O07 | DONE | Exact mathematical oracle. | Exact mathematical oracle completed for bounded segment classification: Fraction.from_float, 611 cases, Run #1021 PASS. Does not cover projection/distance or wall-join edit semantics. |  |
+| O08 | IMPLEMENTED_NOT_VERIFIED | Native/Kotlin parity. | Strict Native/Kotlin parity comparator executed in Run #1021 and failed walljoin_topologies; six structural differences observed; normative endpoint/join semantics unresolved. | Parity acceptance requires approved wall-join contract. |
+| O09 | IMPLEMENTED_NOT_VERIFIED | Независимость тестового oracle. | Oracle independence review found tautological movement assertions; removed in commit ee6f2f65c2623a008690c89b22695dcaf3561b48. Static topology oracle is independent and passed; movement oracle still unavailable. | Full independent movement oracle awaits wall-join contract. |
+| O10 | DONE | Проверка полноты тестов. | Coverage-completeness audit completed: 11 fixed boundary/domain + 600 deterministic cases cover segment classification only; projection, distance, snap, full wall-join and all 306 features are not covered by this oracle. |  |
+| O11 | DONE | Проверка воспроизводимости. | Reproducibility audit completed: oracle uses fixed seed 0x5EED and exact commit/run SHA; test inputs are deterministic. |  |
+| O12 | DONE | Анализ ложноположительных результатов. | False-positive audit completed: self-comparison and constructed-endpoint assertions were falsely labeled as movement checks; defects removed and scope narrowed. |  |
 | O13 | NOT_STARTED | Анализ ложноотрицательных результатов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O14 | NOT_STARTED | Проверка регрессий. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O15 | NOT_STARTED | Контроль неизменности эталонных данных. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| O14 | DONE | Проверка регрессий. | Regression checks executed and reviewed in Runs #1019/#1021; failure retained and localized to parity comparator; no test deletion or threshold weakening. |  |
+| O15 | DONE | Контроль неизменности эталонных данных. | Reference-data preservation verified by PR #12 compare: no golden-scenario or snapshot fixture files changed; fixtureChanged=false. |  |
 | P01 | NOT_STARTED | Выделение требований из документации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | P02 | NOT_STARTED | Нумерация требований. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | P03 | NOT_STARTED | Разделение нормативных и ненормативных требований. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
@@ -447,3 +451,13 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - **NATIVE-THREAD-01 — SOURCE VERIFIED:** native session registry mutex is held across command dispatch and per-session CommandBus operations, serializing independent sessions. Correctness is protected; concurrency/performance tradeoff remains.
 - **NATIVE-BOUNDARY-01 — SOURCE VERIFIED:** JNI boundary is thin and render geometry buffer is versioned BGR1, but Kotlin ViewModel still calculates wall/room/opening geometry; no broad refactor attempted in this pass.
 - **NATIVE-PARITY-01 — VERIFIED:** Kotlin/native command/model duplication remains during migration; Run #1021 strict comparator failure proves the parity acceptance gap.
+
+
+## Test strategy audit — O01–O15 (2026-12-05)
+
+- Unit/regression evidence: Run #1019 and #1021 native CTest 6/6; Kotlin core and Android test steps passed. Run #1021 strict parity comparator failed and was retained.
+- Differential/exact oracle: 611 bounded segment-classification cases using exact `Fraction.from_float`; deterministic seed `0x5EED`; 11 fixed + 600 generated cases.
+- Test inventory audit found no property-based or metamorphic test framework/suite in the repository tree. Deterministic random differential tests are not mislabeled property-based.
+- No Android instrumentation/connected-device test files were found in the inspected tree; Android unit/build tests do not prove full UI/device integration.
+- PR #12 changed workflow/CMake/probe/oracle scripts only; no golden-scenario or snapshot fixture was changed.
+- False-positive finding: earlier movement assertions were tautological/self-derived; corrected in commit `ee6f2f65c2623a008690c89b22695dcaf3561b48`. Full movement oracle remains blocked by unresolved wall-join contract.
