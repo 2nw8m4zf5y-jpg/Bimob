@@ -11,8 +11,8 @@
 
 | State | Count |
 |---|---:|
-| DONE | 208 |
-| IMPLEMENTED_NOT_VERIFIED | 69 |
+| DONE | 207 |
+| IMPLEMENTED_NOT_VERIFIED | 70 |
 | BLOCKED | 17 |
 | FAILED | 2 |
 | IN_PROGRESS | 1 |
@@ -103,6 +103,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | K11 | NOT_STARTED | IN_PROGRESS | 63 C++/Kotlin implementation/test files scanned for obvious placeholder/stub markers; semantic working-path validation remains. |
 | 2026-12-05 | K12 | NOT_STARTED | UNDERSPECIFIED | Bounded scan found no TODO/FIXME; canonical item does not define which locations are forbidden. |
+
+
+| 2026-12-05 | T04 | DONE | IMPLEMENTED_NOT_VERIFIED | Preservation/diff checks exist, but required unchanged-file inventory was not enumerated. Existing evidence retained; gap recorded. |
+| 2026-12-05 | K05, K08, K09 | DONE | DONE | Updated stale 'CI pending' references with Run #1029 SUCCESS on exact PR #16 head SHA. |
 
 ## P0 findings integrated
 
@@ -233,11 +237,11 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | K02 | DONE | Анализ заголовочных файлов. | Reviewed model.hpp, engine.hpp, command_dispatcher.hpp, native_session.hpp, geometry_integrity.hpp and topology.hpp; ownership/API findings recorded. |  |
 | K03 | DONE | Анализ исходников. | Reviewed native_session.cpp, native_bridge.cpp, command_dispatcher.cpp, engine.cpp, model.cpp, geometry_integrity.cpp, topology.cpp, WallCommands.kt and NativeEditorViewModel.kt. |  |
 | K04 | DONE | Анализ владения памятью. | Ownership reviewed: session registry uses shared_ptr<Session>; ModelRevision uses shared_ptr<const Project>; CowVector provides copy-on-write; no raw owning new/delete found in reviewed core paths. |  |
-| K05 | DONE | Анализ RAII. | RAII review found JNI GetStringUTFChars manually released after std::string construction; exception leak risk corrected with ScopedUtfChars in PR #16 (CI pending). |  |
+| K05 | DONE | Анализ RAII. | RAII review found JNI GetStringUTFChars manually released after std::string construction; exception-leak risk corrected with ScopedUtfChars in PR #16. Run #1029 SUCCESS on exact PR #16 head da7e09c99e591ee01e21c2bf78b591af0b54d350. |  |
 | K06 | DONE | Анализ потокобезопасности. | Thread safety reviewed: registry mutex protects session registry/session state; CommandBus has per-instance mutex; no unsynchronized access found in reviewed paths. |  |
 | K07 | DONE | Анализ mutex и синхронизации. | Mutex synchronization reviewed; global registry lock is held during command execution and serializes independent sessions (safe but potential throughput bottleneck). |  |
-| K08 | DONE | Анализ исключений. | Exception boundaries reviewed: C++ command paths return Result; JNI wrappers catch exceptions; ScopedUtfChars correction pending CI. |  |
-| K09 | DONE | Анализ ошибок. | Error handling reviewed: typed Result and structured response; JSON string/control escaping corrected in PR #16, CI pending. |  |
+| K08 | DONE | Анализ исключений. | Exception boundaries reviewed: C++ command paths return Result; JNI wrappers catch exceptions. ScopedUtfChars correction verified by Run #1029 SUCCESS on exact PR #16 head da7e09c99e591ee01e21c2bf78b591af0b54d350. |  |
+| K09 | DONE | Анализ ошибок. | Error handling reviewed: typed Result and structured response; JSON string/control escaping corrected and verified by Run #1029 SUCCESS on exact PR #16 head da7e09c99e591ee01e21c2bf78b591af0b54d350. |  |
 | K10 | DONE | Анализ API. | Native API reviewed: Kotlin calls direct JNI symbols; Master Prompt's versioned C ABI layer is not present in the inspected bridge; architecture gap recorded. |  |
 | K11 | IN_PROGRESS | Поиск заглушек и фиктивной реализации. | Read and regex-scanned 63 C++/Kotlin implementation and test files at base commit 377abcde265dd650b7c29f659c382552f6c6d96a. No TODO/FIXME/XXX/NotImplemented/placeholder/stub markers found. Matches for return true/false were inspected as validation/state logic or a test callback, not obvious stubs. This does not yet prove absence of semantic fake implementations or unreachable code. | Continue targeted call-path/behavior review of high-risk implementations and inspect candidate no-op handlers; current lexical scan is not sufficient for DONE. |
 | K12 | UNDERSPECIFIED | Проверка отсутствия `TODO/FIXME` в запрещённых местах. | Bounded scan of 63 app/core/native C++/Kotlin implementation and test files found no TODO/FIXME markers. Canonical item says 'forbidden locations' but does not define the forbidden path/scope set; therefore a complete acceptance claim cannot be made. | Authoritative forbidden-location scope is missing. Do not reconstruct it from memory; clarify normative scope or classify only a clearly defined source subset. |
@@ -344,7 +348,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | T01 | DONE | Отчёт о каждом этапе. | Stage reports recorded for P0, architecture/model/test audits and PR #15/#16 repair loops. |  |
 | T02 | DONE | Перечень проверенных файлов. | Reviewed-file lists and exact blob SHA references recorded in ledger sections. |  |
 | T03 | DONE | Перечень изменённых файлов. | Changed files listed by exact PR compare for ledger, room-anchor and native JSON/JNI branches. |  |
-| T04 | DONE | Перечень неизменённых файлов. | Unchanged protected/main branches and golden fixtures verified by compare; no unrelated files modified. |  |
+| T04 | IMPLEMENTED_NOT_VERIFIED | Перечень неизменённых файлов. | Changed-file diffs and protected/main/golden-fixture preservation were checked; no unrelated files were changed in reviewed PRs. However the ledger does not provide an explicit per-stage inventory of unchanged files required by the original item. | Create a per-stage/per-PR unchanged-file list or define and record the exact relevant unchanged-file scope; retain the existing diff/preservation evidence. |
 | T05 | DONE | Список тестов. | Test names, CI run IDs and artifacts recorded. |  |
 | T06 | DONE | Результаты тестов. | PASS/FAIL/in-progress outcomes recorded exactly; #1021 parity failure and prior test-harness failures retained. |  |
 | T07 | DONE | Список обнаруженных дефектов. | Defect list includes parity mismatch, room anchor sign, regex JSON parser, JNI string lifetime, false oracle assertions and architecture/persistence gaps. |  |
@@ -534,3 +538,11 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - K11 remains IN_PROGRESS because a lexical scan cannot rule out semantic fake implementations, unreachable handlers or no-op behavior; continue targeted call-path and behavior inspection.
 - K12 is UNDERSPECIFIED because the canonical requirement does not define the normative forbidden path/scope set. The scan result is preserved but cannot be elevated to full DONE.
 - The 63-file scan does not claim whole-repository coverage (scripts, workflows, docs, generated files and other languages were not included).
+
+
+## Additional DONE validation correction — T04 (2026-12-05)
+
+- Canonical T04: `Перечень неизменённых файлов`.
+- Existing diff/preservation checks are valid evidence that protected/main and golden fixtures were not modified in the reviewed changes.
+- They do not constitute an explicit unchanged-file inventory per stage/PR. T04 is therefore IMPLEMENTED_NOT_VERIFIED, not DONE.
+- Remaining gap: record the exact unchanged-file scope for each relevant change or define a narrower normative scope; do not claim a full repository-wide unchanged-file list.
