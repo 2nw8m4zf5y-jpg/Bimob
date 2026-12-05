@@ -12,12 +12,12 @@
 | State | Count |
 |---|---:|
 | DONE | 212 |
-| IMPLEMENTED_NOT_VERIFIED | 70 |
+| IMPLEMENTED_NOT_VERIFIED | 71 |
 | BLOCKED | 17 |
 | FAILED | 0 |
 | IN_PROGRESS | 1 |
 | UNDERSPECIFIED | 1 |
-| NOT_STARTED | 5 |
+| NOT_STARTED | 4 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -123,6 +123,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | K11 | IN_PROGRESS | DONE | All 63 C++/Kotlin implementation/test files scanned for markers, empty bodies and obvious constant-return stubs; matches reviewed. Search/audit requirement completed with bounded scope. |
 | 2026-12-05 | H11 | NOT_STARTED | IN_PROGRESS | GitHub accepted failed-job rerun for Run #1019; attempt 2 is running, final read-back pending. |
+
+
+| 2026-12-05 | L05 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Underflow/subnormal tests added in Draft PR #18; exact-head CI #1045 in progress, scope limited to length/classifier. |
 
 ## P0 findings integrated
 
@@ -268,7 +271,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | L02 | DONE | Анализ точности вычислений. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L03 | DONE | Анализ floating-point ошибок. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L04 | IMPLEMENTED_NOT_VERIFIED | Проверка переполнения. | Classifier rejects coordinates outside ±1e12 mm and exact oracle tests 1e12+1 domain rejection; comprehensive overflow analysis across all geometry operations not completed. | Only classifier domain guard verified. |
-| L05 | NOT_STARTED | Проверка underflow. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| L05 | IMPLEMENTED_NOT_VERIFIED | Проверка underflow. | Draft PR #18 adds native numeric tests for denorm_min length preservation, subnormal 3-4-5, hypot of 1e-200 components, and tiny/subnormal classifier behavior under existing epsilon. Head 7878ce4a83ab2d2fedc6af21a96d00c0b1ff4c00; Run #1045 is IN_PROGRESS on exact head. | Wait for exact-head CI. Scope covers length/classify_intersection only; underflow behavior in projection, distance, snapping and other numeric algorithms remains unverified. |
 | L06 | IMPLEMENTED_NOT_VERIFIED | Проверка устойчивости геометрических операций. | Exact oracle covers near-line/near-epsilon segment cases and degenerates; global numerical stability of all geometry operations not established. | Limited to segment classification. |
 | L07 | DONE | Проверка пересечений отрезков. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L08 | IMPLEMENTED_NOT_VERIFIED | Проверка проекций. | Prior PC-018.2 A03 conversation reports an exact-rational point-on-segment membership proof; primary artifact/test ID/commit not recovered in this checkpoint and work was not re-audited. | Proof provenance/test artifact not available in repository evidence. |
@@ -612,3 +615,12 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Run #1019 ID `47496507548`, attempt 1 failed at `Compare Native and Kotlin parity snapshots`; only job `build` failed (job ID `145600718740`).
 - `rerun_failed_workflow_run_jobs` returned success. Attempt 2 was observed, and the jobs endpoint showed only the `build` job queued/in progress; no successful separate jobs were rerun.
 - H11 remains IN_PROGRESS until attempt 2 finishes and final job/step result is read back.
+
+
+## L05 underflow/subnormal remediation — Draft PR #18 (2026-12-05)
+
+- Branch `feature/geometry-underflow-tests`, head `7878ce4a83ab2d2fedc6af21a96d00c0b1ff4c00`, based on `feature/model-core-v1` SHA `377abcde265dd650b7c29f659c382552f6c6d96a`.
+- Added `native-core/tests/geometry_integrity_numeric_tests.cpp` and registered `geometry_integrity_numeric_contracts` in CTest.
+- Cases: `denorm_min` length remains representable; subnormal 3-4-5 length; `hypot(1e-200,1e-200)` remains positive/finite; subnormal points and epsilon-degenerate tiny segments classify according to existing tolerance.
+- No production code or tolerance changed. Run #1045 ID `47527244480` was IN_PROGRESS on exact PR #18 head at checkpoint.
+- L05 remains IMPLEMENTED_NOT_VERIFIED pending exact-head CI. This is bounded to `length` and `classify_intersection`; it does not prove underflow safety for projection/distance/snap or every geometry algorithm.
