@@ -12,11 +12,11 @@
 | State | Count |
 |---|---:|
 | DONE | 211 |
-| IMPLEMENTED_NOT_VERIFIED | 72 |
+| IMPLEMENTED_NOT_VERIFIED | 71 |
 | BLOCKED | 19 |
 | FAILED | 2 |
 | IN_PROGRESS | 0 |
-| UNDERSPECIFIED | 1 |
+| UNDERSPECIFIED | 2 |
 | NOT_STARTED | 1 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
@@ -160,6 +160,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | L05 | IMPLEMENTED_NOT_VERIFIED | IMPLEMENTED_NOT_VERIFIED | PR #18 compile failure #1055 diagnosed (missing geometry namespace symbols), fix committed; exact-head Run #1057 in progress. |
 | 2026-12-05 | Y04 | DONE | DONE | Current ledger CI Run #1056 observed IN_PROGRESS on exact prior checkpoint SHA 9a2886429b701141408461daf1f51c1100ab710d; no pass claim. |
+
+
+| 2026-12-05 | O02 | IMPLEMENTED_NOT_VERIFIED | UNDERSPECIFIED | Native session/dispatcher/model integration suite is proven; original item does not define whether Kotlin/JNI/device integration is required. |
 
 ## P0 findings integrated
 
@@ -342,7 +345,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | N09 | DONE | Проверка отсутствия дублирования бизнес-логики. | No-duplication check completed with finding: Kotlin core commands/model and C++ model/commands overlap during migration; Run #1021 parity mismatch confirms semantic drift. |  |
 | N10 | DONE | Проверка отсутствия Kotlin как геометрического SSOT. | Kotlin geometry SSOT check completed with finding: NativeEditorViewModel performs wall/room/opening geometry calculations; C++ Project is production state, but geometry responsibilities are not fully native. |  |
 | O01 | DONE | Unit tests. | Run #1019 and #1021 native CTest 6/6 passed; Kotlin core and Android test steps passed. Exact run SHAs and results recorded. |  |
-| O02 | IMPLEMENTED_NOT_VERIFIED | Integration tests. | Native CTest and Kotlin/Android tests have passed on exact CI runs, but repository tree has no connected Android instrumentation suite and no real Kotlin/JNI/native integration path has been demonstrated. The existing tests include native contracts and Kotlin tests with fake engine behavior. | Add/execute a real integration test that crosses the Kotlin/JNI/native boundary and verifies a command/result or persisted state end-to-end. |
+| O02 | UNDERSPECIFIED | Integration tests. | Original O02 text is only 'Integration tests' and specifies no integration boundary/acceptance criteria. Actual native integration suite native-core/tests/native_session_tests.cpp exercises createSession, dispatchCommandJson, level/wall/opening/catalog commands, canonical snapshot/render-geometry export and destroySession; native CTest passed in Run #1045 and #1048. Connected Kotlin/JNI/device integration is not demonstrated, but the original item does not say whether that boundary is required. | Clarify whether the required integration boundary is native session/dispatcher/model, Kotlin/JNI/native, or Android device; do not infer a normative boundary from the short item. |
 | O03 | DONE | Regression tests. | Regression execution reviewed in Runs #1019/#1021; golden scenarios executed, parity failure preserved as a regression finding rather than suppressed. |  |
 | O04 | DONE | Property-based tests. | Draft PR #17 head d52f085e147eaf75f908ec8b5bfcd935f632f373 implements the original property-test requirement with 1,200 generated base cases, 8,400 exact Fraction oracle comparisons, fixed seed and coordinate shrinker. Run #1040 (ID 47526480515) on this exact head: generated property/metamorphic step PASS, exact oracle PASS, native CTest PASS, Kotlin/Android tests PASS. Overall workflow FAILURE only at the existing strict Native/Kotlin comparator; no golden fixture or comparator changes. PR remains Draft and unmerged. |  |
 | O05 | DONE | Differential tests. | Differential testing completed: native segment classifier compared with independent Python Fraction oracle over 611 cases; Run #1021 PASS. |  |
@@ -770,3 +773,10 @@ Unchanged:
 - Run #1055 on head `45ab392cb17129cc7e6d999cce66c5d8992f8275` failed at native test compilation because newly added validator test names lacked `nagaplas::geometry` imports/qualification (`WallSegmentSpec`, `ErrorCode`, `validate_wall/segments/contour`). No production code was changed and runtime assertions were not reached.
 - Fix committed as `d8670bb387adb57f9d4ddadfb9f4726eae5e3b20` with explicit namespace using declarations.
 - Run #1057 ID `47528422538` is IN_PROGRESS on exact fixed head. L05 remains IMPLEMENTED_NOT_VERIFIED pending this run.
+
+
+## O02 integration-test requirement boundary (2026-12-05)
+
+- Source: `native-core/tests/native_session_tests.cpp` includes real native integration flows: create session, dispatch typed JSON commands for level/wall/opening/catalog, export canonical snapshot and render geometry, then destroy session. Native CTest passed in Runs #1045 and #1048.
+- Canonical O02 wording is only `Integration tests`; it does not identify whether the required boundary is native session/dispatcher/model, Kotlin/JNI/native, or Android device.
+- Status is UNDERSPECIFIED. We do not invent a mandatory Kotlin/JNI/device criterion; the existing native integration evidence is preserved.
