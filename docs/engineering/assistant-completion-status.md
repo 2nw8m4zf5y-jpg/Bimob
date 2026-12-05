@@ -11,8 +11,8 @@
 
 | State | Count |
 |---|---:|
-| DONE | 213 |
-| IMPLEMENTED_NOT_VERIFIED | 72 |
+| DONE | 214 |
+| IMPLEMENTED_NOT_VERIFIED | 71 |
 | BLOCKED | 19 |
 | FAILED | 0 |
 | IN_PROGRESS | 0 |
@@ -138,6 +138,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 
 | 2026-12-05 | L05 | IMPLEMENTED_NOT_VERIFIED | IMPLEMENTED_NOT_VERIFIED | Run #1045 SUCCESS on exact PR #18 head; bounded underflow tests pass, broad numeric coverage gap remains. |
+
+
+| 2026-12-05 | L13 | IMPLEMENTED_NOT_VERIFIED | DONE | Run #1048 SUCCESS on exact PR #19 head; snapPoint audit and bounded tests complete, remaining branches listed as limitations. |
 
 ## P0 findings integrated
 
@@ -291,7 +294,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | L10 | DONE | Проверка коллинеарности. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L11 | DONE | Проверка ориентации. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L12 | IMPLEMENTED_NOT_VERIFIED | Проверка допусков. | Segment classifier epsilon 1e-6 mm and boundary cases were checked by exact oracle; wall-join tolerance contract remains unresolved. | Tolerance policy not approved for wall-join semantics. |
-| L13 | IMPLEMENTED_NOT_VERIFIED | Проверка snap. | Draft PR #19 adds snapPoint tests for grid target, pixel threshold, grid disable, endpoint-over-edge priority, excluded wall, edge projection and invalid coordinate/zoom. Head 2f9d800a5aab3d320c608f3794b1e77fbebcc10f; Run #1048 queued on exact head. | Exact-head CI must pass; this is bounded Kotlin/UI snapPoint coverage, not Native Core snap ownership or full snap contract acceptance. |
+| L13 | DONE | Проверка snap. | L13 snapPoint audit completed on the existing Kotlin/UI implementation (NativeEditorViewport.kt blob a493a22ebc2a9c6ed649f91398364f1d5dd02a35). Draft PR #19 head 2f9d800a5aab3d320c608f3794b1e77fbebcc10f adds grid, pixel threshold, grid disable, endpoint priority, wall exclusion, edge projection and invalid-input tests; Run #1048 ID 47527519078 SUCCESS on exact head. Existing ortho tests also cover cardinal constraint, endpoint-on-axis and ray/wall intersection. Known remaining untested branches: collinear ortho projection, grid in ortho mode and non-ortho 5-degree boundary. PR #19 remains Draft/unmerged; no production snap code or tolerance changed. |  |
 | L14 | IMPLEMENTED_NOT_VERIFIED | Проверка L/T/X-соединений. | Static L/T/X topology oracle passes, but Native/Kotlin parity Run #1021 fails walljoin_topologies; wall-join edit semantics remain underspecified. | Parity acceptance blocked by unresolved contract. |
 | L15 | IMPLEMENTED_NOT_VERIFIED | Проверка узловой топологии. | Static L/T/X topology oracle passes, but Native/Kotlin parity Run #1021 fails walljoin_topologies; wall-join edit semantics remain underspecified. | Parity acceptance blocked by unresolved contract. |
 | L16 | DONE | Проверка вырожденных случаев. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
@@ -665,3 +668,12 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Run #1045 ID `47527244480` SUCCESS on exact head `7878ce4a83ab2d2fedc6af21a96d00c0b1ff4c00`.
 - Native configure/build, CTest including `geometry_integrity_numeric_contracts`, Kotlin/Android tests, both snapshot validations and APK assembly/upload passed.
 - L05 remains IMPLEMENTED_NOT_VERIFIED because the test scope is only `length` and `classify_intersection`; underflow risks in projection, distance, snapping and other numeric algorithms remain open.
+
+
+## L13 snap audit — exact-head acceptance (2026-12-05)
+
+- Run #1048 ID `47527519078` SUCCESS on exact PR #19 head `2f9d800a5aab3d320c608f3794b1e77fbebcc10f`.
+- Native build/CTest, Kotlin/Android tests, Native/Kotlin snapshot output validation and APK assembly passed.
+- Added tests cover grid snap, threshold acceptance/rejection, disabled grid, endpoint priority, wall exclusion, edge projection and invalid inputs. Existing tests cover ortho cardinal constraint, endpoint-on-axis and ray/wall intersection.
+- L13 is DONE as the snapPoint audit/verification item on the Draft branch. Known remaining untested branches are collinear ortho projection, grid snap in ortho mode and the non-ortho 5-degree constraint boundary; no exhaustive coverage is claimed.
+- PR #19 remains Draft and unmerged; no production snap behavior/tolerance changed.
