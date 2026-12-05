@@ -57,6 +57,10 @@ class NativeEditorViewModelTest {
   override fun destroySession(handle:Long){destroyed++}
   override fun dispatch(handle:Long,json:String):String {
    commands+=json
+
+   if(failWallDispatchWithLinkageError&&json.contains("CreateWall"))throw UnsatisfiedLinkError("simulated missing JNI symbol")
+   when {
+    json.contains("CreateLevel")->{undo+=copy(model);model.levels+=id(json);redo.clear();revision++}
      JSONObject(json).optString("type")=="Batch"->{
       undo+=copy(model)
       val batch=JSONObject(json).optJSONArray("commands")
@@ -66,9 +70,6 @@ class NativeEditorViewModelTest {
       }
       redo.clear();revision++
      }
-   if(failWallDispatchWithLinkageError&&json.contains("CreateWall"))throw UnsatisfiedLinkError("simulated missing JNI symbol")
-   when {
-    json.contains("CreateLevel")->{undo+=copy(model);model.levels+=id(json);redo.clear();revision++}
     json.contains("CreateWall")->{undo+=copy(model);model.walls+=id(json);redo.clear();revision++}
     json.contains("CreateOpening")->{undo+=copy(model);model.openings[id(json)]=field(json,"hostWallId") to field(json,"openingKind");redo.clear();revision++}
     json.contains("CreateCatalogInstance")->{undo+=copy(model);model.catalogs+=id(json);redo.clear();revision++}
