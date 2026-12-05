@@ -11,10 +11,10 @@
 
 | State | Count |
 |---|---:|
-| DONE | 25 |
-| IMPLEMENTED_NOT_VERIFIED | 3 |
-| BLOCKED | 3 |
-| NOT_STARTED | 275 |
+| DONE | 41 |
+| IMPLEMENTED_NOT_VERIFIED | 47 |
+| BLOCKED | 15 |
+| NOT_STARTED | 203 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -37,6 +37,19 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | 2026-12-05 | H02 | NOT_STARTED | BLOCKED | No actual workflow-dispatch action in current exposed tool surface; YAML declaration does not satisfy launch-capability acceptance. |
 | 2026-12-05 | H03 | NOT_STARTED | BLOCKED | Plugin/current-session dispatch capability not available to exercise; no dispatch action exposed. |
 | 2026-12-05 | N03 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | PR #12 and Run #1019 provide a concrete parity gate; comparator failed on `walljoin_topologies` (5/6 scenarios matched). Current base Run #1015 did not execute cross-language comparison. Contract unresolved. |
+| 2026-12-05 | D01 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | OAuth DCR config and current GitHub profile call observed; plugin-specific acceptance not established. |
+| 2026-12-05 | D02–D04 | NOT_STARTED | BLOCKED | Fresh-session, token-expiry and authorization-denial test controls unavailable. |
+| 2026-12-05 | D05–D07 | NOT_STARTED | BLOCKED | Active plugin .mcp.json lacks github-repository; direct connector repo access is not plugin-session proof. |
+| 2026-12-05 | D08 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Actions config/read/download observed; plugin-specific permissions/dispatch unverified. |
+| 2026-12-05 | E01–E10, E12–E16 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Repository inspection operations executed via current direct GitHub connector; plugin MCP acceptance unverified. |
+| 2026-12-05 | E11 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Known-symbol code search returned no matches; search completeness unverified. |
+| 2026-12-05 | F01–F09, F12 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Branch/compare/diff/branch-write/commit/PR operations executed through direct connector; plugin-session acceptance unverified. |
+| 2026-12-05 | G01–G15 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Actions read/log/artifact operations executed through direct connector; plugin-session acceptance unverified. |
+| 2026-12-05 | H04–H08, H12 | NOT_STARTED | BLOCKED | No callable dispatch-workflow action; cannot test dispatch parameters/ref/SHA/tracking/guard. |
+| 2026-12-05 | H09–H10 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Run conclusion and failed-step root cause retrieved through direct connector; plugin-session acceptance unverified. |
+| 2026-12-05 | I01–I12 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Build/test/APK/artifact operations verified through direct connector; plugin-session acceptance unverified. |
+| 2026-12-05 | O07, O09 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Exact static oracle exists; tautological movement assertions corrected; Run #1021 still in progress. |
+| 2026-12-05 | W07 | NOT_STARTED | DONE | Test criteria reviewed and false movement-oracle assertions corrected without inventing semantics. |
 
 ## P0 findings integrated
 
@@ -76,83 +89,83 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | C07 | DONE | Проверить корректность метаданных после обновления. | Inherited package baseline v0.3.8; item-level closure note: Published name, description, version, scope, and discoverability were read back and checked. Source: current plugin release v0.3.9 COMPLETION-STATUS.md. |  |
 | C08 | DONE | Установить правило изменения версии. | Inherited package baseline v0.3.8; item-level closure note: Versioning policy is now documented in CHANGELOG.md; both manifests are kept synchronized. Source: current plugin release v0.3.9 COMPLETION-STATUS.md. |  |
 | C09 | DONE | Провести контрольное чтение файлов после публикации. | Inherited package baseline v0.3.8; item-level closure note: All changed files, manifests, Skills, and registry were read back from the published release. Source: current plugin release v0.3.9 COMPLETION-STATUS.md. |  |
-| D01 | NOT_STARTED | Проверить GitHub OAuth. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| D02 | NOT_STARTED | Проверить авторизацию в новой сессии. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| D03 | NOT_STARTED | Проверить повторную авторизацию после истечения токена. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| D04 | NOT_STARTED | Проверить обработку отказа авторизации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| D05 | NOT_STARTED | Проверить доступ к нужной организации и репозиторию. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| D06 | NOT_STARTED | Проверить реальные права чтения. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| D07 | NOT_STARTED | Проверить реальные права записи. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| D08 | NOT_STARTED | Проверить права GitHub Actions отдельно. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| D01 | IMPLEMENTED_NOT_VERIFIED | Проверить GitHub OAuth. | Current GitHub profile call succeeded and the v0.3.9 active .mcp.json declares OAuth DCR for github-actions. This is the general connected GitHub session; plugin-specific/fresh-session OAuth acceptance is not established. | Plugin fresh-session OAuth acceptance not available in this runtime. |
+| D02 | BLOCKED | Проверить авторизацию в новой сессии. | P0 capability check: no controlled fresh-session, token-expiry, or authorization-denial test surface was available. | Fresh-session/token lifecycle/auth-denial acceptance requires host/plugin test control unavailable in this session. |
+| D03 | BLOCKED | Проверить повторную авторизацию после истечения токена. | P0 capability check: no controlled fresh-session, token-expiry, or authorization-denial test surface was available. | Fresh-session/token lifecycle/auth-denial acceptance requires host/plugin test control unavailable in this session. |
+| D04 | BLOCKED | Проверить обработку отказа авторизации. | P0 capability check: no controlled fresh-session, token-expiry, or authorization-denial test surface was available. | Fresh-session/token lifecycle/auth-denial acceptance requires host/plugin test control unavailable in this session. |
+| D05 | BLOCKED | Проверить доступ к нужной организации и репозиторию. | Current direct GitHub connector successfully read and wrote the target repository, but v0.3.9 active .mcp.json has only github-actions; github-repository appears only in inactive mcp.json. Direct connector success is not plugin-session repo MCP proof. | Active plugin MCP configuration does not expose github-repository; host-owned configuration cannot be changed through this package update. |
+| D06 | BLOCKED | Проверить реальные права чтения. | Current direct GitHub connector successfully read and wrote the target repository, but v0.3.9 active .mcp.json has only github-actions; github-repository appears only in inactive mcp.json. Direct connector success is not plugin-session repo MCP proof. | Active plugin MCP configuration does not expose github-repository; host-owned configuration cannot be changed through this package update. |
+| D07 | BLOCKED | Проверить реальные права записи. | Current direct GitHub connector successfully read and wrote the target repository, but v0.3.9 active .mcp.json has only github-actions; github-repository appears only in inactive mcp.json. Direct connector success is not plugin-session repo MCP proof. | Active plugin MCP configuration does not expose github-repository; host-owned configuration cannot be changed through this package update. |
+| D08 | IMPLEMENTED_NOT_VERIFIED | Проверить права GitHub Actions отдельно. | Active .mcp.json declares github-actions OAuth. Direct GitHub connector read run/jobs/logs/artifacts and downloaded an artifact; no dispatch-workflow action is exposed. | Plugin-specific Actions permission/dispatch acceptance remains unverified. |
 | D09 | NOT_STARTED | Проверить, что плагин не использует несанкционированные аккаунты. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | D10 | NOT_STARTED | Проверить обработку ошибок доступа. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E01 | NOT_STARTED | Получение информации о репозитории. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E02 | NOT_STARTED | Чтение дерева файлов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E03 | NOT_STARTED | Чтение исходников C++. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E04 | NOT_STARTED | Чтение Kotlin. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E05 | NOT_STARTED | Чтение CMake. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E06 | NOT_STARTED | Чтение Gradle. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E07 | NOT_STARTED | Чтение GitHub Actions YAML. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E08 | NOT_STARTED | Чтение документации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E09 | NOT_STARTED | Чтение тестов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E10 | NOT_STARTED | Чтение конфигураций. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E11 | NOT_STARTED | Поиск по коду. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E12 | NOT_STARTED | Поиск по истории изменений. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E13 | NOT_STARTED | Чтение конкретных коммитов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E14 | NOT_STARTED | Чтение веток. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E15 | NOT_STARTED | Чтение PR и комментариев. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| E16 | NOT_STARTED | Проверка актуальности полученных данных. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F01 | NOT_STARTED | Просмотр веток. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F02 | NOT_STARTED | Сравнение веток. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F03 | NOT_STARTED | Просмотр коммитов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F04 | NOT_STARTED | Анализ diff. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F05 | NOT_STARTED | Создание рабочей ветки. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F06 | NOT_STARTED | Подготовка изменений. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F07 | NOT_STARTED | Создание коммита. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F08 | NOT_STARTED | Создание PR. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F09 | NOT_STARTED | Обновление PR. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| E01 | DONE | Получение информации о репозитории. | Repository metadata endpoint returned repo ID 1468288777 and full name 2nw8m4zf5y-jpg/Bimob. |  |
+| E02 | DONE | Чтение дерева файлов. | Recursive tree read at base SHA 377abcde265dd650b7c29f659c382552f6c6d96a. |  |
+| E03 | DONE | Чтение исходников C++. | C++ source read: native-core/src/geometry_integrity.cpp blob 7e19550d3bee30ac05719d5a75e73021c52a4903. |  |
+| E04 | DONE | Чтение Kotlin. | Kotlin source read: core/src/main/kotlin/com/bimob/app/core/model/WallCommands.kt blob e6f7502cd9781fa26ea6f52c8bb01327c46f87a8. |  |
+| E05 | DONE | Чтение CMake. | CMake read: native-core/CMakeLists.txt blob 19373177346ed1d6ce0599d531b43a2a1fdca462. |  |
+| E06 | DONE | Чтение Gradle. | Gradle read: core/build.gradle.kts blob f2f6d4ff38923fbe2e154a028886ab42190eb532; app/build.gradle.kts blob a163953e4b9fb983c5f299e0caead26021191db4. |  |
+| E07 | DONE | Чтение GitHub Actions YAML. | Workflow YAML read at base SHA; blob 5cd8047332c59bc146d2c7554b3887fab1ea0751; workflow_dispatch declaration observed. |  |
+| E08 | DONE | Чтение документации. | docs/MASTER_PROMPT.md read from feature/model-core-v1. |  |
+| E09 | DONE | Чтение тестов. | Kotlin parity test read: core/src/test/kotlin/com/bimob/app/core/persistence/KotlinParityRunnerTest.kt blob 4d5b02720fcf2bd16544237c5645ab201f520618; Run #1019 CTest artifact also inspected. |  |
+| E10 | DONE | Чтение конфигураций. | Plugin v0.3.9 active .mcp.json and inactive mcp.json read; config distinction documented. |  |
+| E11 | IMPLEMENTED_NOT_VERIFIED | Поиск по коду. | GitHub code-search tool and REST search were exercised for known MainActivity/CommandBus terms but returned no matches; search capability/result completeness not established. | Search returned empty results for known repository symbols; needs connector-level verification. |
+| E12 | DONE | Поиск по истории изменений. | GitHub commit history search returned recent commit SHA results; commit history tool exercised. |  |
+| E13 | DONE | Чтение конкретных коммитов. | Exact commit dfe16697ccf6b3e9892d9f966e120edf49683ae2 fetched with canonical commit URL. |  |
+| E14 | DONE | Чтение веток. | Repository branch list read; 14 branches returned. |  |
+| E15 | DONE | Чтение PR и комментариев. | PR #12 diff and comments read; PR #14 Draft created and read back. |  |
+| E16 | DONE | Проверка актуальности полученных данных. | Live branch heads and run status fetched on 2026-12-05; run #1019 tied to exact head SHA. |  |
+| F01 | IMPLEMENTED_NOT_VERIFIED | Просмотр веток. | Repository branch listing returned 14 branches. |  |
+| F02 | IMPLEMENTED_NOT_VERIFIED | Сравнение веток. | GitHub compare 377abcde...dfe1669 returned ahead_by=3, behind_by=0, 3 commits. |  |
+| F03 | IMPLEMENTED_NOT_VERIFIED | Просмотр коммитов. | Commit list/search and exact commit metadata fetched. |  |
+| F04 | IMPLEMENTED_NOT_VERIFIED | Анализ diff. | PR #12 unified diff read and analyzed. |  |
+| F05 | IMPLEMENTED_NOT_VERIFIED | Создание рабочей ветки. | Created feature/assistant-306-completion-ledger from exact base SHA 377abcde265dd650b7c29f659c382552f6c6d96a. |  |
+| F06 | IMPLEMENTED_NOT_VERIFIED | Подготовка изменений. | Prepared and committed the 306-row operational ledger. |  |
+| F07 | IMPLEMENTED_NOT_VERIFIED | Создание коммита. | Ledger commit SHA 161aa40208c0a04c1b00807ba66373fe6cf6d3b6 observed and read back. |  |
+| F08 | IMPLEMENTED_NOT_VERIFIED | Создание PR. | Draft PR #14 created, head SHA and base SHA verified; not merged. |  |
+| F09 | IMPLEMENTED_NOT_VERIFIED | Обновление PR. | PR #12 head updated by feature-branch commit ee6f2f65c2623a008690c89b22695dcaf3561b48; PR metadata read back. |  |
 | F10 | NOT_STARTED | Просмотр конфликтов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | F11 | NOT_STARTED | Анализ конфликтов слияния. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| F12 | NOT_STARTED | Проверка соответствия изменения поставленной задаче. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G01 | NOT_STARTED | Проверить доступ к Actions MCP. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G02 | NOT_STARTED | Проверить, что Actions MCP действительно активен в конфигурации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G03 | NOT_STARTED | Получить список workflows. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G04 | NOT_STARTED | Читать YAML каждого workflow. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G05 | NOT_STARTED | Читать историю запусков. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G06 | NOT_STARTED | Получать состояние выполнения. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G07 | NOT_STARTED | Читать jobs. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G08 | NOT_STARTED | Читать отдельные steps. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G09 | NOT_STARTED | Получать логи. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G10 | NOT_STARTED | Читать ошибки компиляции. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G11 | NOT_STARTED | Читать результаты CTest. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G12 | NOT_STARTED | Получать artifacts. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G13 | NOT_STARTED | Скачивать artifacts. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G14 | NOT_STARTED | Проверять SHA коммита, на котором выполнялась сборка. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| G15 | NOT_STARTED | Различать успешную сборку и успешные тесты. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| F12 | IMPLEMENTED_NOT_VERIFIED | Проверка соответствия изменения поставленной задаче. | Changed files scoped to ledger and test-oracle correction; diff inspected. |  |
+| G01 | IMPLEMENTED_NOT_VERIFIED | Проверить доступ к Actions MCP. | Current direct GitHub connector evidence: Actions run/job/log/artifact read APIs succeeded through current direct GitHub connector. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G02 | IMPLEMENTED_NOT_VERIFIED | Проверить, что Actions MCP действительно активен в конфигурации. | Current direct GitHub connector evidence: Current plugin v0.3.9 active .mcp.json declares github-actions OAuth DCR; inactive mcp.json is separate. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G03 | IMPLEMENTED_NOT_VERIFIED | Получить список workflows. | Current direct GitHub connector evidence: Workflow tree listed build-apk.yml and test-registry-m1.yml on base branch. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G04 | IMPLEMENTED_NOT_VERIFIED | Читать YAML каждого workflow. | Current direct GitHub connector evidence: build-apk.yml read; blob 5cd8047332c59bc146d2c7554b3887fab1ea0751. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G05 | IMPLEMENTED_NOT_VERIFIED | Читать историю запусков. | Current direct GitHub connector evidence: Runs #1015, #1019, #1020 and #1021 queried. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G06 | IMPLEMENTED_NOT_VERIFIED | Получать состояние выполнения. | Current direct GitHub connector evidence: Run statuses/conclusions retrieved for #1015/#1019; #1020/#1021 observed in progress. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G07 | IMPLEMENTED_NOT_VERIFIED | Читать jobs. | Current direct GitHub connector evidence: Jobs retrieved for #1019/#1020/#1021. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G08 | IMPLEMENTED_NOT_VERIFIED | Читать отдельные steps. | Current direct GitHub connector evidence: Step status/conclusions retrieved for #1019/#1020/#1021. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G09 | IMPLEMENTED_NOT_VERIFIED | Получать логи. | Current direct GitHub connector evidence: Run #1019 full job log fetched; parity mismatch lines extracted. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G10 | IMPLEMENTED_NOT_VERIFIED | Читать ошибки компиляции. | Current direct GitHub connector evidence: Build log reviewed; Native/Kotlin build steps completed successfully in #1019; no compile failure reported. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G11 | IMPLEMENTED_NOT_VERIFIED | Читать результаты CTest. | Current direct GitHub connector evidence: Run #1019 native CTest artifact ctest-results.xml inspected: 6 tests, 0 failures. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G12 | IMPLEMENTED_NOT_VERIFIED | Получать artifacts. | Current direct GitHub connector evidence: Run #1019 and #1015 artifact listings retrieved with IDs/digests. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G13 | IMPLEMENTED_NOT_VERIFIED | Скачивать artifacts. | Current direct GitHub connector evidence: Run #1019 native CTest report artifact downloaded; run #1015 APK artifact downloaded. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G14 | IMPLEMENTED_NOT_VERIFIED | Проверять SHA коммита, на котором выполнялась сборка. | Current direct GitHub connector evidence: Run head SHAs verified; downloaded APK SHA-256 7ecaa37fd32c4290a92ef5650462f1a3d69c411b49b77207ce3ca0fc05559fdf. Plugin-session Actions MCP acceptance remains unverified. |  |
+| G15 | IMPLEMENTED_NOT_VERIFIED | Различать успешную сборку и успешные тесты. | Current direct GitHub connector evidence: Run #1019 build, native CTest and Kotlin/Android steps passed; separate parity comparator failed; APK upload skipped. Plugin-session Actions MCP acceptance remains unverified. |  |
 | H01 | DONE | Проверить наличие `workflow_dispatch` в нужных workflows. | Workflow source read: .github/workflows/build-apk.yml at feature/model-core-v1 HEAD 377abcde265dd650b7c29f659c382552f6c6d96a; blob SHA 5cd8047332c59bc146d2c7554b3887fab1ea0751; contains workflow_dispatch. |  |
 | H02 | BLOCKED | Проверить наличие реального инструмента запуска workflow. | Current tool inventory inspected in this session: GitHub GET/read, jobs/log/artifact and rerun-failed-job actions exist; no workflow_dispatch/dispatch-workflow action is exposed. workflow_dispatch YAML alone is insufficient. | The actual workflow launch capability is not exposed by the current tool surface; cannot execute acceptance. |
 | H03 | BLOCKED | Проверить его доступность именно через подключение плагина. | Current connected tool inventory inspected; no workflow-dispatch action available for this assistant/plugin session. Historical P0 capability check also reported dispatch unavailable. | Dispatch capability through the plugin connection cannot be verified or exercised with the exposed tools. |
-| H04 | NOT_STARTED | Проверить передачу параметров. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| H05 | NOT_STARTED | Проверить выбор ветки. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| H06 | NOT_STARTED | Проверить выбор конкретного commit SHA. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| H07 | NOT_STARTED | Проверить получение ID запущенного workflow. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| H08 | NOT_STARTED | Проверить отслеживание выполнения. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| H09 | NOT_STARTED | Проверить получение итогового статуса. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| H10 | NOT_STARTED | Проверить обработку неудачного запуска. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| H04 | BLOCKED | Проверить передачу параметров. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
+| H05 | BLOCKED | Проверить выбор ветки. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
+| H06 | BLOCKED | Проверить выбор конкретного commit SHA. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
+| H07 | BLOCKED | Проверить получение ID запущенного workflow. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
+| H08 | BLOCKED | Проверить отслеживание выполнения. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
+| H09 | IMPLEMENTED_NOT_VERIFIED | Проверить получение итогового статуса. | Current direct GitHub connector evidence: Run #1019 completed with conclusion=failure; run #1020/#1021 status retrieved and observed in progress. Plugin-session Actions MCP acceptance remains unverified. |  |
+| H10 | IMPLEMENTED_NOT_VERIFIED | Проверить обработку неудачного запуска. | Current direct GitHub connector evidence: Run #1019 failure analyzed: strict comparator failure in walljoin_topologies; six structural differences; earlier build/test steps passed. Plugin-session Actions MCP acceptance remains unverified. |  |
 | H11 | NOT_STARTED | Проверить повторный запуск только неудачных jobs. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| H12 | NOT_STARTED | Проверить защиту от случайного запуска не того workflow. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I01 | NOT_STARTED | Запуск Native C++ build. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I02 | NOT_STARTED | Запуск CMake. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I03 | NOT_STARTED | Запуск CTest. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I04 | NOT_STARTED | Запуск Kotlin core tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I05 | NOT_STARTED | Запуск Android tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I06 | NOT_STARTED | Запуск APK assembly. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I07 | NOT_STARTED | Получение APK. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I08 | NOT_STARTED | Проверка SHA сборки. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I09 | NOT_STARTED | Проверка artifacts. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I10 | NOT_STARTED | Сопоставление результата сборки с исходным commit. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I11 | NOT_STARTED | Формирование отчёта. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| I12 | NOT_STARTED | Разделение ошибок инфраструктуры и ошибок приложения. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| H12 | BLOCKED | Проверить защиту от случайного запуска не того workflow. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
+| I01 | IMPLEMENTED_NOT_VERIFIED | Запуск Native C++ build. | Current direct GitHub Actions connector evidence: Native core build passed in Run #1019; Run #1015 overall successful. Plugin-session build/Actions acceptance remains unverified. |  |
+| I02 | IMPLEMENTED_NOT_VERIFIED | Запуск CMake. | Current direct GitHub Actions connector evidence: CMake configure passed in Run #1019. Plugin-session build/Actions acceptance remains unverified. |  |
+| I03 | IMPLEMENTED_NOT_VERIFIED | Запуск CTest. | Current direct GitHub Actions connector evidence: Native CTest passed; downloaded ctest-results.xml records 6 tests and 0 failures. Plugin-session build/Actions acceptance remains unverified. |  |
+| I04 | IMPLEMENTED_NOT_VERIFIED | Запуск Kotlin core tests. | Current direct GitHub Actions connector evidence: Kotlin core test step passed in Run #1019. Plugin-session build/Actions acceptance remains unverified. |  |
+| I05 | IMPLEMENTED_NOT_VERIFIED | Запуск Android tests. | Current direct GitHub Actions connector evidence: Android unit test step passed in Run #1019. Plugin-session build/Actions acceptance remains unverified. |  |
+| I06 | IMPLEMENTED_NOT_VERIFIED | Запуск APK assembly. | Current direct GitHub Actions connector evidence: assembleDebug passed in Run #1015; Run #1019 APK upload was skipped after parity failure. Plugin-session build/Actions acceptance remains unverified. |  |
+| I07 | IMPLEMENTED_NOT_VERIFIED | Получение APK. | Current direct GitHub Actions connector evidence: Run #1015 APK artifact 15920340554 downloaded; archive contains app-debug.apk. Plugin-session build/Actions acceptance remains unverified. |  |
+| I08 | IMPLEMENTED_NOT_VERIFIED | Проверка SHA сборки. | Current direct GitHub Actions connector evidence: APK SHA-256 computed from downloaded artifact: 7ecaa37fd32c4290a92ef5650462f1a3d69c411b49b77207ce3ca0fc05559fdf. Plugin-session build/Actions acceptance remains unverified. |  |
+| I09 | IMPLEMENTED_NOT_VERIFIED | Проверка artifacts. | Current direct GitHub Actions connector evidence: Artifacts enumerated for Runs #1015/#1019; native report and APK downloaded. Plugin-session build/Actions acceptance remains unverified. |  |
+| I10 | IMPLEMENTED_NOT_VERIFIED | Сопоставление результата сборки с исходным commit. | Current direct GitHub Actions connector evidence: Run #1015 head SHA 377abcde... matches feature/model-core-v1; Run #1019 head SHA dfe1669... matches parity branch commit. Plugin-session build/Actions acceptance remains unverified. |  |
+| I11 | IMPLEMENTED_NOT_VERIFIED | Формирование отчёта. | Current direct GitHub Actions connector evidence: Engineering status report and ledger checkpoint recorded with exact run IDs/SHA/results. Plugin-session build/Actions acceptance remains unverified. |  |
+| I12 | IMPLEMENTED_NOT_VERIFIED | Разделение ошибок инфраструктуры и ошибок приложения. | Current direct GitHub Actions connector evidence: Run #1019 isolated application behavior mismatch at parity comparator; build/test steps successful, so failure is not compile/test infrastructure. Plugin-session build/Actions acceptance remains unverified. |  |
 | J01 | NOT_STARTED | Анализ архитектуры NAGAPLAS. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | J02 | NOT_STARTED | Анализ модулей. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | J03 | NOT_STARTED | Анализ зависимостей. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
@@ -224,9 +237,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | O04 | NOT_STARTED | Property-based tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | O05 | NOT_STARTED | Differential tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | O06 | NOT_STARTED | Metamorphic tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O07 | NOT_STARTED | Exact mathematical oracle. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| O07 | IMPLEMENTED_NOT_VERIFIED | Exact mathematical oracle. | Exact-rational wall-join static topology oracle executed PASS in Run #1019; movement assertions were found tautological and removed in commit ee6f2f65c2623a008690c89b22695dcaf3561b48; updated run #1021 is in progress. | Updated oracle commit has not completed CI; movement semantics remain underspecified. |
 | O08 | NOT_STARTED | Native/Kotlin parity. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| O09 | NOT_STARTED | Независимость тестового oracle. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| O09 | IMPLEMENTED_NOT_VERIFIED | Независимость тестового oracle. | Independent-oracle review found self-comparison and constructed-endpoint assertions falsely labeled as movement checks; corrected in commit ee6f2f65c2623a008690c89b22695dcaf3561b48; Run #1021 in progress. | Correction awaits completed CI; approved command semantics are not established. |
 | O10 | NOT_STARTED | Проверка полноты тестов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | O11 | NOT_STARTED | Проверка воспроизводимости. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | O12 | NOT_STARTED | Анализ ложноположительных результатов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
@@ -311,7 +324,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | W04 | NOT_STARTED | Поиск скрытых предположений. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | W05 | NOT_STARTED | Поиск контрпримеров. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | W06 | NOT_STARTED | Проверка полноты требований. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| W07 | NOT_STARTED | Проверка корректности тестовых критериев. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| W07 | DONE | Проверка корректности тестовых критериев. | Independent review of PR #12 test criteria completed; tautological movement assertions were removed and oracle scope narrowed to static topology in commit ee6f2f65c2623a008690c89b22695dcaf3561b48. No wall-join semantics were invented. |  |
 | W08 | NOT_STARTED | Проверка воспроизводимости аудита. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | W09 | NOT_STARTED | Проверка происхождения доказательств. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | W10 | NOT_STARTED | Отдельная граница между разработкой и независимым аудитом. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
@@ -356,3 +369,17 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | Z14 | NOT_STARTED | Recovery | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | Z15 | NOT_STARTED | Final report | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 
+
+
+## P0 follow-up evidence (2026-12-05)
+
+- **Plugin MCP boundary:** current published plugin v0.3.9 active `.mcp.json` declares only `github-actions`; inactive `mcp.json` separately declares `github-repository`. The current direct GitHub connector successfully read/wrote the repository, but that is not proof of plugin-session repo MCP activation.
+- **OAuth boundary:** current direct GitHub profile call succeeded; active Actions config contains OAuth DCR. Fresh-session/token-expiry/authorization-denial acceptance was not performed.
+- **CI:** Run #1015 on `377abcde265dd650b7c29f659c382552f6c6d96a` successful; APK artifact 15920340554 downloaded and SHA-256 verified. Run #1019 on `dfe16697ccf6b3e9892d9f966e120edf49683ae2` failed only at strict Native/Kotlin comparator; prior build/CTest/Kotlin/Android steps passed. Native CTest report artifact 15922832234 was downloaded and inspected (6 tests, 0 failures).
+- **Oracle correction:** source blob `c0868ce636588f8b49d21006fcd6a9a51ed87200` contained `l_point == l_point` and constructed-endpoint checks labelled as movement oracles. Corrected in `ee6f2f65c2623a008690c89b22695dcaf3561b48`, blob `44683cbcd70ef5ba5af91b9fdac83754d675d29e`; edit/movement semantics explicitly not asserted. Run #1021 (head `ee6f2f65c2623a008690c89b22695dcaf3561b48`) was observed in progress after Native build, exact geometry oracle, CTest, and Native snapshot steps passed; Kotlin/Android step still in progress at last poll.
+- **Ledger PR CI:** Run #1020 on ledger commit `161aa40208c0a04c1b00807ba66373fe6cf6d3b6` was observed in progress after Native build, CTest, and Native snapshot validation passed; Kotlin/Android step was in progress at last poll.
+
+## Additional P0 findings
+
+5. **Plugin MCP configuration gap:** active `.mcp.json` includes only `github-actions`; the repository server is present only in inactive `mcp.json`. This is consistent with the previously blocked B08. Host-owned MCP configuration was not changed.
+6. **False movement-oracle assertions:** the independent static topology oracle in PR #12 claimed movement coverage that its assertions did not provide. Correction commit above removes the false claim and leaves command movement semantics UNDERSPECIFIED.
