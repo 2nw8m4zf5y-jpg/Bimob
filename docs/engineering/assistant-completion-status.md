@@ -11,10 +11,10 @@
 
 | State | Count |
 |---|---:|
-| DONE | 63 |
-| IMPLEMENTED_NOT_VERIFIED | 48 |
+| DONE | 71 |
+| IMPLEMENTED_NOT_VERIFIED | 56 |
 | BLOCKED | 15 |
-| NOT_STARTED | 180 |
+| NOT_STARTED | 164 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -55,6 +55,11 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | 2026-12-05 | J01–J10 | NOT_STARTED | DONE | Architecture audit completed with findings ARCH-VM-GEOMETRY-01, ARCH-SSOT-01, ARCH-DOC-01 and parity drift; see architecture audit section. |
 | 2026-12-05 | K01–K10, K13, K15 | NOT_STARTED | DONE | Native C++20/header/source/ownership/thread-safety/exception/error/API/warning/performance review completed; findings and evidence recorded. |
 | 2026-12-05 | K14 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Room anchor boundary regression test added; initial FakeEngine assertion failed and was corrected; Run #1025 pending. |
+
+
+| 2026-12-05 | L02, L03, L07, L10, L11, L16, L17 | NOT_STARTED | DONE | Run #1021 exact Fraction oracle passed 611 bounded segment-classification cases; scope and domain recorded. |
+| 2026-12-05 | L18 | NOT_STARTED | DONE | Deterministic 600-case differential plus 11 fixed boundary/domain cases executed; parity mismatch retained as counterexample. |
+| 2026-12-05 | L01, L04, L06, L08, L09, L12, L14, L15 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Partial oracle/prior PC-018.2 proof evidence exists; broader coverage, provenance or approved wall-join tolerance/semantics remain incomplete. |
 
 ## P0 findings integrated
 
@@ -196,24 +201,24 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | K13 | DONE | Проверка предупреждений компилятора. | Compiler warnings policy verified: -Wall -Wextra -Wpedantic -Werror; first PR #16 CI surfaced misleading-indentation and code was corrected in commit 6264bc2e3bd91a76700cdf8a00e3892901183164. |  |
 | K14 | IMPLEMENTED_NOT_VERIFIED | Проверка поведения при граничных условиях. | Boundary test added in PR #15 for outside/inside/axis room anchors on all four rectangle edges; Run #1023 failed in FakeEngine command selection, fixed in commit c2470e3613db0d023332dcdc2a3334b409442099; Run #1025 in progress. | Regression test not yet passed in CI. |
 | K15 | DONE | Анализ производительности. | Run #1019 CTest performance record: 10,050 nodes, 10,049 edges, 10,050 evaluations, 553 ms; native_model_contracts test 1.18869 s. |  |
-| L01 | NOT_STARTED | Проверка математической корректности алгоритмов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L02 | NOT_STARTED | Анализ точности вычислений. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L03 | NOT_STARTED | Анализ floating-point ошибок. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L04 | NOT_STARTED | Проверка переполнения. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| L01 | IMPLEMENTED_NOT_VERIFIED | Проверка математической корректности алгоритмов. | Exact independent oracle passed 611 cases for the native segment classifier, but this does not establish mathematical correctness of all geometry algorithms in NAGAPLAS. | Broader geometry algorithms and wall-join semantics not covered. |
+| L02 | DONE | Анализ точности вычислений. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
+| L03 | DONE | Анализ floating-point ошибок. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
+| L04 | IMPLEMENTED_NOT_VERIFIED | Проверка переполнения. | Classifier rejects coordinates outside ±1e12 mm and exact oracle tests 1e12+1 domain rejection; comprehensive overflow analysis across all geometry operations not completed. | Only classifier domain guard verified. |
 | L05 | NOT_STARTED | Проверка underflow. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L06 | NOT_STARTED | Проверка устойчивости геометрических операций. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L07 | NOT_STARTED | Проверка пересечений отрезков. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L08 | NOT_STARTED | Проверка проекций. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L09 | NOT_STARTED | Проверка расстояний. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L10 | NOT_STARTED | Проверка коллинеарности. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L11 | NOT_STARTED | Проверка ориентации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L12 | NOT_STARTED | Проверка допусков. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| L06 | IMPLEMENTED_NOT_VERIFIED | Проверка устойчивости геометрических операций. | Exact oracle covers near-line/near-epsilon segment cases and degenerates; global numerical stability of all geometry operations not established. | Limited to segment classification. |
+| L07 | DONE | Проверка пересечений отрезков. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
+| L08 | IMPLEMENTED_NOT_VERIFIED | Проверка проекций. | Prior PC-018.2 A03 conversation reports an exact-rational point-on-segment membership proof; primary artifact/test ID/commit not recovered in this checkpoint and work was not re-audited. | Proof provenance/test artifact not available in repository evidence. |
+| L09 | IMPLEMENTED_NOT_VERIFIED | Проверка расстояний. | Prior PC-018.2 A03 conversation reports an exact-rational segment-distance minimization proof; primary artifact/test ID/commit not recovered in this checkpoint and work was not re-audited. | Proof provenance/test artifact not available in repository evidence. |
+| L10 | DONE | Проверка коллинеарности. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
+| L11 | DONE | Проверка ориентации. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
+| L12 | IMPLEMENTED_NOT_VERIFIED | Проверка допусков. | Segment classifier epsilon 1e-6 mm and boundary cases were checked by exact oracle; wall-join tolerance contract remains unresolved. | Tolerance policy not approved for wall-join semantics. |
 | L13 | NOT_STARTED | Проверка snap. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L14 | NOT_STARTED | Проверка L/T/X-соединений. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L15 | NOT_STARTED | Проверка узловой топологии. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L16 | NOT_STARTED | Проверка вырожденных случаев. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L17 | NOT_STARTED | Независимые математические оракулы. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| L18 | NOT_STARTED | Поиск контрпримеров. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| L14 | IMPLEMENTED_NOT_VERIFIED | Проверка L/T/X-соединений. | Static L/T/X topology oracle passes, but Native/Kotlin parity Run #1021 fails walljoin_topologies; wall-join edit semantics remain underspecified. | Parity acceptance blocked by unresolved contract. |
+| L15 | IMPLEMENTED_NOT_VERIFIED | Проверка узловой топологии. | Static L/T/X topology oracle passes, but Native/Kotlin parity Run #1021 fails walljoin_topologies; wall-join edit semantics remain underspecified. | Parity acceptance blocked by unresolved contract. |
+| L16 | DONE | Проверка вырожденных случаев. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
+| L17 | DONE | Независимые математические оракулы. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
+| L18 | DONE | Поиск контрпримеров. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | M01 | NOT_STARTED | Анализ модели проекта. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | M02 | NOT_STARTED | Анализ стен. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | M03 | NOT_STARTED | Анализ узлов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
@@ -408,3 +413,11 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Run #1025 — room-anchor correction commit `c2470e3613db0d023332dcdc2a3334b409442099`: IN_PROGRESS at last poll.
 - Run #1024 — native JSON parser initial commit: FAILURE at `-Werror=misleading-indentation`; source correction committed.
 - Runs #1026 (RAII commit) and #1027 (warnings fix commit `6264bc2e3bd91a76700cdf8a00e3892901183164`): IN_PROGRESS at last poll.
+
+
+## Computational geometry evidence — L01–L18 (2026-12-05)
+
+- `scripts/verify_geometry_integrity_oracle.py` blob `38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb` uses `Fraction.from_float` as an independent exact-rational oracle for finite binary64 inputs. Run #1021 passed 611 cases: 11 fixed boundary/domain cases plus 600 deterministic differential cases. Domain: finite coordinates within ±1e12 mm; epsilon 1e-6 mm.
+- The oracle validates **segment classification only**: proper crossing, endpoint touch, collinear overlap/disjoint, orientation/near-line decisions, and degenerate point/segment cases. It does not validate projection, distance, snapping, or wall-join edit semantics.
+- L/T/X static topology oracle passed Run #1021, but strict Native/Kotlin parity failed in `walljoin_topologies.json`; no normative wall-join behavior was selected.
+- Prior PC-018.2 A03 context reports exact-rational proofs for point-on-segment membership and segment-distance minimization. This checkpoint did not re-audit those proofs. Their primary artifact/test IDs/commit were not recovered, so they remain IMPLEMENTED_NOT_VERIFIED in this ledger.
