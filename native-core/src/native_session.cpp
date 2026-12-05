@@ -5,7 +5,6 @@
 #include <map>
 #include <memory>
 #include <mutex>
-#include <regex>
 #include <stdexcept>
 #include <set>
 #include <array>
@@ -19,37 +18,8 @@ struct Session {
 };
 std::mutex registryMutex;std::map<std::uint64_t,std::shared_ptr<Session>> sessions;std::uint64_t nextHandle=1;
 std::string quote(const std::string&s){std::string o="\"";for(char c:s){if(c=='"'||c=='\\')o+='\\';if(c=='\n')o+="\\n";else if(c=='\r')o+="\\r";else o+=c;}return o+"\"";}
-std::string field(const std::string&j,const std::string&k){std::regex r("\""+k+"\""+R"REGEX(\s*:\s*"((?:\\.|[^"])*)")REGEX");std::smatch m;if(!std::regex_search(j,m,r))return {};return m[1].str();}
-double number(const std::string&j,const std::string&k,double fallback=0){std::regex r("\""+k+"\"\\s*:\\s*(-?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)");std::smatch m;if(!std::regex_search(j,m,r))return fallback;return std::stod(m[1].str());}
-std::vector<std::string> objectsInArray(const std::string&j,const std::string&key){std::string quoted;quoted.push_back(char(34));quoted+=key;quoted.push_back(char(34));auto pos=j.find(quoted);if(pos==std::string::npos)return {};pos=j.find(char(91),pos);if(pos==std::string::npos)return {};std::vector<std::string>out;bool inString=false,escape=false;int depth=0;std::size_t start=0;for(std::size_t i=pos+1;i<j.size();++i){char c=j[i];if(inString){if(escape)escape=false;else if(c==char(92))escape=true;else if(c==char(34))inString=false;continue;}if(c==char(34)){inString=true;continue;}if(c==char(123)){if(depth++==0)start=i;}else if(c==char(125)&&depth>0){if(--depth==0)out.push_back(j.substr(start,i-start+1));}else if(c==char(93)&&depth==0)break;}return out;}
 std::string errorJson(const std::string&msg){return "{\"ok\":false,\"error\":"+quote(msg)+"}";}
 std::string response(Session&s,bool ok,const std::string&err={}){auto rev=s.bus.snapshot();return "{\"ok\":"+std::string(ok?"true":"false")+",\"revision\":"+std::to_string(rev->number)+",\"canUndo\":"+(s.bus.undoDepth()>0?"true":"false")+",\"canRedo\":"+(s.bus.redoDepth()>0?"true":"false")+",\"snapshot\":"+canonicalProjectJson(*rev->project)+(err.empty()?"":",\"error\":"+quote(err))+"}";}
-Mutation parseMutation(const std::string&j){
- const auto type=field(j,"type");ModelId id{field(j,"id")};
- if(type=="CreateLevel")return commands::createLevel(Level{id,field(j,"name"),Meters{number(j,"elevationMeters")},Meters{number(j,"heightMeters",3)}});
- if(type=="MoveLevel")return commands::moveLevel(id,Meters{number(j,"elevationMeters")});
- if(type=="UpdateWallHeight")return commands::setWallHeight(id,Meters{number(j,"heightMeters")});
- if(type=="UpdateWallThickness")return commands::setWallThickness(id,Meters{number(j,"thicknessMeters")});
- if(type=="CreateWall"){const ModelId levelId{field(j,"levelId")};if(!levelId.valid())throw std::invalid_argument("CreateWall requires an active level.");const double sx=number(j,"startX"),sy=number(j,"startY"),ex=number(j,"endX"),ey=number(j,"endY");if(!std::isfinite(sx)||!std::isfinite(sy)||!std::isfinite(ex)||!std::isfinite(ey))throw std::invalid_argument("Wall coordinates must be finite.");const double length=std::hypot(ex-sx,ey-sy);if(!std::isfinite(length)||length<0.05)throw std::invalid_argument("Wall length must be at least 0.05 metres.");Wall w{id,WallAxis{{Meters{sx},Meters{sy}},{Meters{ex},Meters{ey}}},Meters{number(j,"heightMeters",2.7)},Meters{number(j,"thicknessMeters",.2)},levelId};return commands::createWall(w);}
- if(type=="MoveWall")return commands::moveWall(id,Point2{Meters{number(j,"deltaX")},Meters{number(j,"deltaY")}});
- if(type=="ResizeWall")return commands::resizeWall(id,Meters{number(j,"lengthMeters")});
- if(type=="RotateWall"){
-  return commands::batch({
-   commands::moveWallEndpoint(id,true,Point2{Meters{number(j,"startX")},Meters{number(j,"startY")}}),
-   commands::moveWallEndpoint(id,false,Point2{Meters{number(j,"endX")},Meters{number(j,"endY")}})
-  });
- }
- if(type=="DeleteWall")return commands::deleteWall(id);
- if(type=="CreateOpening"){Opening o{id,ModelId{field(j,"hostWallId")},OpeningKind::Generic,Meters{number(j,"offsetAlongWallMeters")},Meters{number(j,"widthMeters")},Meters{number(j,"heightMeters")},Meters{number(j,"sillHeightMeters")}};auto kind=field(j,"openingKind");if(kind=="DOOR")o.kind=OpeningKind::Door;else if(kind=="WINDOW")o.kind=OpeningKind::Window;return commands::createOpening(o);}
- if(type=="UpdateOpening")return commands::batch({commands::moveOpening(id,Meters{number(j,"offsetAlongWallMeters")},Meters{number(j,"sillHeightMeters")}),commands::resizeOpening(id,Meters{number(j,"widthMeters")},Meters{number(j,"heightMeters")})});
- if(type=="DeleteOpening")return commands::deleteOpening(id);
- if(type=="CreateCatalogInstance"){CatalogInstance c{};c.id=id;c.assetId=field(j,"assetId");c.position={Meters{number(j,"x")},Meters{number(j,"y")}};c.rotationRadians=number(j,"rotationRadians");c.levelId=ModelId{field(j,"levelId")};c.hostWallId=ModelId{field(j,"hostWallId")};c.targetWidth=Meters{number(j,"widthMeters",1)};c.targetDepth=Meters{number(j,"depthMeters",1)};c.targetHeight=Meters{number(j,"heightMeters",1)};c.widthBounds={Meters{0.001},Meters{1000}};c.depthBounds={Meters{0.001},Meters{1000}};c.heightBounds={Meters{0.001},Meters{1000}};c.category=field(j,"category");c.scheduleTag=field(j,"scheduleTag");return commands::createCatalogInstance(c);}
- if(type=="UpdateCatalogInstance"){std::vector<Mutation>ops{commands::moveCatalogInstance(id,Point2{Meters{number(j,"x")},Meters{number(j,"y")}}),commands::resizeCatalogInstance(id,Meters{number(j,"widthMeters")},Meters{number(j,"depthMeters")},Meters{number(j,"heightMeters")})};if(j.find("rotationRadians")!=std::string::npos)ops.push_back(commands::rotateCatalogInstance(id,number(j,"rotationRadians")));return commands::batch(std::move(ops));}
- if(type=="DeleteCatalogInstance")return commands::deleteCatalogInstance(id);
- if(type=="Batch"){std::vector<Mutation>ops;for(const auto&o:objectsInArray(j,"commands"))ops.push_back(parseMutation(o));return commands::batch(std::move(ops));}
- throw std::invalid_argument("Unsupported command type: "+type);
-}
-
 struct RenderJoin {std::string id;WallJoin join;};
 std::vector<RenderJoin> collectRenderJoins(const Project&p){
  std::vector<RenderJoin>out;std::set<std::pair<std::string,std::string>>known;
@@ -169,6 +139,61 @@ ModelId ji(const json::Value&v,const char*k){return ModelId{js(v,k)};}
 ModelId jni(const json::Value&v,const char*k){const auto&x=req(v,k);if(std::holds_alternative<std::nullptr_t>(x.data))return {};auto*p=x.string();if(!p)throw std::invalid_argument("Expected nullable ID");return ModelId{*p};}
 Point2 jp(const json::Value&v,const char*k){const auto&x=req(v,k);return {Meters{jn(x,"xMeters")},Meters{jn(x,"yMeters")}};}
 DimensionBounds jbounds(const json::Value&v,const char*k){const auto&x=req(v,k);return {Meters{jn(x,"min")},Meters{jn(x,"max")}};}
+std::string jso(const json::Value&v,const char*k,std::string fallback={}){
+ const auto*p=v.get(k);if(!p||std::holds_alternative<std::nullptr_t>(p->data))return fallback;
+ const auto*s=p->string();if(!s)throw std::invalid_argument(std::string("Expected string: ")+k);return *s;
+}
+double jno(const json::Value&v,const char*k,double fallback=0){
+ const auto*p=v.get(k);if(!p)return fallback;const auto*n=p->number();if(!n||!std::isfinite(*n))throw std::invalid_argument(std::string("Expected number: ")+k);return *n;
+}
+Mutation parseMutation(const json::Value&v){
+ const auto type=js(v,"type");ModelId id{jso(v,"id")};
+ if(type=="CreateLevel")return commands::createLevel(Level{id,jso(v,"name"),Meters{jno(v,"elevationMeters")},Meters{jno(v,"heightMeters",3)}});
+ if(type=="MoveLevel")return commands::moveLevel(id,Meters{jno(v,"elevationMeters")});
+ if(type=="UpdateWallHeight")return commands::setWallHeight(id,Meters{jno(v,"heightMeters")});
+ if(type=="UpdateWallThickness")return commands::setWallThickness(id,Meters{jno(v,"thicknessMeters")});
+ if(type=="CreateWall"){
+  const ModelId levelId{jso(v,"levelId")};if(!levelId.valid())throw std::invalid_argument("CreateWall requires an active level.");
+  const double sx=jno(v,"startX"),sy=jno(v,"startY"),ex=jno(v,"endX"),ey=jno(v,"endY");
+  if(!std::isfinite(sx)||!std::isfinite(sy)||!std::isfinite(ex)||!std::isfinite(ey))throw std::invalid_argument("Wall coordinates must be finite.");
+  const double length=std::hypot(ex-sx,ey-sy);if(!std::isfinite(length)||length<0.05)throw std::invalid_argument("Wall length must be at least 0.05 metres.");
+  Wall w{id,WallAxis{{Meters{sx},Meters{sy}},{Meters{ex},Meters{ey}}},Meters{jno(v,"heightMeters",2.7)},Meters{jno(v,"thicknessMeters",.2)},levelId};return commands::createWall(w);
+ }
+ if(type=="MoveWall")return commands::moveWall(id,Point2{Meters{jno(v,"deltaX")},Meters{jno(v,"deltaY")}});
+ if(type=="ResizeWall")return commands::resizeWall(id,Meters{jno(v,"lengthMeters")});
+ if(type=="RotateWall")return commands::batch({
+  commands::moveWallEndpoint(id,true,Point2{Meters{jno(v,"startX")},Meters{jno(v,"startY")}}),
+  commands::moveWallEndpoint(id,false,Point2{Meters{jno(v,"endX")},Meters{jno(v,"endY")}})
+ });
+ if(type=="DeleteWall")return commands::deleteWall(id);
+ if(type=="CreateOpening"){
+  Opening o{id,ModelId{jso(v,"hostWallId")},OpeningKind::Generic,Meters{jno(v,"offsetAlongWallMeters")},Meters{jno(v,"widthMeters")},Meters{jno(v,"heightMeters")},Meters{jno(v,"sillHeightMeters")}};
+  const auto kind=jso(v,"openingKind");if(kind=="DOOR")o.kind=OpeningKind::Door;else if(kind=="WINDOW")o.kind=OpeningKind::Window;return commands::createOpening(o);
+ }
+ if(type=="UpdateOpening")return commands::batch({
+  commands::moveOpening(id,Meters{jno(v,"offsetAlongWallMeters")},Meters{jno(v,"sillHeightMeters")}),
+  commands::resizeOpening(id,Meters{jno(v,"widthMeters")},Meters{jno(v,"heightMeters")})
+ });
+ if(type=="DeleteOpening")return commands::deleteOpening(id);
+ if(type=="CreateCatalogInstance"){
+  CatalogInstance c{};c.id=id;c.assetId=jso(v,"assetId");c.position={Meters{jno(v,"x")},Meters{jno(v,"y")}};c.rotationRadians=jno(v,"rotationRadians");
+  c.levelId=ModelId{jso(v,"levelId")};c.hostWallId=ModelId{jso(v,"hostWallId")};
+  c.targetWidth=Meters{jno(v,"widthMeters",1)};c.targetDepth=Meters{jno(v,"depthMeters",1)};c.targetHeight=Meters{jno(v,"heightMeters",1)};
+  c.widthBounds={Meters{0.001},Meters{1000}};c.depthBounds={Meters{0.001},Meters{1000}};c.heightBounds={Meters{0.001},Meters{1000}};
+  c.category=jso(v,"category");c.scheduleTag=jso(v,"scheduleTag");return commands::createCatalogInstance(c);
+ }
+ if(type=="UpdateCatalogInstance"){
+  std::vector<Mutation>ops{commands::moveCatalogInstance(id,Point2{Meters{jno(v,"x")},Meters{jno(v,"y")}}),commands::resizeCatalogInstance(id,Meters{jno(v,"widthMeters")},Meters{jno(v,"depthMeters")},Meters{jno(v,"heightMeters")})};
+  if(v.get("rotationRadians"))ops.push_back(commands::rotateCatalogInstance(id,jno(v,"rotationRadians")));return commands::batch(std::move(ops));
+ }
+ if(type=="DeleteCatalogInstance")return commands::deleteCatalogInstance(id);
+ if(type=="Batch"){
+  const auto&value=req(v,"commands");const auto*array=value.array();if(!array)throw std::invalid_argument("Batch commands must be an array");
+  std::vector<Mutation>ops;ops.reserve(array->size());for(const auto&command:*array)ops.push_back(parseMutation(command));return commands::batch(std::move(ops));
+ }
+ throw std::invalid_argument("Unsupported command type: "+type);
+}
+
 Project parseSnapshot(const std::string&s){
  auto root=json::parse(s);if(!root.object()||jn(root,"schemaVersion")!=1)throw std::invalid_argument("Unsupported canonical schema");
  Project p{ji(root,"projectId"),js(root,"name"),{},{},{},{},{}};
@@ -206,5 +231,39 @@ std::string importCanonicalSnapshot(std::uint64_t h,const std::string&source){
  }catch(const std::exception&e){return errorJson(e.what());}
 }
 std::vector<std::uint8_t> exportRenderGeometry(std::uint64_t h){std::lock_guard<std::mutex>g(registryMutex);auto it=sessions.find(h);if(it==sessions.end())return {};return geometryBytes(*it->second->bus.snapshot());}
-std::string dispatchCommandJson(std::uint64_t h,const std::string&j){std::lock_guard<std::mutex>g(registryMutex);auto it=sessions.find(h);if(it==sessions.end())return errorJson("Invalid native handle");auto&s=*it->second;try{auto parsed=json::parse(j);if(!parsed.object())return response(s,false,"Command JSON must be an object");auto type=field(j,"type");if(type=="CreateWall"){const ModelId requestedLevel{field(j,"levelId")};const auto project=s.bus.snapshot()->project;if(!requestedLevel.valid()||std::none_of(project->levels.begin(),project->levels.end(),[&](const Level&level){return level.id==requestedLevel;}))return response(s,false,"CreateWall references a missing active level.");}if(type=="HistoryState")return response(s,true);if(type=="Undo"||type=="Redo"){if(!s.gesture.empty())return response(s,false,"History operations are not allowed during an active gesture");auto r=type=="Undo"?s.bus.undo():s.bus.redo();return response(s,r.ok(),r.ok()?"":r.error()->message);}if(type=="beginGesture"){bool ok=s.gesture.empty()&&!field(j,"gestureId").empty();if(ok){s.gesture=field(j,"gestureId");s.gestureHasChanges=false;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;}return response(s,ok,ok?"":"Gesture already active or ID empty");}if(type=="commitGesture"){bool ok=!s.gesture.empty()&&s.gesture==field(j,"gestureId");if(ok){s.gesture.clear();s.gestureHasChanges=false;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;}return response(s,ok,ok?"":"Gesture mismatch");}if(type=="cancelGesture"){bool ok=!s.gesture.empty()&&s.gesture==field(j,"gestureId");if(ok){auto r=s.gestureHasChanges?s.bus.undo():bimob::Result<std::shared_ptr<const bimob::ModelRevision>>::success(s.bus.snapshot());s.gesture.clear();s.gestureHasChanges=false;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;return response(s,r.ok(),r.ok()?"":r.error()->message);}return response(s,false,"Gesture mismatch");}auto mutation=parseMutation(j);auto before=s.bus.snapshot()->number;auto r=s.bus.execute(mutation,{},s.gesture.empty()?std::optional<std::string>{}:std::optional<std::string>{s.gesture});if(r.ok()&&s.bus.snapshot()->number!=before){if(!s.gesture.empty())s.gestureHasChanges=true;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;}return response(s,r.ok(),r.ok()?"":r.error()->message);}catch(const std::exception&e){return response(s,false,e.what());}}
+std::string dispatchCommandJson(std::uint64_t h,const std::string&j){
+ std::lock_guard<std::mutex>g(registryMutex);auto it=sessions.find(h);if(it==sessions.end())return errorJson("Invalid native handle");auto&s=*it->second;
+ try{
+  auto parsed=json::parse(j);if(!parsed.object())return response(s,false,"Command JSON must be an object");
+  const auto type=js(parsed,"type");
+  if(type=="CreateWall"){
+   const ModelId requestedLevel{js(parsed,"levelId")};const auto project=s.bus.snapshot()->project;
+   if(!requestedLevel.valid()||std::none_of(project->levels.begin(),project->levels.end(),[&](const Level&level){return level.id==requestedLevel;}))return response(s,false,"CreateWall references a missing active level.");
+  }
+  if(type=="HistoryState")return response(s,true);
+  if(type=="Undo"||type=="Redo"){
+   if(!s.gesture.empty())return response(s,false,"History operations are not allowed during an active gesture");
+   auto r=type=="Undo"?s.bus.undo():s.bus.redo();return response(s,r.ok(),r.ok()?"":r.error()->message);
+  }
+  if(type=="beginGesture"){
+   const auto gestureId=jso(parsed,"gestureId");bool ok=s.gesture.empty()&&!gestureId.empty();
+   if(ok){s.gesture=gestureId;s.gestureHasChanges=false;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;}
+   return response(s,ok,ok?"":"Gesture already active or ID empty");
+  }
+  if(type=="commitGesture"){
+   const auto gestureId=jso(parsed,"gestureId");bool ok=!s.gesture.empty()&&s.gesture==gestureId;
+   if(ok){s.gesture.clear();s.gestureHasChanges=false;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;}
+   return response(s,ok,ok?"":"Gesture mismatch");
+  }
+  if(type=="cancelGesture"){
+   const auto gestureId=jso(parsed,"gestureId");bool ok=!s.gesture.empty()&&s.gesture==gestureId;
+   if(ok){auto r=s.gestureHasChanges?s.bus.undo():bimob::Result<std::shared_ptr<const bimob::ModelRevision>>::success(s.bus.snapshot());s.gesture.clear();s.gestureHasChanges=false;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;return response(s,r.ok(),r.ok()?"":r.error()->message);}
+   return response(s,false,"Gesture mismatch");
+  }
+  auto mutation=parseMutation(parsed);auto before=s.bus.snapshot()->number;
+  auto r=s.bus.execute(mutation,{},s.gesture.empty()?std::optional<std::string>{}:std::optional<std::string>{s.gesture});
+  if(r.ok()&&s.bus.snapshot()->number!=before){if(!s.gesture.empty())s.gestureHasChanges=true;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;}
+  return response(s,r.ok(),r.ok()?"":r.error()->message);
+ }catch(const std::exception&e){return response(s,false,e.what());}
+}
 }
