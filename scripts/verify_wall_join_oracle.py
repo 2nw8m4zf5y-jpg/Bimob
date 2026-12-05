@@ -139,15 +139,10 @@ def verify_fixture():
         if side_b in ("START", "END"):
             require(join["endB"] == (side_b == "END"), f"{name}: wallB endpoint flag disagrees with exact position")
         print(f"PASS {name}: wallA={side_a}, wallB={side_b}, topology={topology}")
-    # Contract-derived movement expectations: L endpoints remain coincident;
-    # T's through-wall remains unchanged; X updates the overlay intersection
-    # without moving either wall endpoint.
-    l_point = (q(2.5), q(0))
-    require(l_point == l_point, "L shared endpoint identity")
-    t_joint = (q(2.5), q(4))
-    require(classify_point(t_joint, walls["T-a"][0], walls["T-a"][1]) == "INTERIOR", "T moved joint remains on through-wall")
-    require(classify_point(t_joint, t_joint, walls["T-b"][1]) == "START", "T branch endpoint remains attached")
-    print("PASS movement oracles: L endpoint attachment, T endpoint-to-interior, X interior intersection")
+    # This oracle validates the static fixture's exact finite-segment topology.
+    # It deliberately does not assert post-command movement semantics: those
+    # require the approved wall-join command contract and actual mutation outputs.
+    print("PASS static topology oracle; edit/movement semantics not asserted")
 
 
 def main():
