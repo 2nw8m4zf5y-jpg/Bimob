@@ -94,7 +94,7 @@ int main(){using namespace bimob::bridge;
  assert(call(R"({"type":"DeleteWall","id":"W1"})").find("\"ok\":true")!=std::string::npos);auto snap=exportCanonicalSnapshot(h);assert(snap.find("\"id\":\"W1\"")==std::string::npos&&snap.find("\"id\":\"O1\"")==std::string::npos);
  const auto controlError=call(R"({"type":"unsupported\u0001"})");
  assert(controlError.find("\"ok\":false")!=std::string::npos);
- assert(json::parse(controlError).object()!=nullptr);
+ assert(bimob::json::parse(controlError).object()!=nullptr);
  assert(controlError.find("\\u0001")!=std::string::npos);
  auto stable=exportCanonicalSnapshot(h);assert(call(R"({"type":"MoveWall","id":"W1","deltaX":0,"deltaY":0} trailing)").find("\"ok\":false")!=std::string::npos);assert(exportCanonicalSnapshot(h)==stable);assert(call(R"([{"type":"Undo"}])").find("\"ok\":false")!=std::string::npos);assert(call(R"({"type":"Undo","type":"Redo"})").find("\"ok\":false")!=std::string::npos);assert(call(R"({"type":"MoveWall","id":"W1","deltaX":1e999,"deltaY":0})").find("\"ok\":false")!=std::string::npos);assert(exportCanonicalSnapshot(h)==stable);
 
