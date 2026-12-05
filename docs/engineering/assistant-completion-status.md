@@ -11,8 +11,8 @@
 
 | State | Count |
 |---|---:|
-| DONE | 214 |
-| IMPLEMENTED_NOT_VERIFIED | 71 |
+| DONE | 215 |
+| IMPLEMENTED_NOT_VERIFIED | 70 |
 | BLOCKED | 19 |
 | FAILED | 0 |
 | IN_PROGRESS | 0 |
@@ -141,6 +141,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 
 | 2026-12-05 | L13 | IMPLEMENTED_NOT_VERIFIED | DONE | Run #1048 SUCCESS on exact PR #19 head; snapPoint audit and bounded tests complete, remaining branches listed as limitations. |
+
+
+| 2026-12-05 | T04 | IMPLEMENTED_NOT_VERIFIED | DONE | Relevant unchanged-file inventories for PRs #15–#19 verified by identical base/head blob SHAs and recorded. |
 
 ## P0 findings integrated
 
@@ -382,7 +385,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | T01 | DONE | Отчёт о каждом этапе. | Stage reports recorded for P0, architecture/model/test audits and PR #15/#16 repair loops. |  |
 | T02 | DONE | Перечень проверенных файлов. | Reviewed-file lists and exact blob SHA references recorded in ledger sections. |  |
 | T03 | DONE | Перечень изменённых файлов. | Changed files listed by exact PR compare for ledger, room-anchor and native JSON/JNI branches. |  |
-| T04 | IMPLEMENTED_NOT_VERIFIED | Перечень неизменённых файлов. | Changed-file diffs and protected/main/golden-fixture preservation were checked; no unrelated files were changed in reviewed PRs. However the ledger does not provide an explicit per-stage inventory of unchanged files required by the original item. | Create a per-stage/per-PR unchanged-file list or define and record the exact relevant unchanged-file scope; retain the existing diff/preservation evidence. |
+| T04 | DONE | Перечень неизменённых файлов. | Per-PR relevant unchanged-file inventory verified by exact Git tree blob SHA equality for PR #15–#19 base/head commits. The bounded file scope and all unchanged paths/blob SHAs are recorded in the T04 inventory section; changed-file lists are recorded alongside. This is not a claim that every repository path was enumerated. |  |
 | T05 | DONE | Список тестов. | Test names, CI run IDs and artifacts recorded. |  |
 | T06 | DONE | Результаты тестов. | PASS/FAIL/in-progress outcomes recorded exactly; #1021 parity failure and prior test-harness failures retained. |  |
 | T07 | DONE | Список обнаруженных дефектов. | Defect list includes parity mismatch, room anchor sign, regex JSON parser, JNI string lifetime, false oracle assertions and architecture/persistence gaps. |  |
@@ -677,3 +680,53 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Added tests cover grid snap, threshold acceptance/rejection, disabled grid, endpoint priority, wall exclusion, edge projection and invalid inputs. Existing tests cover ortho cardinal constraint, endpoint-on-axis and ray/wall intersection.
 - L13 is DONE as the snapPoint audit/verification item on the Draft branch. Known remaining untested branches are collinear ortho projection, grid snap in ortho mode and the non-ortho 5-degree constraint boundary; no exhaustive coverage is claimed.
 - PR #19 remains Draft and unmerged; no production snap behavior/tolerance changed.
+
+
+## T04 unchanged-file inventory — exact blob equality (2026-12-05)
+
+Scope: files relevant to each bounded PR #15–#19. For each listed path, Git tree blob SHA is identical at the exact base and head commit. Changed-file lists come from the GitHub PR files API. This is a relevant-file inventory, not a whole-repository unchanged-path enumeration.
+
+### PR #15 — base `377abcde265dd650b7c29f659c382552f6c6d96a`, head `de8c718efa9599f977c31c3429f42527b0bf16dc`
+Changed: `app/src/main/java/com/bimob/app/editor/NativeEditorViewModel.kt`; `app/src/test/java/com/bimob/app/editor/NativeEditorViewModelTest.kt`.
+Unchanged:
+- `native-core/src/native_session.cpp` — `7587abd14c92ab358459a1f1225c2efe8e30a802`
+- `native-core/src/native_bridge.cpp` — `89485f9564e515eb7130ace98528f4c660b1d09b`
+- `native-core/tests/native_session_tests.cpp` — `f8653c6833cadaed5d448b22029ee11f3c5ff83b`
+- `native-core/CMakeLists.txt` — `19373177346ed1d6ce0599d531b43a2a1fdca462`
+- `.github/workflows/build-apk.yml` — `5cd8047332c59bc146d2c7554b3887fab1ea0751`
+
+### PR #16 — base `377abcde265dd650b7c29f659c382552f6c6d96a`, head `da7e09c99e591ee01e21c2bf78b591af0b54d350`
+Changed: `native-core/src/native_bridge.cpp`; `native-core/src/native_session.cpp`; `native-core/tests/native_session_tests.cpp`.
+Unchanged:
+- `app/src/main/java/com/bimob/app/editor/NativeEditorViewModel.kt` — `eea9c9cc09e542b5631c2f0eb72415933ef02a5c`
+- `app/src/test/java/com/bimob/app/editor/NativeEditorViewModelTest.kt` — `469e9c50484b65de0bafdce84faabfbdc77a7cb7`
+- `native-core/CMakeLists.txt` — `19373177346ed1d6ce0599d531b43a2a1fdca462`
+- `.github/workflows/build-apk.yml` — `5cd8047332c59bc146d2c7554b3887fab1ea0751`
+
+### PR #17 — base `ee6f2f65c2623a008690c89b22695dcaf3561b48`, head `d52f085e147eaf75f908ec8b5bfcd935f632f373`
+Changed: `.github/workflows/build-apk.yml`; `scripts/verify_geometry_integrity_properties.py`.
+Unchanged:
+- `native-core/src/geometry_integrity.cpp` — `7e19550d3bee30ac05719d5a75e73021c52a4903`
+- `native-core/include/bimob/geometry_integrity.hpp` — `33dbaa8f95aa16d91a034ca91407d7469ca524dd`
+- `native-core/tests/geometry_integrity_probe.cpp` — `457f40a64ad77c1573a0bb736b360ee27d498001`
+- `scripts/verify_geometry_integrity_oracle.py` — `38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb`
+- `native-core/CMakeLists.txt` — `b0424b847b4f273d13da93b2b91c8dfd5e106b54`
+
+### PR #18 — base `377abcde265dd650b7c29f659c382552f6c6d96a`, head `7878ce4a83ab2d2fedc6af21a96d00c0b1ff4c00`
+Changed: `native-core/CMakeLists.txt`; `native-core/tests/geometry_integrity_numeric_tests.cpp`.
+Unchanged:
+- `native-core/src/geometry_integrity.cpp` — `7e19550d3bee30ac05719d5a75e73021c52a4903`
+- `native-core/include/bimob/geometry_integrity.hpp` — `33dbaa8f95aa16d91a034ca91407d7469ca524dd`
+- `native-core/tests/native_session_tests.cpp` — `f8653c6833cadaed5d448b22029ee11f3c5ff83b`
+- `.github/workflows/build-apk.yml` — `5cd8047332c59bc146d2c7554b3887fab1ea0751`
+- `app/src/main/java/com/bimob/app/editor/NativeEditorViewport.kt` — `a493a22ebc2a9c6ed649f91398364f1d5dd02a35`
+
+### PR #19 — base `377abcde265dd650b7c29f659c382552f6c6d96a`, head `2f9d800a5aab3d320c608f3794b1e77fbebcc10f`
+Changed: `app/src/test/java/com/bimob/app/editor/NativeEditorViewModelTest.kt`.
+Unchanged:
+- `app/src/main/java/com/bimob/app/editor/NativeEditorViewport.kt` — `a493a22ebc2a9c6ed649f91398364f1d5dd02a35`
+- `app/src/main/java/com/bimob/app/editor/NativeEditorViewModel.kt` — `eea9c9cc09e542b5631c2f0eb72415933ef02a5c`
+- `native-core/src/geometry_integrity.cpp` — `7e19550d3bee30ac05719d5a75e73021c52a4903`
+- `native-core/include/bimob/geometry_integrity.hpp` — `33dbaa8f95aa16d91a034ca91407d7469ca524dd`
+- `native-core/CMakeLists.txt` — `19373177346ed1d6ce0599d531b43a2a1fdca462`
+- `.github/workflows/build-apk.yml` — `5cd8047332c59bc146d2c7554b3887fab1ea0751`
