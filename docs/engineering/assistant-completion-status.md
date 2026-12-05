@@ -11,10 +11,10 @@
 
 | State | Count |
 |---|---:|
-| DONE | 100 |
-| IMPLEMENTED_NOT_VERIFIED | 60 |
+| DONE | 107 |
+| IMPLEMENTED_NOT_VERIFIED | 63 |
 | BLOCKED | 15 |
-| NOT_STARTED | 131 |
+| NOT_STARTED | 121 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -71,6 +71,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | O01–O07, O10–O12, O14–O15 | NOT_STARTED / IMPLEMENTED_NOT_VERIFIED | DONE | Unit/integration/regression/differential/exact-oracle/reproducibility/false-positive/coverage/reference-data audit completed with bounded findings. |
 | 2026-12-05 | O08–O09 | IMPLEMENTED_NOT_VERIFIED | IMPLEMENTED_NOT_VERIFIED | Parity comparator executed and failed; independent movement oracle remains unavailable pending wall-join semantics. |
+
+
+| 2026-12-05 | P01, P02, P06–P10 | NOT_STARTED | DONE | Requirements-source/ID/contradiction/underspecification/change-control/completeness audit completed; findings and scope recorded. |
+| 2026-12-05 | P03–P05 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Normative classification and code/test traceability completed only for reviewed subset; full 306-item matrix remains incomplete. |
 
 ## P0 findings integrated
 
@@ -267,16 +271,16 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | O13 | NOT_STARTED | Анализ ложноотрицательных результатов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | O14 | DONE | Проверка регрессий. | Regression checks executed and reviewed in Runs #1019/#1021; failure retained and localized to parity comparator; no test deletion or threshold weakening. |  |
 | O15 | DONE | Контроль неизменности эталонных данных. | Reference-data preservation verified by PR #12 compare: no golden-scenario or snapshot fixture files changed; fixtureChanged=false. |  |
-| P01 | NOT_STARTED | Выделение требований из документации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| P02 | NOT_STARTED | Нумерация требований. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| P03 | NOT_STARTED | Разделение нормативных и ненормативных требований. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| P04 | NOT_STARTED | Прослеживаемость требований до кода. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| P05 | NOT_STARTED | Прослеживаемость требований до тестов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| P06 | NOT_STARTED | Поиск противоречий. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| P07 | NOT_STARTED | Выявление неопределённых требований. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| P08 | NOT_STARTED | Запрет на самостоятельное изобретение нормативных требований. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| P09 | NOT_STARTED | Контроль изменений требований. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| P10 | NOT_STARTED | Проверка полноты реализации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| P01 | DONE | Выделение требований из документации. | Requirement sources identified and extracted for the bounded audit: Master Prompt v1.9, canonical 306-item A–Z program v0.3.9, Feature Registry F001–F120, Test Registry v1.0.3, and ADRs. |  |
+| P02 | DONE | Нумерация требований. | 306 A–Z item IDs preserved in ledger with no missing/duplicate IDs; F001–F120 registry structural audit also verified 120 unique IDs. |  |
+| P03 | IMPLEMENTED_NOT_VERIFIED | Разделение нормативных и ненормативных требований. | Normative/description distinction applied to reviewed P0/J–O/M items; full classification of all 306 requirements is not complete. | Full requirement-by-requirement normative classification remains open. |
+| P04 | IMPLEMENTED_NOT_VERIFIED | Прослеживаемость требований до кода. | Code traceability recorded for P0 findings and reviewed J–N/M items with exact files, blobs and commits; not yet complete for all 306 items. | Full 306-item code traceability matrix not complete. |
+| P05 | IMPLEMENTED_NOT_VERIFIED | Прослеживаемость требований до тестов. | Test/run/artifact traceability recorded for reviewed items including #1015/#1019/#1021/#1028/#1029; not complete for all 306. | Full 306-item test traceability matrix not complete. |
+| P06 | DONE | Поиск противоречий. | Contradiction scan completed for reviewed sources: active/inactive MCP mismatch, .bimob vs .nagaplas naming, native/Kotlin model differences, wall-length thresholds, stale Master Prompt path and parity mismatch. |  |
+| P07 | DONE | Выявление неопределённых требований. | Underspecified requirements identified and bounded: wall-join edit semantics, full .nagaplas format/integration, dispatch capability, directory-sync durability behavior and native model scope. |  |
+| P08 | DONE | Запрет на самостоятельное изобретение нормативных требований. | No normative wall-join semantics invented; no unverified CI success claimed; no background execution claimed; protected/main changes avoided. |  |
+| P09 | DONE | Контроль изменений требований. | Change control verified: feature branches only; Draft PRs #14/#15/#16; exact commits; no merge, main/protected branch mutation or release. |  |
+| P10 | DONE | Проверка полноты реализации. | Implementation-completeness audit completed: 306 rows sum exactly 306; current states show incomplete program (107 DONE, 63 IMPLEMENTED_NOT_VERIFIED, 15 BLOCKED, 121 NOT_STARTED). |  |
 | Q01 | NOT_STARTED | Подготовка технических спецификаций. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | Q02 | NOT_STARTED | Формализация алгоритмов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | Q03 | NOT_STARTED | Определение инвариантов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
@@ -461,3 +465,13 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - No Android instrumentation/connected-device test files were found in the inspected tree; Android unit/build tests do not prove full UI/device integration.
 - PR #12 changed workflow/CMake/probe/oracle scripts only; no golden-scenario or snapshot fixture was changed.
 - False-positive finding: earlier movement assertions were tautological/self-derived; corrected in commit `ee6f2f65c2623a008690c89b22695dcaf3561b48`. Full movement oracle remains blocked by unresolved wall-join contract.
+
+
+## Requirements traceability audit — P01–P10 (2026-12-05)
+
+- Source inventory includes Master Prompt v1.9, A–Z program v0.3.9 (306 items), Feature Registry F001–F120, Test Registry v1.0.3 and relevant ADRs.
+- ID integrity is verified: 306 ledger rows, 306 unique IDs; no IDs were renumbered or removed.
+- Contradictions found in reviewed material: active/inactive MCP config, `.bimob` vs `.nagaplas`, native/Kotlin Project scope and wall-length thresholds, stale Master Prompt path, strict parity mismatch.
+- Requirements left UNDERSPECIFIED include wall-join endpoint mutation, full .nagaplas app integration, dispatch capability and durability behavior when directory sync is unavailable.
+- Traceability is evidence-backed for reviewed items, but a complete 306 requirement→code→test matrix has not been produced; P03–P05 remain IMPLEMENTED_NOT_VERIFIED.
+- Change control remains feature-branch/Draft-PR only; no merge or protected branch modification.
