@@ -12,12 +12,12 @@
 | State | Count |
 |---|---:|
 | DONE | 213 |
-| IMPLEMENTED_NOT_VERIFIED | 71 |
+| IMPLEMENTED_NOT_VERIFIED | 72 |
 | BLOCKED | 17 |
 | FAILED | 0 |
 | IN_PROGRESS | 0 |
 | UNDERSPECIFIED | 1 |
-| NOT_STARTED | 4 |
+| NOT_STARTED | 3 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -129,6 +129,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 
 | 2026-12-05 | H11 | IN_PROGRESS | DONE | Attempt 2 of Run #1019 completed; only previously failed build job reran; comparator failure retained. |
+
+
+| 2026-12-05 | L13 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Snap unit tests added in Draft PR #19; exact-head CI #1048 queued, acceptance pending. |
 
 ## P0 findings integrated
 
@@ -282,7 +285,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | L10 | DONE | Проверка коллинеарности. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L11 | DONE | Проверка ориентации. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L12 | IMPLEMENTED_NOT_VERIFIED | Проверка допусков. | Segment classifier epsilon 1e-6 mm and boundary cases were checked by exact oracle; wall-join tolerance contract remains unresolved. | Tolerance policy not approved for wall-join semantics. |
-| L13 | NOT_STARTED | Проверка snap. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| L13 | IMPLEMENTED_NOT_VERIFIED | Проверка snap. | Draft PR #19 adds snapPoint tests for grid target, pixel threshold, grid disable, endpoint-over-edge priority, excluded wall, edge projection and invalid coordinate/zoom. Head 2f9d800a5aab3d320c608f3794b1e77fbebcc10f; Run #1048 queued on exact head. | Exact-head CI must pass; this is bounded Kotlin/UI snapPoint coverage, not Native Core snap ownership or full snap contract acceptance. |
 | L14 | IMPLEMENTED_NOT_VERIFIED | Проверка L/T/X-соединений. | Static L/T/X topology oracle passes, but Native/Kotlin parity Run #1021 fails walljoin_topologies; wall-join edit semantics remain underspecified. | Parity acceptance blocked by unresolved contract. |
 | L15 | IMPLEMENTED_NOT_VERIFIED | Проверка узловой топологии. | Static L/T/X topology oracle passes, but Native/Kotlin parity Run #1021 fails walljoin_topologies; wall-join edit semantics remain underspecified. | Parity acceptance blocked by unresolved contract. |
 | L16 | DONE | Проверка вырожденных случаев. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
@@ -634,3 +637,11 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Run #1019 ID `47496507548` attempt 1 had only job `build` failed at `Compare Native and Kotlin parity snapshots`.
 - GitHub `rerun_failed_workflow_run_jobs` accepted the operation. Attempt 2 completed FAILURE; jobs endpoint reports only rerun job `build` ID `145695081219`.
 - The same parity comparator failed again. H11 is DONE as the selective-rerun capability check; the parity failure remains open and no test was weakened.
+
+
+## L13 snap verification checkpoint — Draft PR #19 (2026-12-05)
+
+- Source reviewed: `NativeEditorViewport.kt` blob `a493a22ebc2a9c6ed649f91398364f1d5dd02a35`; existing test file `NativeEditorViewModelTest.kt` blob `469e9c50484b65de0bafdce84faabfbdc77a7cb7`.
+- Existing snap tests covered three ortho scenarios but did not cover GRID snap, threshold rejection, grid disable, endpoint-vs-edge priority, exclusion, non-ortho edge projection or invalid inputs.
+- Draft PR #19 adds those bounded cases; exact head `2f9d800a5aab3d320c608f3794b1e77fbebcc10f`; Run #1048 queued.
+- L13 remains IMPLEMENTED_NOT_VERIFIED until exact-head CI passes and tests are reviewed. No production snap logic or tolerance changed.
