@@ -11,13 +11,13 @@
 
 | State | Count |
 |---|---:|
-| DONE | 207 |
+| DONE | 209 |
 | IMPLEMENTED_NOT_VERIFIED | 72 |
 | BLOCKED | 17 |
 | FAILED | 0 |
 | IN_PROGRESS | 1 |
 | UNDERSPECIFIED | 1 |
-| NOT_STARTED | 8 |
+| NOT_STARTED | 6 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -112,6 +112,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | 2026-12-05 | O04 | FAILED | IMPLEMENTED_NOT_VERIFIED | Property-based test implementation added in Draft PR #17; exact-head CI queued, so acceptance remains unverified. |
 | 2026-12-05 | O06 | FAILED | IMPLEMENTED_NOT_VERIFIED | Metamorphic suite added in Draft PR #17; exact-head CI queued, so acceptance remains unverified. |
 
+
+| 2026-12-05 | F10 | NOT_STARTED | DONE | GitHub mergeability checked for open Draft PRs #12/#14/#15/#16/#17; all mergeable=true, no conflict reported. |
+| 2026-12-05 | O13 | NOT_STARTED | DONE | False-negative audit completed; finite/integer/tolerance-boundary and contract-related blind spots explicitly recorded. |
+
 ## P0 findings integrated
 
 1. **Native/Kotlin parity:** Run #1019, head `dfe16697ccf6b3e9892d9f966e120edf49683ae2`, failed strict comparison in `walljoin_topologies`. Known differences include L endpoint behavior and T/X join output. Do not select Native or Kotlin semantics or weaken the comparator until the approved command contract is recovered.
@@ -185,7 +189,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | F07 | IMPLEMENTED_NOT_VERIFIED | Создание коммита. | Ledger commit SHA 161aa40208c0a04c1b00807ba66373fe6cf6d3b6 observed and read back. |  |
 | F08 | IMPLEMENTED_NOT_VERIFIED | Создание PR. | Draft PR #14 created, head SHA and base SHA verified; not merged. |  |
 | F09 | IMPLEMENTED_NOT_VERIFIED | Обновление PR. | PR #12 head updated by feature-branch commit ee6f2f65c2623a008690c89b22695dcaf3561b48; PR metadata read back. |  |
-| F10 | NOT_STARTED | Просмотр конфликтов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| F10 | DONE | Просмотр конфликтов. | Read GitHub mergeability/conflict state for open Draft PRs #12, #14, #15, #16 and #17. All returned mergeable=true; #15/#16 mergeable_state=clean, #12/#14/#17 unstable due checks, not merge conflicts. No merge performed. |  |
 | F11 | NOT_STARTED | Анализ конфликтов слияния. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | F12 | IMPLEMENTED_NOT_VERIFIED | Проверка соответствия изменения поставленной задаче. | Changed files scoped to ledger and test-oracle correction; diff inspected. |  |
 | G01 | IMPLEMENTED_NOT_VERIFIED | Проверить доступ к Actions MCP. | Current direct GitHub connector evidence: Actions run/job/log/artifact read APIs succeeded through current direct GitHub connector. Plugin-session Actions MCP acceptance remains unverified. |  |
@@ -304,7 +308,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | O10 | DONE | Проверка полноты тестов. | Coverage-completeness audit completed: 11 fixed boundary/domain + 600 deterministic cases cover segment classification only; projection, distance, snap, full wall-join and all 306 features are not covered by this oracle. |  |
 | O11 | DONE | Проверка воспроизводимости. | Reproducibility audit completed: oracle uses fixed seed 0x5EED and exact commit/run SHA; test inputs are deterministic. |  |
 | O12 | DONE | Анализ ложноположительных результатов. | False-positive audit completed: self-comparison and constructed-endpoint assertions were falsely labeled as movement checks; defects removed and scope narrowed. |  |
-| O13 | NOT_STARTED | Анализ ложноотрицательных результатов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| O13 | DONE | Анализ ложноотрицательных результатов. | False-negative analysis completed against production geometry_integrity.cpp blob 7e19550d3bee30ac05719d5a75e73021c52a4903, exact oracle script blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb, and PR #17 generated property suite head d52f085e147eaf75f908ec8b5bfcd935f632f373. Exact oracle Run #1021 passed 611 cases; PR #17 property step passed in Run #1040 on exact head. Explicit blind spots recorded in the false-negative analysis section. |  |
 | O14 | DONE | Проверка регрессий. | Regression checks executed and reviewed in Runs #1019/#1021; failure retained and localized to parity comparator; no test deletion or threshold weakening. |  |
 | O15 | DONE | Контроль неизменности эталонных данных. | Reference-data preservation verified by PR #12 compare: no golden-scenario or snapshot fixture files changed; fixtureChanged=false. |  |
 | P01 | DONE | Выделение требований из документации. | Requirement sources identified and extracted for the bounded audit: Master Prompt v1.9, canonical 306-item A–Z program v0.3.9, Feature Registry F001–F120, Test Registry v1.0.3, and ADRs. |  |
@@ -561,3 +565,17 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Workflow PR base filter includes `feat/native-kotlin-parity-gate` to allow this stacked Draft PR's CI. Push trigger remains limited to `feature/model-core-v1`.
 - Run #1040 (ID `47526480515`) was QUEUED on exact head at checkpoint. O04/O06 remain IMPLEMENTED_NOT_VERIFIED until CI and independent test review pass.
 - Scope remains segment classification only; this does not close wall-join semantics, projection/distance, snapping or strict Native/Kotlin parity.
+
+
+## O13 false-negative analysis (2026-12-05)
+
+- **Evidence reviewed:** production `geometry_integrity.cpp` blob `7e19550d3bee30ac05719d5a75e73021c52a4903`; exact oracle `verify_geometry_integrity_oracle.py` blob `38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb`; generated property suite PR #17 head `d52f085e147eaf75f908ec8b5bfcd935f632f373`.
+- **Verified test results:** Run #1021 exact oracle 611/611; Run #1040 property/metamorphic step PASS on exact PR #17 head (overall workflow still in progress at the checkpoint).
+- **False-negative risks identified:** (1) exact oracle's random cases use integer coordinates, not arbitrary binary64 mantissas/exponents; (2) property suite deliberately avoids the `1e-6 mm` epsilon boundary, so it cannot detect incorrect behavior immediately below/at/above tolerance; (3) NaN/±Inf, subnormal/underflow and `nextafter` around coordinate bounds are not generated; (4) coordinate-bound coverage includes selected fixed cases, not systematic ULP neighbors; (5) classifier-only suite does not cover projection, distance, snap, `validate_segments`, `validate_contour` or wall-join edit behavior; (6) exact oracle independently implements the formula but uses the same `1e-6` tolerance assumption, whose normative approval remains unresolved.
+- **Mitigations recommended:** add exponent/mantissa-generated finite doubles, nonfinite and subnormal inputs, ULP-adjacent epsilon/domain boundary cases, mutation checks for comparison/domain guards, and separate independent oracles for projection/distance/validation/snap after their contracts are approved.
+- This item is an analysis requirement and is DONE with explicit limitations; the identified coverage gaps remain open test work, not claimed solved.
+
+## F10 conflict-state check (2026-12-05)
+
+- GitHub PR API mergeability was read for #12, #14, #15, #16 and #17. All reported `mergeable=true`; #15/#16 were `clean`, while #12/#14/#17 were `unstable` due checks but not reported as conflicted.
+- No merge or branch update was performed. F11 remains NOT_STARTED because there is no actual merge-conflict hunk to analyze; no artificial conflict was introduced.
