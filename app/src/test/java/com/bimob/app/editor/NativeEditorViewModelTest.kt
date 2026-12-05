@@ -57,6 +57,15 @@ class NativeEditorViewModelTest {
   override fun destroySession(handle:Long){destroyed++}
   override fun dispatch(handle:Long,json:String):String {
    commands+=json
+     JSONObject(json).optString("type")=="Batch"->{
+      undo+=copy(model)
+      val batch=JSONObject(json).optJSONArray("commands")
+      if(batch!=null)for(i in 0 until batch.length()){
+       val command=batch.getJSONObject(i)
+       if(command.optString("type")=="CreateWall")model.walls+=command.optString("id")
+      }
+      redo.clear();revision++
+     }
    if(failWallDispatchWithLinkageError&&json.contains("CreateWall"))throw UnsatisfiedLinkError("simulated missing JNI symbol")
    when {
     json.contains("CreateLevel")->{undo+=copy(model);model.levels+=id(json);redo.clear();revision++}
@@ -196,6 +205,33 @@ class NativeEditorViewModelTest {
   assertEquals(-100000f,vm.camera.value.panY,0f)
   vm.close()
  }
+  @Test fun roomAnchorOffsetsAreOutwardAndInwardForCounterClockwiseRectangle(){
+   fun roomWalls(anchor:String):List<JSONObject>{
+    val e=FakeEngine();val vm=NativeEditorViewModel(e)
+    vm.resetProject("room-anchor-$anchor","Room")
+    assertTrue(vm.createRoom(0.0,0.0,2.0,2.0,.2,anchor))
+    val commands=JSONObject(e.commands.last()).getJSONArray("commands")
+    val walls=(0 until commands.length()).map{commands.getJSONObject(it)}
+    vm.close()
+    return walls
+   }
+   val outside=roomWalls("НАРУЖ")
+   assertEquals(4,outside.size)
+   assertEquals(-.1,outside[0].getDouble("startY"),1e-9)
+   assertEquals(2.1,outside[1].getDouble("startX"),1e-9)
+   assertEquals(2.1,outside[2].getDouble("startY"),1e-9)
+   assertEquals(-.1,outside[3].getDouble("startX"),1e-9)
+   val inside=roomWalls("ВНУТР")
+   assertEquals(.1,inside[0].getDouble("startY"),1e-9)
+   assertEquals(1.9,inside[1].getDouble("startX"),1e-9)
+   assertEquals(1.9,inside[2].getDouble("startY"),1e-9)
+   assertEquals(.1,inside[3].getDouble("startX"),1e-9)
+   val axis=roomWalls("ОСЬ")
+   assertEquals(0.0,axis[0].getDouble("startY"),1e-9)
+   assertEquals(2.0,axis[1].getDouble("startX"),1e-9)
+   assertEquals(2.0,axis[2].getDouble("startY"),1e-9)
+   assertEquals(0.0,axis[3].getDouble("startX"),1e-9)
+  }
  @Test fun firstWallInFreshProjectIsCommittedAndExported(){
   val e=FakeEngine();val vm=NativeEditorViewModel(e)
   vm.createWall(0.0,0.0,3.0,0.0)
