@@ -15,7 +15,9 @@
 | IMPLEMENTED_NOT_VERIFIED | 69 |
 | BLOCKED | 17 |
 | FAILED | 2 |
-| NOT_STARTED | 10 |
+| IN_PROGRESS | 1 |
+| UNDERSPECIFIED | 1 |
+| NOT_STARTED | 8 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -97,6 +99,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | 2026-12-05 | O04 | DONE | FAILED | Canonical item requires property-based tests; audit explicitly found no property-based suite. Evidence retained; implementation gap recorded. |
 | 2026-12-05 | O06 | DONE | FAILED | Canonical item requires metamorphic tests; audit explicitly found no metamorphic suite. Differential tests are not substituted. |
 | 2026-12-05 | Y04 | DONE | DONE | Updated exact latest ledger CI evidence: Run #1036 SUCCESS on SHA a67b8ec2bcf988ec3d62a9c00d7788604a2b81ca. |
+
+
+| 2026-12-05 | K11 | NOT_STARTED | IN_PROGRESS | 63 C++/Kotlin implementation/test files scanned for obvious placeholder/stub markers; semantic working-path validation remains. |
+| 2026-12-05 | K12 | NOT_STARTED | UNDERSPECIFIED | Bounded scan found no TODO/FIXME; canonical item does not define which locations are forbidden. |
 
 ## P0 findings integrated
 
@@ -233,8 +239,8 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | K08 | DONE | Анализ исключений. | Exception boundaries reviewed: C++ command paths return Result; JNI wrappers catch exceptions; ScopedUtfChars correction pending CI. |  |
 | K09 | DONE | Анализ ошибок. | Error handling reviewed: typed Result and structured response; JSON string/control escaping corrected in PR #16, CI pending. |  |
 | K10 | DONE | Анализ API. | Native API reviewed: Kotlin calls direct JNI symbols; Master Prompt's versioned C ABI layer is not present in the inspected bridge; architecture gap recorded. |  |
-| K11 | NOT_STARTED | Поиск заглушек и фиктивной реализации. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| K12 | NOT_STARTED | Проверка отсутствия `TODO/FIXME` в запрещённых местах. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| K11 | IN_PROGRESS | Поиск заглушек и фиктивной реализации. | Read and regex-scanned 63 C++/Kotlin implementation and test files at base commit 377abcde265dd650b7c29f659c382552f6c6d96a. No TODO/FIXME/XXX/NotImplemented/placeholder/stub markers found. Matches for return true/false were inspected as validation/state logic or a test callback, not obvious stubs. This does not yet prove absence of semantic fake implementations or unreachable code. | Continue targeted call-path/behavior review of high-risk implementations and inspect candidate no-op handlers; current lexical scan is not sufficient for DONE. |
+| K12 | UNDERSPECIFIED | Проверка отсутствия `TODO/FIXME` в запрещённых местах. | Bounded scan of 63 app/core/native C++/Kotlin implementation and test files found no TODO/FIXME markers. Canonical item says 'forbidden locations' but does not define the forbidden path/scope set; therefore a complete acceptance claim cannot be made. | Authoritative forbidden-location scope is missing. Do not reconstruct it from memory; clarify normative scope or classify only a clearly defined source subset. |
 | K13 | DONE | Проверка предупреждений компилятора. | Compiler warnings policy verified: -Wall -Wextra -Wpedantic -Werror; first PR #16 CI surfaced misleading-indentation and code was corrected in commit 6264bc2e3bd91a76700cdf8a00e3892901183164. |  |
 | K14 | IMPLEMENTED_NOT_VERIFIED | Проверка поведения при граничных условиях. | Boundary test added in PR #15 for outside/inside/axis room anchors on all four rectangle edges; Run #1023 failed in FakeEngine command selection, fixed in commit c2470e3613db0d023332dcdc2a3334b409442099; Run #1025 in progress. | Regression test not yet passed in CI. |
 | K15 | DONE | Анализ производительности. | Run #1019 CTest performance record: 10,050 nodes, 10,049 edges, 10,050 evaluations, 553 ms; native_model_contracts test 1.18869 s. |  |
@@ -518,3 +524,13 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - O06 gap: define approved metamorphic relations and implement/run an independent metamorphic suite. Do not relabel deterministic differential tests as metamorphic.
 - Current exact ledger SHA at audit start: `a67b8ec2bcf988ec3d62a9c00d7788604a2b81ca`; current CI Run #1036 (ID `47524526976`) SUCCESS on that SHA. Workflow validates native contracts and Native/Kotlin snapshot outputs separately; strict wall-join parity is still not established.
 - Other DONE items were not mass-downgraded: item-level evidence was retained; audit-only requirements are judged against their audit wording, and simple repository operations have actual observed tool results. Further risk-based requirement validation continues. No work was deleted.
+
+
+## K11/K12 bounded scan checkpoint (2026-12-05)
+
+- Source tree: base `feature/model-core-v1` SHA `377abcde265dd650b7c29f659c382552f6c6d96a`; 63 C++/Kotlin files under `app/src/main/java`, `core/src/main/kotlin`, and `native-core`, including native tests.
+- Scan patterns: `TODO`, `FIXME`, `XXX`, `NotImplementedError/Exception`, `UnsupportedOperationException`, `placeholder`, `stub`, and boolean literal returns for manual review.
+- No TODO/FIXME/placeholder/stub markers were found in this bounded file set. Boolean returns were inspected and appeared to be real validation/state/error results or a test callback; they are not alone proof of implementation completeness.
+- K11 remains IN_PROGRESS because a lexical scan cannot rule out semantic fake implementations, unreachable handlers or no-op behavior; continue targeted call-path and behavior inspection.
+- K12 is UNDERSPECIFIED because the canonical requirement does not define the normative forbidden path/scope set. The scan result is preserved but cannot be elevated to full DONE.
+- The 63-file scan does not claim whole-repository coverage (scripts, workflows, docs, generated files and other languages were not included).
