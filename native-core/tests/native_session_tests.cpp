@@ -1,4 +1,5 @@
 #include "bimob/native_session.hpp"
+#include "bimob/json_value.hpp"
 #include <cassert>
 #include <string>
 #include <cstdint>
@@ -91,10 +92,18 @@ int main(){using namespace bimob::bridge;
  auto beforeEmptyCancel=exportCanonicalSnapshot(h);assert(beginGesture(h,"empty"));assert(cancelGesture(h,"empty"));assert(exportCanonicalSnapshot(h)==beforeEmptyCancel);
  auto beforeEditCancel=exportCanonicalSnapshot(h);assert(beginGesture(h,"cancel-edit"));assert(call(R"({"type":"MoveWall","id":"W1","deltaX":3,"deltaY":0})").find("\"ok\":true")!=std::string::npos);assert(cancelGesture(h,"cancel-edit"));assert(exportCanonicalSnapshot(h)==beforeEditCancel);
  assert(call(R"({"type":"DeleteWall","id":"W1"})").find("\"ok\":true")!=std::string::npos);auto snap=exportCanonicalSnapshot(h);assert(snap.find("\"id\":\"W1\"")==std::string::npos&&snap.find("\"id\":\"O1\"")==std::string::npos);
+ const auto controlError=call(R"({"type":"unsupported\u0001"})");
+ assert(controlError.find("\"ok\":false")!=std::string::npos);
+ assert(json::parse(controlError).object()!=nullptr);
+ assert(controlError.find("\\u0001")!=std::string::npos);
  auto stable=exportCanonicalSnapshot(h);assert(call(R"({"type":"MoveWall","id":"W1","deltaX":0,"deltaY":0} trailing)").find("\"ok\":false")!=std::string::npos);assert(exportCanonicalSnapshot(h)==stable);assert(call(R"([{"type":"Undo"}])").find("\"ok\":false")!=std::string::npos);assert(call(R"({"type":"Undo","type":"Redo"})").find("\"ok\":false")!=std::string::npos);assert(call(R"({"type":"MoveWall","id":"W1","deltaX":1e999,"deltaY":0})").find("\"ok\":false")!=std::string::npos);assert(exportCanonicalSnapshot(h)==stable);
 
  assert(call(R"({"type":"CreateLevel","id":"L2","name":"Upper","elevationMeters":3,"heightMeters":2.8})").find("\"ok\":true")!=std::string::npos);
  assert(call(R"({"type":"CreateWall","id":"W3","levelId":"L2","startX":0,"startY":0,"endX":3,"endY":0,"heightMeters":2.8,"thicknessMeters":0.18})").find("\"ok\":true")!=std::string::npos);
+ assert(call(R"({"type":"CreateLevel","id":"L3","name":"A \"quoted\" \\ path\nline","elevationMeters":4,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
+ assert(call(R"({"type":"Batch","commands":[{"type":"CreateLevel","id":"L4","name":"commands","elevationMeters":5,"heightMeters":3},{"type":"CreateLevel","id":"L5","name":"A \"commands\"","elevationMeters":6,"heightMeters":3}]})").find("\"ok\":true")!=std::string::npos);
+ const auto escapedCanonical=exportCanonicalSnapshot(h);
+ assert(escapedCanonical.find(R"("name":"A \"quoted\" \\ path\nline")")!=std::string::npos);
  const auto canonical=exportCanonicalSnapshot(h);auto restored=createSession();assert(restored);
  assert(importCanonicalSnapshot(restored,canonical).find("\"ok\":true")!=std::string::npos);
  assert(exportCanonicalSnapshot(restored)==canonical);
