@@ -12,6 +12,11 @@ int main() {
     using nagaplas::geometry::Point2d;
     using nagaplas::geometry::classify_intersection;
     using nagaplas::geometry::length;
+    using nagaplas::geometry::WallSegmentSpec;
+    using nagaplas::geometry::ErrorCode;
+    using nagaplas::geometry::validate_wall;
+    using nagaplas::geometry::validate_segments;
+    using nagaplas::geometry::validate_contour;
 
     const double subnormal = std::numeric_limits<double>::denorm_min();
     assert(subnormal > 0.0);
