@@ -36,6 +36,8 @@ jobs:
         run: cmake -S native-core -B build/native-core -DCMAKE_BUILD_TYPE=Debug -DBIMOB_NATIVE_ENABLE_SANITIZERS=ON
       - name: Build native core
         run: cmake --build build/native-core --parallel
+      - name: Verify geometry integrity against exact rational oracle
+        run: python3 scripts/verify_geometry_integrity_oracle.py build/native-core/geometry_integrity_probe
       - name: Test native contracts
         run: |
           ctest --test-dir build/native-core --output-on-failure --output-junit "${{ github.workspace }}/build/native-core/ctest-results.xml"
