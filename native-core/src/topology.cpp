@@ -9,8 +9,7 @@ CommandDispatcher::CommandDispatcher(double radius):nodeSnapRadius_(radius){if(!
 std::uint64_t CommandDispatcher::addNode(double x,double y){
  if(!std::isfinite(x)||!std::isfinite(y))throw std::invalid_argument("node coordinates must be finite");
  std::lock_guard<std::mutex> lock(mutex_);
- const double r2=nodeSnapRadius_*nodeSnapRadius_;
- for(const auto&n:nodes_)if((n.x-x)*(n.x-x)+(n.y-y)*(n.y-y)<=r2)return n.id;
+ for(const auto&n:nodes_)if(std::hypot(n.x-x,n.y-y)<=nodeSnapRadius_)return n.id;
  Command c;c.kind=Command::Kind::Node;c.node=Node{nextNodeId_++,x,y,0};queue_.push_back(c);
  while(!queue_.empty()){auto q=queue_.front();queue_.pop_front();if(q.kind==Command::Kind::Node){nodes_.push_back(q.node);undo_.push_back(q);redo_.clear();}}
  return c.node.id;
