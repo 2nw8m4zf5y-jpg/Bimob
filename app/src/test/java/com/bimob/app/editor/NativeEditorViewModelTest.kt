@@ -211,7 +211,7 @@ class NativeEditorViewModelTest {
     val e=FakeEngine();val vm=NativeEditorViewModel(e)
     vm.resetProject("room-anchor-$anchor","Room")
     assertTrue(vm.createRoom(0.0,0.0,2.0,2.0,.2,anchor))
-    val commands=JSONObject(e.commands.last()).getJSONArray("commands")
+    val commands=JSONObject(e.commands.last{it.contains("\\"type\\":\\"Batch\\"")}).getJSONArray("commands")
     val walls=(0 until commands.length()).map{commands.getJSONObject(it)}
     vm.close()
     return walls
