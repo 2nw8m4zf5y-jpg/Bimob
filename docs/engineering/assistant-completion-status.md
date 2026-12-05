@@ -13,11 +13,11 @@
 |---|---:|
 | DONE | 213 |
 | IMPLEMENTED_NOT_VERIFIED | 72 |
-| BLOCKED | 17 |
+| BLOCKED | 19 |
 | FAILED | 0 |
 | IN_PROGRESS | 0 |
 | UNDERSPECIFIED | 1 |
-| NOT_STARTED | 3 |
+| NOT_STARTED | 1 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -133,6 +133,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | L13 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Snap unit tests added in Draft PR #19; exact-head CI #1048 queued, acceptance pending. |
 
+
+| 2026-12-05 | D09, D10 | NOT_STARTED | BLOCKED | Plugin-session identity and access-error injection/observation unavailable; direct GitHub connector is not plugin-session proof. |
+
 ## P0 findings integrated
 
 1. **Native/Kotlin parity:** Run #1019, head `dfe16697ccf6b3e9892d9f966e120edf49683ae2`, failed strict comparison in `walljoin_topologies`. Known differences include L endpoint behavior and T/X join output. Do not select Native or Kotlin semantics or weaken the comparator until the approved command contract is recovered.
@@ -179,8 +182,8 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | D06 | BLOCKED | Проверить реальные права чтения. | Current direct GitHub connector successfully read and wrote the target repository, but v0.3.9 active .mcp.json has only github-actions; github-repository appears only in inactive mcp.json. Direct connector success is not plugin-session repo MCP proof. | Active plugin MCP configuration does not expose github-repository; host-owned configuration cannot be changed through this package update. |
 | D07 | BLOCKED | Проверить реальные права записи. | Current direct GitHub connector successfully read and wrote the target repository, but v0.3.9 active .mcp.json has only github-actions; github-repository appears only in inactive mcp.json. Direct connector success is not plugin-session repo MCP proof. | Active plugin MCP configuration does not expose github-repository; host-owned configuration cannot be changed through this package update. |
 | D08 | IMPLEMENTED_NOT_VERIFIED | Проверить права GitHub Actions отдельно. | Active .mcp.json declares github-actions OAuth. Direct GitHub connector read run/jobs/logs/artifacts and downloaded an artifact; no dispatch-workflow action is exposed. | Plugin-specific Actions permission/dispatch acceptance remains unverified. |
-| D09 | NOT_STARTED | Проверить, что плагин не использует несанкционированные аккаунты. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| D10 | NOT_STARTED | Проверить обработку ошибок доступа. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| D09 | BLOCKED | Проверить, что плагин не использует несанкционированные аккаунты. | Canonical D09 requires checking that the plugin does not use unauthorized accounts. Current direct GitHub connector account/profile access is not plugin-session identity proof; current plugin runtime does not expose the authenticated account identity or a fresh-session test surface. | Blocked by unavailable plugin-session account identity/authorization evidence. Do not infer identity from the direct connector. |
+| D10 | BLOCKED | Проверить обработку ошибок доступа. | Canonical D10 requires checking access-error handling. Current session cannot invoke the plugin's fresh GitHub MCP session or inject plugin-level permission-denial/expired-token responses; direct connector errors are not equivalent evidence. | Blocked by unavailable plugin-session error injection/observable handling. Continue independent tasks; do not claim plugin access-error acceptance. |
 | E01 | DONE | Получение информации о репозитории. | Repository metadata endpoint returned repo ID 1468288777 and full name 2nw8m4zf5y-jpg/Bimob. |  |
 | E02 | DONE | Чтение дерева файлов. | Recursive tree read at base SHA 377abcde265dd650b7c29f659c382552f6c6d96a. |  |
 | E03 | DONE | Чтение исходников C++. | C++ source read: native-core/src/geometry_integrity.cpp blob 7e19550d3bee30ac05719d5a75e73021c52a4903. |  |
@@ -645,3 +648,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Existing snap tests covered three ortho scenarios but did not cover GRID snap, threshold rejection, grid disable, endpoint-vs-edge priority, exclusion, non-ortho edge projection or invalid inputs.
 - Draft PR #19 adds those bounded cases; exact head `2f9d800a5aab3d320c608f3794b1e77fbebcc10f`; Run #1048 queued.
 - L13 remains IMPLEMENTED_NOT_VERIFIED until exact-head CI passes and tests are reviewed. No production snap logic or tolerance changed.
+
+
+## D09/D10 plugin-session boundary (2026-12-05)
+
+- Canonical D09: `Проверить, что плагин не использует несанкционированные аккаунты`; D10: `Проверить обработку ошибок доступа`.
+- The current ChatGPT GitHub connector exposes direct repository/account operations, but does not expose the NAGAPLAS plugin's fresh-session authenticated identity or a plugin-level expired-token/permission-denial injection and observation surface.
+- Therefore D09/D10 are BLOCKED, not DONE and not inferred from direct connector success. No unauthorized account was accessed and no permission was bypassed.
