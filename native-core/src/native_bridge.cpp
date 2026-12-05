@@ -4,11 +4,22 @@
 #include <exception>
 #include <cstdint>
 namespace {
+class ScopedUtfChars final {
+ JNIEnv* env_;
+ jstring value_;
+ const char* chars_;
+public:
+ ScopedUtfChars(JNIEnv* e,jstring s):env_(e),value_(s),chars_(s?e->GetStringUTFChars(s,nullptr):nullptr){}
+ ~ScopedUtfChars(){if(chars_)env_->ReleaseStringUTFChars(value_,chars_);}
+ ScopedUtfChars(const ScopedUtfChars&)=delete;
+ ScopedUtfChars& operator=(const ScopedUtfChars&)=delete;
+ const char* get()const noexcept{return chars_;}
+};
 std::string fromJString(JNIEnv* e,jstring s){
  if(!s)return {};
- const char* c=e->GetStringUTFChars(s,nullptr);
- if(!c)return {};
- std::string v(c);e->ReleaseStringUTFChars(s,c);return v;
+ ScopedUtfChars chars(e,s);
+ if(!chars.get())return {};
+ return std::string(chars.get());
 }
 jstring toJString(JNIEnv* e,const std::string& s){return e->NewStringUTF(s.c_str());}
 jstring safeError(JNIEnv* e,const char* message){return toJString(e,std::string("{\"ok\":false,\"error\":\"")+message+"\"}");}
