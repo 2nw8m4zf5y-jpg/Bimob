@@ -12,9 +12,9 @@
 | State | Count |
 |---|---:|
 | DONE | 207 |
-| IMPLEMENTED_NOT_VERIFIED | 70 |
+| IMPLEMENTED_NOT_VERIFIED | 72 |
 | BLOCKED | 17 |
-| FAILED | 2 |
+| FAILED | 0 |
 | IN_PROGRESS | 1 |
 | UNDERSPECIFIED | 1 |
 | NOT_STARTED | 8 |
@@ -107,6 +107,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | T04 | DONE | IMPLEMENTED_NOT_VERIFIED | Preservation/diff checks exist, but required unchanged-file inventory was not enumerated. Existing evidence retained; gap recorded. |
 | 2026-12-05 | K05, K08, K09 | DONE | DONE | Updated stale 'CI pending' references with Run #1029 SUCCESS on exact PR #16 head SHA. |
+
+
+| 2026-12-05 | O04 | FAILED | IMPLEMENTED_NOT_VERIFIED | Property-based test implementation added in Draft PR #17; exact-head CI queued, so acceptance remains unverified. |
+| 2026-12-05 | O06 | FAILED | IMPLEMENTED_NOT_VERIFIED | Metamorphic suite added in Draft PR #17; exact-head CI queued, so acceptance remains unverified. |
 
 ## P0 findings integrated
 
@@ -291,9 +295,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | O01 | DONE | Unit tests. | Run #1019 and #1021 native CTest 6/6 passed; Kotlin core and Android test steps passed. Exact run SHAs and results recorded. |  |
 | O02 | DONE | Integration tests. | Integration-test audit completed: native build/CTest and Kotlin/Android test steps passed in Run #1019; no connected Android instrumentation test files found in repository tree, so full UI/device integration remains a gap. |  |
 | O03 | DONE | Regression tests. | Regression execution reviewed in Runs #1019/#1021; golden scenarios executed, parity failure preserved as a regression finding rather than suppressed. |  |
-| O04 | FAILED | Property-based tests. | Canonical requirement is Property-based tests. The repository test-strategy audit explicitly found no property-based test framework or suite; existing deterministic differential cases do not satisfy this requirement. Source: test-strategy audit section; exact scope is segment-classification oracle, not a property-based suite. | Implement a property-based test suite with generated inputs, independent properties/oracle, reproducible seeds and shrinking/minimized counterexamples; run relevant CI. |
+| O04 | IMPLEMENTED_NOT_VERIFIED | Property-based tests. | O04 was previously FAILED because no property-based suite existed. PR #17 adds a deterministic generated suite: 1,200 base cases, 8,400 exact Fraction oracle comparisons, fixed seed, and a coordinate shrinker. PR #17 head d52f085e147eaf75f908ec8b5bfcd935f632f373; Run #1040 queued at checkpoint. | CI must pass on exact PR #17 head; review generated-domain validity, oracle independence and failure/shrinking behavior before DONE. |
 | O05 | DONE | Differential tests. | Differential testing completed: native segment classifier compared with independent Python Fraction oracle over 611 cases; Run #1021 PASS. |  |
-| O06 | FAILED | Metamorphic tests. | Canonical requirement is Metamorphic tests. The repository test-strategy audit explicitly found no metamorphic test suite. Deterministic differential tests are not metamorphic tests by themselves. | Define valid metamorphic relations from approved geometry contracts, implement independent checks, retain counterexamples and run them in CI. |
+| O06 | IMPLEMENTED_NOT_VERIFIED | Metamorphic tests. | O06 was previously FAILED because no metamorphic suite existed. PR #17 adds 7,200 relations for segment swap, endpoint reversal, 90-degree rotation, integer translation and positive scale x2, with exact oracle confirmation for each transformed case. PR #17 head d52f085e147eaf75f908ec8b5bfcd935f632f373; Run #1040 queued at checkpoint. | CI must pass on exact PR #17 head; verify each metamorphic relation is valid within the declared integer-coordinate domain before DONE. |
 | O07 | DONE | Exact mathematical oracle. | Exact mathematical oracle completed for bounded segment classification: Fraction.from_float, 611 cases, Run #1021 PASS. Does not cover projection/distance or wall-join edit semantics. |  |
 | O08 | IMPLEMENTED_NOT_VERIFIED | Native/Kotlin parity. | Strict Native/Kotlin parity comparator executed in Run #1021 and failed walljoin_topologies; six structural differences observed; normative endpoint/join semantics unresolved. | Parity acceptance requires approved wall-join contract. |
 | O09 | IMPLEMENTED_NOT_VERIFIED | Независимость тестового oracle. | Oracle independence review found tautological movement assertions; removed in commit ee6f2f65c2623a008690c89b22695dcaf3561b48. Static topology oracle is independent and passed; movement oracle still unavailable. | Full independent movement oracle awaits wall-join contract. |
@@ -546,3 +550,14 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Existing diff/preservation checks are valid evidence that protected/main and golden fixtures were not modified in the reviewed changes.
 - They do not constitute an explicit unchanged-file inventory per stage/PR. T04 is therefore IMPLEMENTED_NOT_VERIFIED, not DONE.
 - Remaining gap: record the exact unchanged-file scope for each relevant change or define a narrower normative scope; do not claim a full repository-wide unchanged-file list.
+
+
+## O04/O06 remediation checkpoint — Draft PR #17 (2026-12-05)
+
+- Branch: `feature/geometry-property-metamorphic-tests`, head `d52f085e147eaf75f908ec8b5bfcd935f632f373`; stacked on PR #12 head `ee6f2f65c2623a008690c89b22695dcaf3561b48`.
+- Added `scripts/verify_geometry_integrity_properties.py`; CI step runs it after the existing exact-rational oracle.
+- Generated property cases: 1,200 base cases; 8,400 base/transformed inputs compared with the exact Fraction oracle; 7,200 metamorphic relations checked. Seed fixed; greedy coordinate shrinker reports minimized exact-oracle counterexamples.
+- Metamorphic transformations: segment swap, reverse either segment's endpoints, 90-degree rotation, integer translation and positive scale x2. Domain uses integer binary64 coordinates away from the epsilon boundary; no tolerance-boundary invariance is claimed.
+- Workflow PR base filter includes `feat/native-kotlin-parity-gate` to allow this stacked Draft PR's CI. Push trigger remains limited to `feature/model-core-v1`.
+- Run #1040 (ID `47526480515`) was QUEUED on exact head at checkpoint. O04/O06 remain IMPLEMENTED_NOT_VERIFIED until CI and independent test review pass.
+- Scope remains segment classification only; this does not close wall-join semantics, projection/distance, snapping or strict Native/Kotlin parity.
