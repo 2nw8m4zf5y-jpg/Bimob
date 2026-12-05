@@ -199,7 +199,8 @@ Mutation parseMutation(const json::Value&v){
  }
  if(type=="UpdateCatalogInstance"){
   std::vector<Mutation>ops{commands::moveCatalogInstance(id,Point2{Meters{jno(v,"x")},Meters{jno(v,"y")}}),commands::resizeCatalogInstance(id,Meters{jno(v,"widthMeters")},Meters{jno(v,"depthMeters")},Meters{jno(v,"heightMeters")})};
-  if(v.get("rotationRadians"))ops.push_back(commands::rotateCatalogInstance(id,jno(v,"rotationRadians")));return commands::batch(std::move(ops));
+  if(v.get("rotationRadians"))ops.push_back(commands::rotateCatalogInstance(id,jno(v,"rotationRadians")));
+  return commands::batch(std::move(ops));
  }
  if(type=="DeleteCatalogInstance")return commands::deleteCatalogInstance(id);
  if(type=="Batch"){
