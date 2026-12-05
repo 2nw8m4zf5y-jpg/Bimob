@@ -157,6 +157,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | 2026-12-05 | L05 | IMPLEMENTED_NOT_VERIFIED | IMPLEMENTED_NOT_VERIFIED | PR #18 head extended with validator cases; Run #1055 IN_PROGRESS on exact head, prior Run #1045 applies only to earlier revision. |
 | 2026-12-05 | Y04 | DONE | DONE | Current ledger CI Run #1054 observed IN_PROGRESS on exact prior checkpoint SHA 43af789a0aec24180fa806df84f9fcb91099c82e; no pass claim. |
 
+
+| 2026-12-05 | L05 | IMPLEMENTED_NOT_VERIFIED | IMPLEMENTED_NOT_VERIFIED | PR #18 compile failure #1055 diagnosed (missing geometry namespace symbols), fix committed; exact-head Run #1057 in progress. |
+| 2026-12-05 | Y04 | DONE | DONE | Current ledger CI Run #1056 observed IN_PROGRESS on exact prior checkpoint SHA 9a2886429b701141408461daf1f51c1100ab710d; no pass claim. |
+
 ## P0 findings integrated
 
 1. **Native/Kotlin parity:** Run #1019, head `dfe16697ccf6b3e9892d9f966e120edf49683ae2`, failed strict comparison in `walljoin_topologies`. Known differences include L endpoint behavior and T/X join output. Do not select Native or Kotlin semantics or weaken the comparator until the approved command contract is recovered.
@@ -301,7 +305,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | L02 | DONE | Анализ точности вычислений. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L03 | DONE | Анализ floating-point ошибок. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L04 | IMPLEMENTED_NOT_VERIFIED | Проверка переполнения. | Classifier rejects coordinates outside ±1e12 mm and exact oracle tests 1e12+1 domain rejection; comprehensive overflow analysis across all geometry operations not completed. | Only classifier domain guard verified. |
-| L05 | IMPLEMENTED_NOT_VERIFIED | Проверка underflow. | Draft PR #18 current head 45ab392cb17129cc7e6d999cce66c5d8992f8275 adds subnormal validator cases to the prior underflow suite. Run #1055 ID 47528270265 is IN_PROGRESS on exact head. Earlier Run #1045 SUCCESS validated the prior revision 7878ce4a83ab2d2fedc6af21a96d00c0b1ff4c00; it does not validate these added cases. | Await exact-head Run #1055. Scope is public geometry_integrity API only; projection/distance/snap and other CAD numeric algorithms remain outside this bounded suite. |
+| L05 | IMPLEMENTED_NOT_VERIFIED | Проверка underflow. | Current Draft PR #18 head d8670bb387adb57f9d4ddadfb9f4726eae5e3b20 adds validator underflow cases and explicit geometry namespace imports. Run #1057 ID 47528422538 is IN_PROGRESS on exact head. Previous Run #1055 failed at test compilation due missing using declarations; fix is committed, no production code changed. Earlier Run #1045 PASS applies only to initial length/classifier revision. | Await exact-head Run #1057. Public geometry_integrity API only; projection/distance/snap and other CAD numeric algorithms remain outside this bounded suite. |
 | L06 | IMPLEMENTED_NOT_VERIFIED | Проверка устойчивости геометрических операций. | Exact oracle covers near-line/near-epsilon segment cases and degenerates; global numerical stability of all geometry operations not established. | Limited to segment classification. |
 | L07 | DONE | Проверка пересечений отрезков. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L08 | IMPLEMENTED_NOT_VERIFIED | Проверка проекций. | Prior PC-018.2 A03 conversation reports an exact-rational point-on-segment membership proof; primary artifact/test ID/commit not recovered in this checkpoint and work was not re-audited. | Proof provenance/test artifact not available in repository evidence. |
@@ -452,7 +456,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | Y01 | DONE | Фиксация текущей задачи. | Current mission remains execution of canonical 306-item A–Z register, not a new mission. |  |
 | Y02 | DONE | Фиксация текущей ветки. | Current ledger branch feature/assistant-306-completion-ledger. |  |
 | Y03 | DONE | Фиксация commit SHA. | Current ledger commit before this update e03fafd836ef70e35f40518c2c9c81239b36de26; base feature/model-core-v1 377abcde265dd650b7c29f659c382552f6c6d96a. |  |
-| Y04 | DONE | Фиксация последнего CI. | Current ledger checkpoint SHA 43af789a0aec24180fa806df84f9fcb91099c82e has exact CI Run #1054 ID 47528126385 observed IN_PROGRESS. No success claim; the current run/head/status was recorded in PR #14. Prior exact-SHA runs #1050–#1052 are retained with their actual conclusions. |  |
+| Y04 | DONE | Фиксация последнего CI. | Current ledger checkpoint SHA 9a2886429b701141408461daf1f51c1100ab710d has exact CI Run #1056 ID 47528342805 observed IN_PROGRESS. No success claim; current run/head/status was recorded in PR #14. Previous exact-SHA runs #1052/#1053 completed SUCCESS. |  |
 | Y05 | DONE | Фиксация незакрытых дефектов. | Open defects/gates: wall-join semantics/parity, plugin fresh-session repository MCP, dispatch action, app .nagaplas integration, partial native model. |  |
 | Y06 | DONE | Фиксация принятых решений. | Accepted decisions: preserve strict parity; room anchor outside/inside signs; typed JSON parse; no main/protected changes. |  |
 | Y07 | DONE | Фиксация отклонённых решений. | Rejected decisions: do not choose wall-join semantics without contract; do not mark direct connector as plugin fresh-session proof; do not merge Draft PRs. |  |
@@ -759,3 +763,10 @@ Unchanged:
 - Current PR #18 head `45ab392cb17129cc7e6d999cce66c5d8992f8275` adds tests for underflow-scale `validate_wall`, `validate_segments`, `validate_contour`, exact 1 mm lower wall-length acceptance and NaN rejection.
 - Run #1055 ID `47528270265` IN_PROGRESS on exact current head. Prior Run #1045 SUCCESS is evidence only for previous head `7878ce4a83ab2d2fedc6af21a96d00c0b1ff4c00`.
 - L05 remains IMPLEMENTED_NOT_VERIFIED until the new exact-head CI completes. This suite covers the public `geometry_integrity` API, not projection/distance/snap or every CAD numeric operation.
+
+
+## L05 PR #18 compile failure and repair (2026-12-05)
+
+- Run #1055 on head `45ab392cb17129cc7e6d999cce66c5d8992f8275` failed at native test compilation because newly added validator test names lacked `nagaplas::geometry` imports/qualification (`WallSegmentSpec`, `ErrorCode`, `validate_wall/segments/contour`). No production code was changed and runtime assertions were not reached.
+- Fix committed as `d8670bb387adb57f9d4ddadfb9f4726eae5e3b20` with explicit namespace using declarations.
+- Run #1057 ID `47528422538` is IN_PROGRESS on exact fixed head. L05 remains IMPLEMENTED_NOT_VERIFIED pending this run.
