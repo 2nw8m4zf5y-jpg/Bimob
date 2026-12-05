@@ -388,4 +388,57 @@ class NativeEditorViewModelTest {
   assertEquals(.5,result.point.x,1e-9);assertEquals(0.0,result.point.y,1e-9)
  }
 
+
+ @Test fun gridSnapReturnsNearestGridPointWithinPixelThreshold(){
+  val raw=WorldPoint(1.04,2.06)
+  val result=snapPoint(raw,null,null,IntSize(400,400),100f,Offset.Zero,10f,false,gridStep=.1)
+  assertEquals(SnapKind.GRID,result.kind)
+  assertEquals(1.0,result.point.x,1e-9)
+  assertEquals(2.1,result.point.y,1e-9)
+  assertEquals(result.point,result.target)
+ }
+ @Test fun gridSnapRespectsPixelThresholdAndDisabledGrid(){
+  val raw=WorldPoint(1.04,2.06)
+  val canvas=IntSize(400,400)
+  val outside=snapPoint(raw,null,null,canvas,100f,Offset.Zero,5f,false,gridStep=.1)
+  assertEquals(SnapKind.NONE,outside.kind)
+  assertEquals(raw,outside.point)
+  val inside=snapPoint(raw,null,null,canvas,100f,Offset.Zero,6f,false,gridStep=.1)
+  assertEquals(SnapKind.GRID,inside.kind)
+  val disabled=snapPoint(raw,null,null,canvas,100f,Offset.Zero,10f,false,gridStep=0.0)
+  assertEquals(SnapKind.NONE,disabled.kind)
+ }
+ @Test fun endpointSnapHasPriorityOverEdgeAndExcludedWallIsIgnored(){
+  val wall=WallItem("w",listOf(Vec2(-.1,-.1),Vec2(2.1,-.1),Vec2(2.1,.1),Vec2(-.1,.1)),0.0,2.7,Vec2(0.0,0.0),Vec2(2.0,0.0))
+  val geometry=TypedGeometry(1,listOf(wall),emptyList(),emptyList(),emptyList())
+  val raw=WorldPoint(.03,.02)
+  val endpoint=snapPoint(raw,null,geometry,IntSize(400,400),100f,Offset.Zero,10f,false,gridStep=0.0)
+  assertEquals(SnapKind.ENDPOINT,endpoint.kind)
+  assertEquals(0.0,endpoint.point.x,1e-9)
+  assertEquals(0.0,endpoint.point.y,1e-9)
+  val excluded=snapPoint(raw,null,geometry,IntSize(400,400),100f,Offset.Zero,10f,false,excludeWallId="w",gridStep=0.0)
+  assertEquals(SnapKind.NONE,excluded.kind)
+  assertEquals(raw,excluded.point)
+ }
+ @Test fun edgeSnapProjectsOntoWallAxisWithinPixelThreshold(){
+  val wall=WallItem("w",listOf(Vec2(-.1,-.1),Vec2(2.1,-.1),Vec2(2.1,.1),Vec2(-.1,.1)),0.0,2.7,Vec2(0.0,0.0),Vec2(2.0,0.0))
+  val geometry=TypedGeometry(1,listOf(wall),emptyList(),emptyList(),emptyList())
+  val result=snapPoint(WorldPoint(1.0,.04),null,geometry,IntSize(400,400),100f,Offset.Zero,5f,false,gridStep=0.0)
+  assertEquals(SnapKind.EDGE,result.kind)
+  assertEquals(1.0,result.point.x,1e-9)
+  assertEquals(0.0,result.point.y,1e-9)
+ }
+ @Test fun invalidSnapCoordinatesAndZoomReturnNoneWithoutInventingTarget(){
+  val canvas=IntSize(400,400)
+  val invalidPoint=WorldPoint(Double.NaN,1.0)
+  val pointResult=snapPoint(invalidPoint,null,null,canvas,100f,Offset.Zero,10f,false,gridStep=0.0)
+  assertEquals(SnapKind.NONE,pointResult.kind)
+  assertTrue(pointResult.point.x.isNaN())
+  assertEquals(1.0,pointResult.point.y,0.0)
+  val raw=WorldPoint(1.0,2.0)
+  val zoomResult=snapPoint(raw,null,null,canvas,Float.NaN,Offset.Zero,10f,false,gridStep=.1)
+  assertEquals(SnapKind.NONE,zoomResult.kind)
+  assertEquals(raw,zoomResult.point)
+ }
+
 }
