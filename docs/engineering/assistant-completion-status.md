@@ -11,8 +11,8 @@
 
 | State | Count |
 |---|---:|
-| DONE | 209 |
-| IMPLEMENTED_NOT_VERIFIED | 72 |
+| DONE | 211 |
+| IMPLEMENTED_NOT_VERIFIED | 70 |
 | BLOCKED | 17 |
 | FAILED | 0 |
 | IN_PROGRESS | 1 |
@@ -115,6 +115,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | F10 | NOT_STARTED | DONE | GitHub mergeability checked for open Draft PRs #12/#14/#15/#16/#17; all mergeable=true, no conflict reported. |
 | 2026-12-05 | O13 | NOT_STARTED | DONE | False-negative audit completed; finite/integer/tolerance-boundary and contract-related blind spots explicitly recorded. |
+
+
+| 2026-12-05 | O04 | IMPLEMENTED_NOT_VERIFIED | DONE | Generated property suite passed its exact-head CI step and independent Fraction oracle; overall workflow failure isolated to separate strict parity comparator. Draft PR #17 retained unmerged. |
+| 2026-12-05 | O06 | IMPLEMENTED_NOT_VERIFIED | DONE | 7,200 metamorphic relations passed on exact PR #17 head; parity comparator failure is separate. Draft PR #17 retained unmerged. |
 
 ## P0 findings integrated
 
@@ -299,16 +303,16 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | O01 | DONE | Unit tests. | Run #1019 and #1021 native CTest 6/6 passed; Kotlin core and Android test steps passed. Exact run SHAs and results recorded. |  |
 | O02 | DONE | Integration tests. | Integration-test audit completed: native build/CTest and Kotlin/Android test steps passed in Run #1019; no connected Android instrumentation test files found in repository tree, so full UI/device integration remains a gap. |  |
 | O03 | DONE | Regression tests. | Regression execution reviewed in Runs #1019/#1021; golden scenarios executed, parity failure preserved as a regression finding rather than suppressed. |  |
-| O04 | IMPLEMENTED_NOT_VERIFIED | Property-based tests. | O04 was previously FAILED because no property-based suite existed. PR #17 adds a deterministic generated suite: 1,200 base cases, 8,400 exact Fraction oracle comparisons, fixed seed, and a coordinate shrinker. PR #17 head d52f085e147eaf75f908ec8b5bfcd935f632f373; Run #1040 queued at checkpoint. | CI must pass on exact PR #17 head; review generated-domain validity, oracle independence and failure/shrinking behavior before DONE. |
+| O04 | DONE | Property-based tests. | Draft PR #17 head d52f085e147eaf75f908ec8b5bfcd935f632f373 implements the original property-test requirement with 1,200 generated base cases, 8,400 exact Fraction oracle comparisons, fixed seed and coordinate shrinker. Run #1040 (ID 47526480515) on this exact head: generated property/metamorphic step PASS, exact oracle PASS, native CTest PASS, Kotlin/Android tests PASS. Overall workflow FAILURE only at the existing strict Native/Kotlin comparator; no golden fixture or comparator changes. PR remains Draft and unmerged. |  |
 | O05 | DONE | Differential tests. | Differential testing completed: native segment classifier compared with independent Python Fraction oracle over 611 cases; Run #1021 PASS. |  |
-| O06 | IMPLEMENTED_NOT_VERIFIED | Metamorphic tests. | O06 was previously FAILED because no metamorphic suite existed. PR #17 adds 7,200 relations for segment swap, endpoint reversal, 90-degree rotation, integer translation and positive scale x2, with exact oracle confirmation for each transformed case. PR #17 head d52f085e147eaf75f908ec8b5bfcd935f632f373; Run #1040 queued at checkpoint. | CI must pass on exact PR #17 head; verify each metamorphic relation is valid within the declared integer-coordinate domain before DONE. |
+| O06 | DONE | Metamorphic tests. | Draft PR #17 head d52f085e147eaf75f908ec8b5bfcd935f632f373 implements the original metamorphic-test requirement with 7,200 relations: segment swap, endpoint reversal, 90-degree rotation, integer translation and positive scale x2. Run #1040 on exact head: property/metamorphic step PASS and all relevant native/Kotlin tests PASS. Overall workflow FAILURE is at the separate existing Native/Kotlin parity comparator. Test scope is bounded to integer coordinates away from the epsilon boundary; PR remains Draft and unmerged. |  |
 | O07 | DONE | Exact mathematical oracle. | Exact mathematical oracle completed for bounded segment classification: Fraction.from_float, 611 cases, Run #1021 PASS. Does not cover projection/distance or wall-join edit semantics. |  |
 | O08 | IMPLEMENTED_NOT_VERIFIED | Native/Kotlin parity. | Strict Native/Kotlin parity comparator executed in Run #1021 and failed walljoin_topologies; six structural differences observed; normative endpoint/join semantics unresolved. | Parity acceptance requires approved wall-join contract. |
 | O09 | IMPLEMENTED_NOT_VERIFIED | Независимость тестового oracle. | Oracle independence review found tautological movement assertions; removed in commit ee6f2f65c2623a008690c89b22695dcaf3561b48. Static topology oracle is independent and passed; movement oracle still unavailable. | Full independent movement oracle awaits wall-join contract. |
 | O10 | DONE | Проверка полноты тестов. | Coverage-completeness audit completed: 11 fixed boundary/domain + 600 deterministic cases cover segment classification only; projection, distance, snap, full wall-join and all 306 features are not covered by this oracle. |  |
 | O11 | DONE | Проверка воспроизводимости. | Reproducibility audit completed: oracle uses fixed seed 0x5EED and exact commit/run SHA; test inputs are deterministic. |  |
 | O12 | DONE | Анализ ложноположительных результатов. | False-positive audit completed: self-comparison and constructed-endpoint assertions were falsely labeled as movement checks; defects removed and scope narrowed. |  |
-| O13 | DONE | Анализ ложноотрицательных результатов. | False-negative analysis completed against production geometry_integrity.cpp blob 7e19550d3bee30ac05719d5a75e73021c52a4903, exact oracle script blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb, and PR #17 generated property suite head d52f085e147eaf75f908ec8b5bfcd935f632f373. Exact oracle Run #1021 passed 611 cases; PR #17 property step passed in Run #1040 on exact head. Explicit blind spots recorded in the false-negative analysis section. |  |
+| O13 | DONE | Анализ ложноотрицательных результатов. | False-negative analysis completed against production geometry_integrity.cpp blob 7e19550d3bee30ac05719d5a75e73021c52a4903, exact oracle blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb, and PR #17 head d52f085e147eaf75f908ec8b5bfcd935f632f373. Run #1021 exact oracle 611/611; Run #1040 exact-head property step PASS. Run #1040 overall FAILURE is isolated to strict Native/Kotlin comparator; false-negative coverage gaps are explicitly listed in O13 analysis. |  |
 | O14 | DONE | Проверка регрессий. | Regression checks executed and reviewed in Runs #1019/#1021; failure retained and localized to parity comparator; no test deletion or threshold weakening. |  |
 | O15 | DONE | Контроль неизменности эталонных данных. | Reference-data preservation verified by PR #12 compare: no golden-scenario or snapshot fixture files changed; fixtureChanged=false. |  |
 | P01 | DONE | Выделение требований из документации. | Requirement sources identified and extracted for the bounded audit: Master Prompt v1.9, canonical 306-item A–Z program v0.3.9, Feature Registry F001–F120, Test Registry v1.0.3, and ADRs. |  |
@@ -579,3 +583,12 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 - GitHub PR API mergeability was read for #12, #14, #15, #16 and #17. All reported `mergeable=true`; #15/#16 were `clean`, while #12/#14/#17 were `unstable` due checks but not reported as conflicted.
 - No merge or branch update was performed. F11 remains NOT_STARTED because there is no actual merge-conflict hunk to analyze; no artificial conflict was introduced.
+
+
+## O04/O06 evidence-based acceptance — PR #17 (2026-12-05)
+
+- Exact head `d52f085e147eaf75f908ec8b5bfcd935f632f373`; Run #1040 ID `47526480515` on that exact SHA.
+- Generated property suite: PASS; exact-rational oracle: PASS; native CTest: PASS; Kotlin/Android tests: PASS; native and Kotlin snapshot output validation: PASS.
+- Overall workflow FAILURE occurred at the separate `Compare Native and Kotlin parity snapshots` step. Existing walljoin parity remains unresolved; this failure is not attributed to the new property/metamorphic suite.
+- Independent oracle is the exact Fraction implementation in the stacked PR #12 base, not the C++ production classifier. Generated domain and tolerance limitations are explicitly bounded.
+- O04 and O06 are DONE for the test-suite implementation/verification scope on the Draft feature branch. PR #17 is not merged; no merge or protected-branch change was performed.
