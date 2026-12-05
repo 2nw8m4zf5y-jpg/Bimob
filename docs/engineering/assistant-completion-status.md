@@ -11,10 +11,10 @@
 
 | State | Count |
 |---|---:|
-| DONE | 71 |
-| IMPLEMENTED_NOT_VERIFIED | 56 |
+| DONE | 79 |
+| IMPLEMENTED_NOT_VERIFIED | 60 |
 | BLOCKED | 15 |
-| NOT_STARTED | 164 |
+| NOT_STARTED | 152 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -60,6 +60,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | 2026-12-05 | L02, L03, L07, L10, L11, L16, L17 | NOT_STARTED | DONE | Run #1021 exact Fraction oracle passed 611 bounded segment-classification cases; scope and domain recorded. |
 | 2026-12-05 | L18 | NOT_STARTED | DONE | Deterministic 600-case differential plus 11 fixed boundary/domain cases executed; parity mismatch retained as counterexample. |
 | 2026-12-05 | L01, L04, L06, L08, L09, L12, L14, L15 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Partial oracle/prior PC-018.2 proof evidence exists; broader coverage, provenance or approved wall-join tolerance/semantics remain incomplete. |
+
+
+| 2026-12-05 | M01–M08 | NOT_STARTED | DONE | Model/wall/node/join/level/dimension/coordinate/constraint analysis completed; partial native model and minimum-length/unit contract findings recorded. |
+| 2026-12-05 | M09–M12 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Core archive/recovery/integrity implementation and tests exist, but .nagaplas app export/load integration and full native model parity are not verified. |
 
 ## P0 findings integrated
 
@@ -219,18 +223,18 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | L16 | DONE | Проверка вырожденных случаев. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L17 | DONE | Независимые математические оракулы. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L18 | DONE | Поиск контрпримеров. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
-| M01 | NOT_STARTED | Анализ модели проекта. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M02 | NOT_STARTED | Анализ стен. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M03 | NOT_STARTED | Анализ узлов. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M04 | NOT_STARTED | Анализ соединений. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M05 | NOT_STARTED | Анализ уровней. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M06 | NOT_STARTED | Анализ размеров. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M07 | NOT_STARTED | Анализ координат. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M08 | NOT_STARTED | Анализ геометрических ограничений. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M09 | NOT_STARTED | Проверка сохранения модели. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M10 | NOT_STARTED | Проверка восстановления проекта. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M11 | NOT_STARTED | Проверка совместимости формата `.nagaplas`. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| M12 | NOT_STARTED | Проверка целостности модели после редактирования. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| M01 | DONE | Анализ модели проекта. | Project model reviewed in Kotlin DomainModel.kt and C++ model.hpp. Kotlin Project contains site/buildings/materials/types/elements; C++ Project currently contains walls/levels/joins/openings/catalogInstances. Native model is a partial port, not full BIM model. |  |
+| M02 | DONE | Анализ стен. | Wall model reviewed: axis, height, thickness, levelId; native and Kotlin validators enforce finite coordinates and positive dimensions, with differing minimum-length thresholds recorded. |  |
+| M03 | DONE | Анализ узлов. | Node representation reviewed: persistent Project stores wall endpoints; graph nodes are derived through topology/join processing, not a canonical persistent Node entity in native Project. |  |
+| M04 | DONE | Анализ соединений. | WallJoin model reviewed in both Kotlin and C++; native join state and Kotlin join state coexist. Run #1021 parity mismatch means behavior not accepted. |  |
+| M05 | DONE | Анализ уровней. | Level model reviewed: elevation/height and wall/catalog level references; native requires level height while Kotlin height is optional; cross-language contract difference recorded. |  |
+| M06 | DONE | Анализ размеров. | Dimension model reviewed: wall height/thickness, opening width/height/sill, catalog target dimensions and bounds; Kotlin includes richer dimension bounds. |  |
+| M07 | DONE | Анализ координат. | Coordinate/unit model reviewed: coordinates represented as meters in model types and serialized with xMeters/yMeters; native Meters wrappers; unit boundary documented. |  |
+| M08 | DONE | Анализ геометрических ограничений. | Geometric constraints reviewed: finite coordinates, positive wall dimensions, level isolation, opening host/bounds, catalog dimension bounds. Native minimum wall length 1e-6 m differs from Kotlin/UI 0.05 m; contract gap recorded. |  |
+| M09 | IMPLEMENTED_NOT_VERIFIED | Проверка сохранения модели. | Core BimobArchiveWriter/Reader and ProjectRepository.save exist; PersistenceTest includes deterministic archive round-trip, corruption, atomic-save failure and golden bytes; Kotlin core tests passed in Run #1019. App ProjectFacadeScreen still labels EXPORT .NAGAPLAS as PLANNED; end-to-end app save/export is not wired. | Core persistence exists; app integration and durable-save capability behavior remain incomplete. |
+| M10 | IMPLEMENTED_NOT_VERIFIED | Проверка восстановления проекта. | CrashRecoveryJournal has simulated restart, truncated tail, idempotent retry and compaction-failure preservation tests; core Kotlin tests passed in Run #1019. Native session/app recovery integration not verified. | Recovery journal not shown integrated into native session/UI. |
+| M11 | IMPLEMENTED_NOT_VERIFIED | Проверка совместимости формата `.nagaplas`. | SavedProjectsScreen displays .nagaplas; ProjectFacadeScreen marks EXPORT .NAGAPLAS PLANNED; ADR-001 still specifies .bimob and core classes/MIME remain BIMOB-named. Reader operates on bytes, but end-to-end .nagaplas extension/MIME compatibility is not verified. | Format/extension branding and app export integration not reconciled. |
+| M12 | IMPLEMENTED_NOT_VERIFIED | Проверка целостности модели после редактирования. | Kotlin ModelValidator and native validate/CommandBus checks enforce model integrity after mutations; contract tests passed in Run #1019. Native/Kotlin parity still fails Run #1021 and native model is incomplete. | Integrity across full Kotlin/native model remains unverified. |
 | N01 | NOT_STARTED | Анализ Kotlin-слоя. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | N02 | NOT_STARTED | Проверка JNI. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | N03 | IMPLEMENTED_NOT_VERIFIED | Проверка Native/Kotlin parity. | Draft PR #12 https://github.com/2nw8m4zf5y-jpg/Bimob/pull/12; parity Run #1019 https://github.com/2nw8m4zf5y-jpg/Bimob/actions/runs/47496507548 on dfe16697ccf6b3e9892d9f966e120edf49683ae2 failed Native/Kotlin comparison in walljoin_topologies; 5/6 scenarios matched. Current feature/model-core-v1 HEAD 377abcde has no parity comparator run (Run #1015 separately validated snapshots only). | A concrete blocking parity comparator exists and executed, but required semantic parity acceptance fails; wall-join normative behavior remains underspecified. |
@@ -421,3 +425,14 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - The oracle validates **segment classification only**: proper crossing, endpoint touch, collinear overlap/disjoint, orientation/near-line decisions, and degenerate point/segment cases. It does not validate projection, distance, snapping, or wall-join edit semantics.
 - L/T/X static topology oracle passed Run #1021, but strict Native/Kotlin parity failed in `walljoin_topologies.json`; no normative wall-join behavior was selected.
 - Prior PC-018.2 A03 context reports exact-rational proofs for point-on-segment membership and segment-distance minimization. This checkpoint did not re-audit those proofs. Their primary artifact/test IDs/commit were not recovered, so they remain IMPLEMENTED_NOT_VERIFIED in this ledger.
+
+
+## Project model and persistence audit — M01–M12 (2026-12-05)
+
+- **MODEL-SSOT-02 — SOURCE VERIFIED:** Kotlin `Project` includes site/buildings/materials/types/elements/joins; native `bimob::Project` currently includes walls/levels/joins/openings/catalog instances. The native model is a partial port of the richer Kotlin model.
+- **MODEL-CONSTRAINT-01 — SOURCE VERIFIED:** native `kMinWallLength=1e-6 m`; Kotlin ModelValidator accepts any positive finite wall length; UI createWall enforces 0.05 m and native command path also checks 0.05 m. These are three thresholds and require a canonical contract.
+- **MODEL-LEVEL-01 — SOURCE VERIFIED:** Kotlin Level height is optional; native Level height is required and validated positive. Cross-language level contract is not reconciled.
+- **MODEL-PERSIST-01 — SOURCE VERIFIED:** core ZIP archive, canonical JSON, SHA-256 integrity, schema/migration and recovery journal are implemented and covered by Kotlin tests. However ProjectFacadeScreen marks EXPORT .NAGAPLAS as PLANNED; SavedProjectsScreen text is not proof of wired save/load.
+- **MODEL-FORMAT-01 — SOURCE VERIFIED:** user-facing UI uses `.nagaplas`, while ADR-001 says `.bimob`, writer/MIME/errors are BIMOB-named. Reader is byte-based; end-to-end extension/MIME compatibility not verified.
+- **MODEL-DURABILITY-01 — SOURCE VERIFIED:** PrivateFileAtomicStorage reports `directorySync=false`; ProjectRepository.save checks atomicReplace, durableFileSync and stagedReadbackVerification but not directorySync. ADR-001 calls for directory sync where available; current adapter does not provide it and save result has no explicit durability warning.
+- **MODEL-RECOVERY-01 — SOURCE VERIFIED:** CrashRecoveryJournal tests cover simulated restart, corrupt/truncated tail, idempotent retry and compaction interruption, but no current app/native-session integration was found in the inspected call path.
