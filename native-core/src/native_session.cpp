@@ -17,7 +17,22 @@ struct Session {
  explicit Session(Project initial):project(std::move(initial)),bus(project){}
 };
 std::mutex registryMutex;std::map<std::uint64_t,std::shared_ptr<Session>> sessions;std::uint64_t nextHandle=1;
-std::string quote(const std::string&s){std::string o="\"";for(char c:s){if(c=='"'||c=='\\')o+='\\';if(c=='\n')o+="\\n";else if(c=='\r')o+="\\r";else o+=c;}return o+"\"";}
+std::string quote(const std::string&s){
+ std::string o="\"";constexpr char hex[]="0123456789abcdef";
+ for(unsigned char c:s){
+  switch(c){
+   case '"':o+="\\\"";break;
+   case '\\':o+="\\\\";break;
+   case '\b':o+="\\b";break;
+   case '\f':o+="\\f";break;
+   case '\n':o+="\\n";break;
+   case '\r':o+="\\r";break;
+   case '\t':o+="\\t";break;
+   default:if(c<0x20){o+="\\u00";o+=hex[c>>4];o+=hex[c&0x0f];}else o+=static_cast<char>(c);
+  }
+ }
+ return o+"\"";
+}
 std::string errorJson(const std::string&msg){return "{\"ok\":false,\"error\":"+quote(msg)+"}";}
 std::string response(Session&s,bool ok,const std::string&err={}){auto rev=s.bus.snapshot();return "{\"ok\":"+std::string(ok?"true":"false")+",\"revision\":"+std::to_string(rev->number)+",\"canUndo\":"+(s.bus.undoDepth()>0?"true":"false")+",\"canRedo\":"+(s.bus.redoDepth()>0?"true":"false")+",\"snapshot\":"+canonicalProjectJson(*rev->project)+(err.empty()?"":",\"error\":"+quote(err))+"}";}
 struct RenderJoin {std::string id;WallJoin join;};
