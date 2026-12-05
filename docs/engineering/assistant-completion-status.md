@@ -11,14 +11,15 @@
 
 | State | Count |
 |---|---:|
-| DONE | 210 |
+| DONE | 208 |
 | IMPLEMENTED_NOT_VERIFIED | 69 |
 | BLOCKED | 17 |
+| FAILED | 2 |
 | NOT_STARTED | 10 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
-Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 duplicates. All current states are drawn from the allowed ledger state set.
+Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 duplicates. Current states follow the evidence-based classification; `FAILED` means a requirement was checked and its acceptance criterion is not met.
 
 ## Evidence and status semantics
 
@@ -91,6 +92,11 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | 2026-12-05 | Z05, Z07–Z13, Z15 | NOT_STARTED | DONE | Workflow discovery, logs/artifacts, C++/geometry/tests, PR workflow, safety and report checks completed. |
 | 2026-12-05 | Z01, Z02, Z04, Z14 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Current session capabilities/core recovery observed; fresh-session and end-to-end app recovery not verified. |
 | 2026-12-05 | Z03, Z06 | NOT_STARTED | BLOCKED | Repository MCP and workflow dispatch unavailable in current active plugin/tool surface. |
+
+
+| 2026-12-05 | O04 | DONE | FAILED | Canonical item requires property-based tests; audit explicitly found no property-based suite. Evidence retained; implementation gap recorded. |
+| 2026-12-05 | O06 | DONE | FAILED | Canonical item requires metamorphic tests; audit explicitly found no metamorphic suite. Differential tests are not substituted. |
+| 2026-12-05 | Y04 | DONE | DONE | Updated exact latest ledger CI evidence: Run #1036 SUCCESS on SHA a67b8ec2bcf988ec3d62a9c00d7788604a2b81ca. |
 
 ## P0 findings integrated
 
@@ -275,9 +281,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | O01 | DONE | Unit tests. | Run #1019 and #1021 native CTest 6/6 passed; Kotlin core and Android test steps passed. Exact run SHAs and results recorded. |  |
 | O02 | DONE | Integration tests. | Integration-test audit completed: native build/CTest and Kotlin/Android test steps passed in Run #1019; no connected Android instrumentation test files found in repository tree, so full UI/device integration remains a gap. |  |
 | O03 | DONE | Regression tests. | Regression execution reviewed in Runs #1019/#1021; golden scenarios executed, parity failure preserved as a regression finding rather than suppressed. |  |
-| O04 | DONE | Property-based tests. | Property-based test audit completed: no property-based framework/test found in repository tree; the 600 seeded differential cases are deterministic random tests, not property-based tests. |  |
+| O04 | FAILED | Property-based tests. | Canonical requirement is Property-based tests. The repository test-strategy audit explicitly found no property-based test framework or suite; existing deterministic differential cases do not satisfy this requirement. Source: test-strategy audit section; exact scope is segment-classification oracle, not a property-based suite. | Implement a property-based test suite with generated inputs, independent properties/oracle, reproducible seeds and shrinking/minimized counterexamples; run relevant CI. |
 | O05 | DONE | Differential tests. | Differential testing completed: native segment classifier compared with independent Python Fraction oracle over 611 cases; Run #1021 PASS. |  |
-| O06 | DONE | Metamorphic tests. | Metamorphic-test audit completed: no metamorphic test suite found in repository tree; gap recorded. |  |
+| O06 | FAILED | Metamorphic tests. | Canonical requirement is Metamorphic tests. The repository test-strategy audit explicitly found no metamorphic test suite. Deterministic differential tests are not metamorphic tests by themselves. | Define valid metamorphic relations from approved geometry contracts, implement independent checks, retain counterexamples and run them in CI. |
 | O07 | DONE | Exact mathematical oracle. | Exact mathematical oracle completed for bounded segment classification: Fraction.from_float, 611 cases, Run #1021 PASS. Does not cover projection/distance or wall-join edit semantics. |  |
 | O08 | IMPLEMENTED_NOT_VERIFIED | Native/Kotlin parity. | Strict Native/Kotlin parity comparator executed in Run #1021 and failed walljoin_topologies; six structural differences observed; normative endpoint/join semantics unresolved. | Parity acceptance requires approved wall-join contract. |
 | O09 | IMPLEMENTED_NOT_VERIFIED | Независимость тестового oracle. | Oracle independence review found tautological movement assertions; removed in commit ee6f2f65c2623a008690c89b22695dcaf3561b48. Static topology oracle is independent and passed; movement oracle still unavailable. | Full independent movement oracle awaits wall-join contract. |
@@ -387,7 +393,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | Y01 | DONE | Фиксация текущей задачи. | Current mission remains execution of canonical 306-item A–Z register, not a new mission. |  |
 | Y02 | DONE | Фиксация текущей ветки. | Current ledger branch feature/assistant-306-completion-ledger. |  |
 | Y03 | DONE | Фиксация commit SHA. | Current ledger commit before this update e03fafd836ef70e35f40518c2c9c81239b36de26; base feature/model-core-v1 377abcde265dd650b7c29f659c382552f6c6d96a. |  |
-| Y04 | DONE | Фиксация последнего CI. | Latest CI run IDs and exact head SHAs recorded; PR #15/#16 latest verified PASS. |  |
+| Y04 | DONE | Фиксация последнего CI. | Current ledger HEAD a67b8ec2bcf988ec3d62a9c00d7788604a2b81ca: Build NAGAPLAS APK Run #1036 SUCCESS (run ID 47524526976) on exact SHA; job steps include native contracts, native/Kotlin snapshot validation and Kotlin/Android tests. Run #1036 is the latest run observed at this checkpoint. |  |
 | Y05 | DONE | Фиксация незакрытых дефектов. | Open defects/gates: wall-join semantics/parity, plugin fresh-session repository MCP, dispatch action, app .nagaplas integration, partial native model. |  |
 | Y06 | DONE | Фиксация принятых решений. | Accepted decisions: preserve strict parity; room anchor outside/inside signs; typed JSON parse; no main/protected changes. |  |
 | Y07 | DONE | Фиксация отклонённых решений. | Rejected decisions: do not choose wall-join semantics without contract; do not mark direct connector as plugin fresh-session proof; do not merge Draft PRs. |  |
@@ -501,3 +507,14 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - **Evidence:** exact source/blob/commit/run IDs, logs and artifacts are retained in GitHub; Run #1015 APK and Run #1019 CTest XML were downloaded and verified. The exact oracle uses fixed seed and exact Fraction arithmetic.
 - **Safety:** no main/protected branch mutation, merge, release, deployment, APK publication, deletion, permission change or branch-protection bypass. Repository instruction-file scan found no AGENTS/copilot instruction files.
 - **Limitations:** no fresh plugin session, no plugin Repository MCP activation, no dispatch action, no independent second reviewer, and no end-to-end .nagaplas app recovery/export verification.
+
+
+## DONE validation — automated triage and requirement-level correction (2026-12-05)
+
+- Canonical registry source read from current plugin release v0.3.9: 306 original items A01–Z15. Ledger reconciliation: 306 rows, 306 unique IDs, no missing/extra/duplicate IDs.
+- PASS A triage: all 210 prior DONE rows had an evidence field; 24 were inherited package/source closures from the v0.3.8 status snapshot and 186 were later operational/audit closures. This field-presence check is only triage, not proof of acceptance.
+- PASS B targeted contradiction check: the test-strategy audit explicitly says no property-based or metamorphic test framework/suite was found. Therefore O04 and O06 did not meet their original requirements and were changed from DONE to FAILED. Their audit work remains recorded; the missing implementation and acceptance gap are explicit.
+- O04 gap: implement actual property-based tests with an independent property/oracle, reproducible seeds and minimized counterexamples.
+- O06 gap: define approved metamorphic relations and implement/run an independent metamorphic suite. Do not relabel deterministic differential tests as metamorphic.
+- Current exact ledger SHA at audit start: `a67b8ec2bcf988ec3d62a9c00d7788604a2b81ca`; current CI Run #1036 (ID `47524526976`) SUCCESS on that SHA. Workflow validates native contracts and Native/Kotlin snapshot outputs separately; strict wall-join parity is still not established.
+- Other DONE items were not mass-downgraded: item-level evidence was retained; audit-only requirements are judged against their audit wording, and simple repository operations have actual observed tool results. Further risk-based requirement validation continues. No work was deleted.
