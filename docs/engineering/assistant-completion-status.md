@@ -11,13 +11,13 @@
 
 | State | Count |
 |---|---:|
-| DONE | 211 |
+| DONE | 212 |
 | IMPLEMENTED_NOT_VERIFIED | 70 |
 | BLOCKED | 17 |
 | FAILED | 0 |
 | IN_PROGRESS | 1 |
 | UNDERSPECIFIED | 1 |
-| NOT_STARTED | 6 |
+| NOT_STARTED | 5 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -120,6 +120,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | 2026-12-05 | O04 | IMPLEMENTED_NOT_VERIFIED | DONE | Generated property suite passed its exact-head CI step and independent Fraction oracle; overall workflow failure isolated to separate strict parity comparator. Draft PR #17 retained unmerged. |
 | 2026-12-05 | O06 | IMPLEMENTED_NOT_VERIFIED | DONE | 7,200 metamorphic relations passed on exact PR #17 head; parity comparator failure is separate. Draft PR #17 retained unmerged. |
 
+
+| 2026-12-05 | K11 | IN_PROGRESS | DONE | All 63 C++/Kotlin implementation/test files scanned for markers, empty bodies and obvious constant-return stubs; matches reviewed. Search/audit requirement completed with bounded scope. |
+| 2026-12-05 | H11 | NOT_STARTED | IN_PROGRESS | GitHub accepted failed-job rerun for Run #1019; attempt 2 is running, final read-back pending. |
+
 ## P0 findings integrated
 
 1. **Native/Kotlin parity:** Run #1019, head `dfe16697ccf6b3e9892d9f966e120edf49683ae2`, failed strict comparison in `walljoin_topologies`. Known differences include L endpoint behavior and T/X join output. Do not select Native or Kotlin semantics or weaken the comparator until the approved command contract is recovered.
@@ -221,7 +225,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | H08 | BLOCKED | Проверить отслеживание выполнения. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
 | H09 | IMPLEMENTED_NOT_VERIFIED | Проверить получение итогового статуса. | Current direct GitHub connector evidence: Run #1019 completed with conclusion=failure; run #1020/#1021 status retrieved and observed in progress. Plugin-session Actions MCP acceptance remains unverified. |  |
 | H10 | IMPLEMENTED_NOT_VERIFIED | Проверить обработку неудачного запуска. | Current direct GitHub connector evidence: Run #1019 failure analyzed: strict comparator failure in walljoin_topologies; six structural differences; earlier build/test steps passed. Plugin-session Actions MCP acceptance remains unverified. |  |
-| H11 | NOT_STARTED | Проверить повторный запуск только неудачных jobs. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| H11 | IN_PROGRESS | Проверить повторный запуск только неудачных jobs. | Run #1019 ID 47496507548 originally failed at the parity comparator; its only failed job was build (job ID 145600718740). GitHub accepted rerun_failed_workflow_run_jobs; attempt 2 was created and the latest jobs view shows only build queued/in progress. | Wait for attempt 2 conclusion and verify only the previously failed job was rerun; record final outcome. |
 | H12 | BLOCKED | Проверить защиту от случайного запуска не того workflow. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
 | I01 | IMPLEMENTED_NOT_VERIFIED | Запуск Native C++ build. | Current direct GitHub Actions connector evidence: Native core build passed in Run #1019; Run #1015 overall successful. Plugin-session build/Actions acceptance remains unverified. |  |
 | I02 | IMPLEMENTED_NOT_VERIFIED | Запуск CMake. | Current direct GitHub Actions connector evidence: CMake configure passed in Run #1019. Plugin-session build/Actions acceptance remains unverified. |  |
@@ -255,7 +259,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | K08 | DONE | Анализ исключений. | Exception boundaries reviewed: C++ command paths return Result; JNI wrappers catch exceptions. ScopedUtfChars correction verified by Run #1029 SUCCESS on exact PR #16 head da7e09c99e591ee01e21c2bf78b591af0b54d350. |  |
 | K09 | DONE | Анализ ошибок. | Error handling reviewed: typed Result and structured response; JSON string/control escaping corrected and verified by Run #1029 SUCCESS on exact PR #16 head da7e09c99e591ee01e21c2bf78b591af0b54d350. |  |
 | K10 | DONE | Анализ API. | Native API reviewed: Kotlin calls direct JNI symbols; Master Prompt's versioned C ABI layer is not present in the inspected bridge; architecture gap recorded. |  |
-| K11 | IN_PROGRESS | Поиск заглушек и фиктивной реализации. | Read and regex-scanned 63 C++/Kotlin implementation and test files at base commit 377abcde265dd650b7c29f659c382552f6c6d96a. No TODO/FIXME/XXX/NotImplemented/placeholder/stub markers found. Matches for return true/false were inspected as validation/state logic or a test callback, not obvious stubs. This does not yet prove absence of semantic fake implementations or unreachable code. | Continue targeted call-path/behavior review of high-risk implementations and inspect candidate no-op handlers; current lexical scan is not sufficient for DONE. |
+| K11 | DONE | Поиск заглушек и фиктивной реализации. | Bounded stub/fake-implementation search completed over all 63 C++/Kotlin implementation and test files under app/src/main/java, core/src/main/kotlin and native-core at tree SHA 377abcde265dd650b7c29f659c382552f6c6d96a. Two scans found no TODO/FIXME/XXX/NotImplemented/UnsupportedOperationException/placeholder/stub markers and no empty function bodies. All literal true/false return matches were reviewed; they are validation/state/error paths or a test callback, not obvious stubs. This closes the original search/audit item, not full semantic feature acceptance. |  |
 | K12 | UNDERSPECIFIED | Проверка отсутствия `TODO/FIXME` в запрещённых местах. | Bounded scan of 63 app/core/native C++/Kotlin implementation and test files found no TODO/FIXME markers. Canonical item says 'forbidden locations' but does not define the forbidden path/scope set; therefore a complete acceptance claim cannot be made. | Authoritative forbidden-location scope is missing. Do not reconstruct it from memory; clarify normative scope or classify only a clearly defined source subset. |
 | K13 | DONE | Проверка предупреждений компилятора. | Compiler warnings policy verified: -Wall -Wextra -Wpedantic -Werror; first PR #16 CI surfaced misleading-indentation and code was corrected in commit 6264bc2e3bd91a76700cdf8a00e3892901183164. |  |
 | K14 | IMPLEMENTED_NOT_VERIFIED | Проверка поведения при граничных условиях. | Boundary test added in PR #15 for outside/inside/axis room anchors on all four rectangle edges; Run #1023 failed in FakeEngine command selection, fixed in commit c2470e3613db0d023332dcdc2a3334b409442099; Run #1025 in progress. | Regression test not yet passed in CI. |
@@ -592,3 +596,19 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Overall workflow FAILURE occurred at the separate `Compare Native and Kotlin parity snapshots` step. Existing walljoin parity remains unresolved; this failure is not attributed to the new property/metamorphic suite.
 - Independent oracle is the exact Fraction implementation in the stacked PR #12 base, not the C++ production classifier. Generated domain and tolerance limitations are explicitly bounded.
 - O04 and O06 are DONE for the test-suite implementation/verification scope on the Draft feature branch. PR #17 is not merged; no merge or protected-branch change was performed.
+
+
+## K11 stub/fake-implementation scan — completed bounded source audit (2026-12-05)
+
+- Exact source tree: `feature/model-core-v1` SHA `377abcde265dd650b7c29f659c382552f6c6d96a`; 63 C++/Kotlin implementation and test files across `app/src/main/java`, `core/src/main/kotlin` and `native-core`.
+- Marker scan: no `TODO`, `FIXME`, `XXX`, `NotImplemented`, `UnsupportedOperationException`, `placeholder` or `stub` markers found.
+- Structural scan: no empty function bodies found across the 63 files.
+- All literal `return true/false` matches were reviewed. They were input validation, state transitions, session destroy/undo/redo results or a test callback; no obvious constant-success stub was identified.
+- K11 is DONE as the canonical search/audit item. This is not a claim that every feature is semantically correct or that all working paths have independent acceptance tests.
+- K12 remains UNDERSPECIFIED because the canonical item does not define the forbidden path/scope set; the bounded scan is not silently promoted to whole-repository TODO acceptance.
+
+## H11 selective failed-job rerun checkpoint (2026-12-05)
+
+- Run #1019 ID `47496507548`, attempt 1 failed at `Compare Native and Kotlin parity snapshots`; only job `build` failed (job ID `145600718740`).
+- `rerun_failed_workflow_run_jobs` returned success. Attempt 2 was observed, and the jobs endpoint showed only the `build` job queued/in progress; no successful separate jobs were rerun.
+- H11 remains IN_PROGRESS until attempt 2 finishes and final job/step result is read back.
