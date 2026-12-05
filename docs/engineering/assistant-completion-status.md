@@ -11,10 +11,10 @@
 
 | State | Count |
 |---|---:|
-| DONE | 79 |
+| DONE | 88 |
 | IMPLEMENTED_NOT_VERIFIED | 60 |
 | BLOCKED | 15 |
-| NOT_STARTED | 152 |
+| NOT_STARTED | 143 |
 | NOT_APPLICABLE | 0 |
 | **TOTAL** | **306** |
 
@@ -64,6 +64,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | M01–M08 | NOT_STARTED | DONE | Model/wall/node/join/level/dimension/coordinate/constraint analysis completed; partial native model and minimum-length/unit contract findings recorded. |
 | 2026-12-05 | M09–M12 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Core archive/recovery/integrity implementation and tests exist, but .nagaplas app export/load integration and full native model parity are not verified. |
+
+
+| 2026-12-05 | N01, N02, N04–N10 | NOT_STARTED | DONE | Kotlin UI/JNI/data-transfer/threading/lifecycle/initialization/reset/duplication/geometry-SSOT review completed; findings recorded. |
 
 ## P0 findings integrated
 
@@ -235,16 +238,16 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | M10 | IMPLEMENTED_NOT_VERIFIED | Проверка восстановления проекта. | CrashRecoveryJournal has simulated restart, truncated tail, idempotent retry and compaction-failure preservation tests; core Kotlin tests passed in Run #1019. Native session/app recovery integration not verified. | Recovery journal not shown integrated into native session/UI. |
 | M11 | IMPLEMENTED_NOT_VERIFIED | Проверка совместимости формата `.nagaplas`. | SavedProjectsScreen displays .nagaplas; ProjectFacadeScreen marks EXPORT .NAGAPLAS PLANNED; ADR-001 still specifies .bimob and core classes/MIME remain BIMOB-named. Reader operates on bytes, but end-to-end .nagaplas extension/MIME compatibility is not verified. | Format/extension branding and app export integration not reconciled. |
 | M12 | IMPLEMENTED_NOT_VERIFIED | Проверка целостности модели после редактирования. | Kotlin ModelValidator and native validate/CommandBus checks enforce model integrity after mutations; contract tests passed in Run #1019. Native/Kotlin parity still fails Run #1021 and native model is incomplete. | Integrity across full Kotlin/native model remains unverified. |
-| N01 | NOT_STARTED | Анализ Kotlin-слоя. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| N02 | NOT_STARTED | Проверка JNI. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| N01 | DONE | Анализ Kotlin-слоя. | Kotlin UI/application layer reviewed: MainActivity/WorkspaceRoute, AutoCadWorkspaceScreen, NativeEditorViewModel; route initializes, imports, saves snapshots and handles workspace back/reset. |  |
+| N02 | DONE | Проверка JNI. | JNI bridge reviewed and updated in PR #16; Run #1029 SUCCESS on da7e09c99e591ee01e21c2bf78b591af0b54d350 includes native parser, ScopedUtfChars RAII and Android build. |  |
 | N03 | IMPLEMENTED_NOT_VERIFIED | Проверка Native/Kotlin parity. | Draft PR #12 https://github.com/2nw8m4zf5y-jpg/Bimob/pull/12; parity Run #1019 https://github.com/2nw8m4zf5y-jpg/Bimob/actions/runs/47496507548 on dfe16697ccf6b3e9892d9f966e120edf49683ae2 failed Native/Kotlin comparison in walljoin_topologies; 5/6 scenarios matched. Current feature/model-core-v1 HEAD 377abcde has no parity comparator run (Run #1015 separately validated snapshots only). | A concrete blocking parity comparator exists and executed, but required semantic parity acceptance fails; wall-join normative behavior remains underspecified. |
-| N04 | NOT_STARTED | Проверка передачи данных. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| N05 | NOT_STARTED | Проверка потоков. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| N06 | NOT_STARTED | Проверка жизненного цикла Android. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| N07 | NOT_STARTED | Проверка инициализации Native Core. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| N08 | NOT_STARTED | Проверка закрытия и сброса состояния. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| N09 | NOT_STARTED | Проверка отсутствия дублирования бизнес-логики. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
-| N10 | NOT_STARTED | Проверка отсутствия Kotlin как геометрического SSOT. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
+| N04 | DONE | Проверка передачи данных. | Native data transfer reviewed: JSON command/snapshot APIs and versioned BGR1 render geometry buffer; typed JSON parser correction passed Run #1029. |  |
+| N05 | DONE | Проверка потоков. | Thread safety reviewed: global registryMutex protects session map and session operations; per-session CommandBus mutex; global lock serializes independent sessions, recorded as throughput concern. |  |
+| N06 | DONE | Проверка жизненного цикла Android. | Lifecycle reviewed: NativeEditorViewModel.close() destroys handle; onCleared() calls close(); WorkspaceRoute uses closeAndReset on back; no unclosed native handle observed in reviewed path. |  |
+| N07 | DONE | Проверка инициализации Native Core. | Native library initialization is lazy by first use: NativeEngineBridge object init loads bimob_jni when the ViewModel is first created in WorkspaceRoute, not at application startup. |  |
+| N08 | DONE | Проверка закрытия и сброса состояния. | closeAndReset reviewed: cancels gesture, destroys old handle, creates new session and resets state; close/onCleared destroy handle. Behavioral lifecycle test coverage remains a separate acceptance item. |  |
+| N09 | DONE | Проверка отсутствия дублирования бизнес-логики. | No-duplication check completed with finding: Kotlin core commands/model and C++ model/commands overlap during migration; Run #1021 parity mismatch confirms semantic drift. |  |
+| N10 | DONE | Проверка отсутствия Kotlin как геометрического SSOT. | Kotlin geometry SSOT check completed with finding: NativeEditorViewModel performs wall/room/opening geometry calculations; C++ Project is production state, but geometry responsibilities are not fully native. |  |
 | O01 | NOT_STARTED | Unit tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | O02 | NOT_STARTED | Integration tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
 | O03 | NOT_STARTED | Regression tests. | Inherited state from package baseline snapshot; not re-executed in this ledger-seeding operation. |  |
@@ -436,3 +439,11 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - **MODEL-FORMAT-01 — SOURCE VERIFIED:** user-facing UI uses `.nagaplas`, while ADR-001 says `.bimob`, writer/MIME/errors are BIMOB-named. Reader is byte-based; end-to-end extension/MIME compatibility not verified.
 - **MODEL-DURABILITY-01 — SOURCE VERIFIED:** PrivateFileAtomicStorage reports `directorySync=false`; ProjectRepository.save checks atomicReplace, durableFileSync and stagedReadbackVerification but not directorySync. ADR-001 calls for directory sync where available; current adapter does not provide it and save result has no explicit durability warning.
 - **MODEL-RECOVERY-01 — SOURCE VERIFIED:** CrashRecoveryJournal tests cover simulated restart, corrupt/truncated tail, idempotent retry and compaction interruption, but no current app/native-session integration was found in the inspected call path.
+
+
+## Kotlin / JNI / lifecycle audit — N01–N10 (2026-12-05)
+
+- **NATIVE-LIFECYCLE-01 — SOURCE VERIFIED:** `WorkspaceRoute` obtains `NativeEditorViewModel`; back navigation calls `closeAndReset`; `onCleared` calls `close`; `close` destroys the session handle. `NativeEngineBridge` loads the library at first object use, which occurs when the workspace ViewModel is created.
+- **NATIVE-THREAD-01 — SOURCE VERIFIED:** native session registry mutex is held across command dispatch and per-session CommandBus operations, serializing independent sessions. Correctness is protected; concurrency/performance tradeoff remains.
+- **NATIVE-BOUNDARY-01 — SOURCE VERIFIED:** JNI boundary is thin and render geometry buffer is versioned BGR1, but Kotlin ViewModel still calculates wall/room/opening geometry; no broad refactor attempted in this pass.
+- **NATIVE-PARITY-01 — VERIFIED:** Kotlin/native command/model duplication remains during migration; Run #1021 strict comparator failure proves the parity acceptance gap.
