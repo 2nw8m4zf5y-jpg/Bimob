@@ -4,6 +4,7 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <vector>
 
 int main() {
     using nagaplas::geometry::IntersectionKind;
@@ -58,6 +59,39 @@ int main() {
         {5e-6, subnormal}, {5e-6, 1e-200}};
     assert(classify_intersection(horizontal, subnormal_offset)
            == IntersectionKind::EndpointTouch);
+
+    // Public validators must reject underflow-scale geometry as too short,
+    // not accidentally accept it as a valid wall/contour.
+    const WallSegmentSpec tiny_wall{
+        "tiny", {{0.0, 0.0}, {subnormal, 0.0}}, 100.0, 2700.0};
+    const auto tiny_wall_report = validate_wall(tiny_wall);
+    assert(!tiny_wall_report.is_valid);
+    assert(tiny_wall_report.error_code == ErrorCode::SegmentTooShort);
+
+    const auto tiny_segments_report = validate_segments(std::vector<WallSegmentSpec>{tiny_wall});
+    assert(!tiny_segments_report.is_valid);
+    assert(tiny_segments_report.error_code == ErrorCode::SegmentTooShort);
+
+    const std::vector<Point2d> tiny_contour{
+        {0.0, 0.0}, {subnormal, 0.0}, {0.0, 2.0}};
+    const auto tiny_contour_report = validate_contour(tiny_contour, true);
+    assert(!tiny_contour_report.is_valid);
+    assert(tiny_contour_report.error_code == ErrorCode::SegmentTooShort);
+
+    // The exact 1 mm lower wall-length boundary remains accepted.
+    const WallSegmentSpec one_mm_wall{
+        "one-mm", {{0.0, 0.0}, {1.0, 0.0}}, 100.0, 2700.0};
+    const auto one_mm_report = validate_wall(one_mm_wall);
+    assert(one_mm_report.is_valid);
+    assert(one_mm_report.error_code == ErrorCode::None);
+
+    // Non-finite inputs are rejected before numeric geometry proceeds.
+    const WallSegmentSpec nan_wall{
+        "nan-wall", {{0.0, 0.0}, {std::numeric_limits<double>::quiet_NaN(), 0.0}},
+        100.0, 2700.0};
+    const auto nan_report = validate_wall(nan_wall);
+    assert(!nan_report.is_valid);
+    assert(nan_report.error_code == ErrorCode::NonFinite);
 
     std::cout << "geometry underflow/numeric boundary tests passed\n";
     return 0;
