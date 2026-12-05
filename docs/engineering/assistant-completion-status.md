@@ -136,6 +136,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | D09, D10 | NOT_STARTED | BLOCKED | Plugin-session identity and access-error injection/observation unavailable; direct GitHub connector is not plugin-session proof. |
 
+
+| 2026-12-05 | L05 | IMPLEMENTED_NOT_VERIFIED | IMPLEMENTED_NOT_VERIFIED | Run #1045 SUCCESS on exact PR #18 head; bounded underflow tests pass, broad numeric coverage gap remains. |
+
 ## P0 findings integrated
 
 1. **Native/Kotlin parity:** Run #1019, head `dfe16697ccf6b3e9892d9f966e120edf49683ae2`, failed strict comparison in `walljoin_topologies`. Known differences include L endpoint behavior and T/X join output. Do not select Native or Kotlin semantics or weaken the comparator until the approved command contract is recovered.
@@ -280,7 +283,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | L02 | DONE | Анализ точности вычислений. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L03 | DONE | Анализ floating-point ошибок. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L04 | IMPLEMENTED_NOT_VERIFIED | Проверка переполнения. | Classifier rejects coordinates outside ±1e12 mm and exact oracle tests 1e12+1 domain rejection; comprehensive overflow analysis across all geometry operations not completed. | Only classifier domain guard verified. |
-| L05 | IMPLEMENTED_NOT_VERIFIED | Проверка underflow. | Draft PR #18 adds native numeric tests for denorm_min length preservation, subnormal 3-4-5, hypot of 1e-200 components, and tiny/subnormal classifier behavior under existing epsilon. Head 7878ce4a83ab2d2fedc6af21a96d00c0b1ff4c00; Run #1045 is IN_PROGRESS on exact head. | Wait for exact-head CI. Scope covers length/classify_intersection only; underflow behavior in projection, distance, snapping and other numeric algorithms remains unverified. |
+| L05 | IMPLEMENTED_NOT_VERIFIED | Проверка underflow. | Draft PR #18 head 7878ce4a83ab2d2fedc6af21a96d00c0b1ff4c00; Run #1045 ID 47527244480 SUCCESS on exact head. Native build, CTest including geometry_integrity_numeric_contracts, Kotlin/Android tests, snapshot validations and APK assembly all passed. | Original L05 is broader than length/classify_intersection; projection, distance, snapping and other numeric algorithms still need independent underflow analysis/tests. Keep IMPLEMENTED_NOT_VERIFIED until this scope gap is resolved. |
 | L06 | IMPLEMENTED_NOT_VERIFIED | Проверка устойчивости геометрических операций. | Exact oracle covers near-line/near-epsilon segment cases and degenerates; global numerical stability of all geometry operations not established. | Limited to segment classification. |
 | L07 | DONE | Проверка пересечений отрезков. | Run #1021 on oracle commit ee6f2f65c2623a008690c89b22695dcaf3561b48: scripts/verify_geometry_integrity_oracle.py (blob 38ff3b206983b8f6aed9a59c5e6a8ac51c3992eb) passed 611 exact Fraction.from_float cases: 11 fixed boundary/domain + 600 deterministic differential; domain finite binary64 ±1e12 mm, epsilon 1e-6 mm. Coverage includes segment classification, collinear overlap/touch/disjoint, orientation, degenerate point/segment cases. Scope is only native segment classifier. |  |
 | L08 | IMPLEMENTED_NOT_VERIFIED | Проверка проекций. | Prior PC-018.2 A03 conversation reports an exact-rational point-on-segment membership proof; primary artifact/test ID/commit not recovered in this checkpoint and work was not re-audited. | Proof provenance/test artifact not available in repository evidence. |
@@ -655,3 +658,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Canonical D09: `Проверить, что плагин не использует несанкционированные аккаунты`; D10: `Проверить обработку ошибок доступа`.
 - The current ChatGPT GitHub connector exposes direct repository/account operations, but does not expose the NAGAPLAS plugin's fresh-session authenticated identity or a plugin-level expired-token/permission-denial injection and observation surface.
 - Therefore D09/D10 are BLOCKED, not DONE and not inferred from direct connector success. No unauthorized account was accessed and no permission was bypassed.
+
+
+## L05 exact-head CI result — PR #18 (2026-12-05)
+
+- Run #1045 ID `47527244480` SUCCESS on exact head `7878ce4a83ab2d2fedc6af21a96d00c0b1ff4c00`.
+- Native configure/build, CTest including `geometry_integrity_numeric_contracts`, Kotlin/Android tests, both snapshot validations and APK assembly/upload passed.
+- L05 remains IMPLEMENTED_NOT_VERIFIED because the test scope is only `length` and `classify_intersection`; underflow risks in projection, distance, snapping and other numeric algorithms remain open.
