@@ -11,11 +11,11 @@
 
 | State | Count |
 |---|---:|
-| DONE | 212 |
+| DONE | 213 |
 | IMPLEMENTED_NOT_VERIFIED | 71 |
 | BLOCKED | 17 |
 | FAILED | 0 |
-| IN_PROGRESS | 1 |
+| IN_PROGRESS | 0 |
 | UNDERSPECIFIED | 1 |
 | NOT_STARTED | 4 |
 | NOT_APPLICABLE | 0 |
@@ -127,6 +127,9 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 
 | 2026-12-05 | L05 | NOT_STARTED | IMPLEMENTED_NOT_VERIFIED | Underflow/subnormal tests added in Draft PR #18; exact-head CI #1045 in progress, scope limited to length/classifier. |
 
+
+| 2026-12-05 | H11 | IN_PROGRESS | DONE | Attempt 2 of Run #1019 completed; only previously failed build job reran; comparator failure retained. |
+
 ## P0 findings integrated
 
 1. **Native/Kotlin parity:** Run #1019, head `dfe16697ccf6b3e9892d9f966e120edf49683ae2`, failed strict comparison in `walljoin_topologies`. Known differences include L endpoint behavior and T/X join output. Do not select Native or Kotlin semantics or weaken the comparator until the approved command contract is recovered.
@@ -228,7 +231,7 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 | H08 | BLOCKED | Проверить отслеживание выполнения. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
 | H09 | IMPLEMENTED_NOT_VERIFIED | Проверить получение итогового статуса. | Current direct GitHub connector evidence: Run #1019 completed with conclusion=failure; run #1020/#1021 status retrieved and observed in progress. Plugin-session Actions MCP acceptance remains unverified. |  |
 | H10 | IMPLEMENTED_NOT_VERIFIED | Проверить обработку неудачного запуска. | Current direct GitHub connector evidence: Run #1019 failure analyzed: strict comparator failure in walljoin_topologies; six structural differences; earlier build/test steps passed. Plugin-session Actions MCP acceptance remains unverified. |  |
-| H11 | IN_PROGRESS | Проверить повторный запуск только неудачных jobs. | Run #1019 ID 47496507548 originally failed at the parity comparator; its only failed job was build (job ID 145600718740). GitHub accepted rerun_failed_workflow_run_jobs; attempt 2 was created and the latest jobs view shows only build queued/in progress. | Wait for attempt 2 conclusion and verify only the previously failed job was rerun; record final outcome. |
+| H11 | DONE | Проверить повторный запуск только неудачных jobs. | Run #1019 ID 47496507548 attempt 1 failed only job build (145600718740) at Compare Native and Kotlin parity snapshots. GitHub rerun_failed_workflow_run_jobs accepted; attempt 2 completed FAILURE. Latest jobs read-back shows only build job (145695081219) reran, with the same parity comparator step failing. No successful separate jobs were rerun. |  |
 | H12 | BLOCKED | Проверить защиту от случайного запуска не того workflow. | Workflow source contains workflow_dispatch, but no dispatch-workflow action is exposed in the current tool inventory. | No callable dispatch-workflow action exposed in this session. |
 | I01 | IMPLEMENTED_NOT_VERIFIED | Запуск Native C++ build. | Current direct GitHub Actions connector evidence: Native core build passed in Run #1019; Run #1015 overall successful. Plugin-session build/Actions acceptance remains unverified. |  |
 | I02 | IMPLEMENTED_NOT_VERIFIED | Запуск CMake. | Current direct GitHub Actions connector evidence: CMake configure passed in Run #1019. Plugin-session build/Actions acceptance remains unverified. |  |
@@ -624,3 +627,10 @@ Reconciliation: 306 canonical IDs, 306 baseline IDs, 0 missing, 0 extra, 0 dupli
 - Cases: `denorm_min` length remains representable; subnormal 3-4-5 length; `hypot(1e-200,1e-200)` remains positive/finite; subnormal points and epsilon-degenerate tiny segments classify according to existing tolerance.
 - No production code or tolerance changed. Run #1045 ID `47527244480` was IN_PROGRESS on exact PR #18 head at checkpoint.
 - L05 remains IMPLEMENTED_NOT_VERIFIED pending exact-head CI. This is bounded to `length` and `classify_intersection`; it does not prove underflow safety for projection/distance/snap or every geometry algorithm.
+
+
+## H11 selective failed-job rerun — verified (2026-12-05)
+
+- Run #1019 ID `47496507548` attempt 1 had only job `build` failed at `Compare Native and Kotlin parity snapshots`.
+- GitHub `rerun_failed_workflow_run_jobs` accepted the operation. Attempt 2 completed FAILURE; jobs endpoint reports only rerun job `build` ID `145695081219`.
+- The same parity comparator failed again. H11 is DONE as the selective-rerun capability check; the parity failure remains open and no test was weakened.
