@@ -806,3 +806,14 @@ Unchanged:
 - H09/H10: plugin-session final-status and failure-handling behavior remains untested.
 - I01–I12: build/test/APK operations were observed through the direct Actions connector; plugin-session execution/result retrieval remains unverified.
 - This is a gap-recording correction only; no IV status was raised to DONE.
+
+
+## Exact-head CI refresh — 2026-12-06
+
+- Ledger branch PR #14 current head: `47073dba7cbdf60ed875097244a77426844cf0c5`; file blob before this append: `8c18858fd516a0258fc3091d0062139b52ab77dc`.
+- GitHub Actions Run #1062 (ID `47529261832`) completed SUCCESS on that exact PR #14 head. All 16 workflow steps passed, including native configure/build/CTest, native and Kotlin parity-output validation, Kotlin/Android tests and APK upload. This is CI for the ledger PR itself, not acceptance of the 306 canonical requirements.
+- PR #17 exact head `d52f085e147eaf75f908ec8b5bfcd935f632f373`, Run #1040 (ID `47526480515`): FAILURE at the strict Native/Kotlin structural comparator. The independent exact oracle, generated property/metamorphic suite, native CTest, Kotlin/Android tests and snapshot validators passed; APK upload was skipped. O04/O06 remain DONE only for their bounded test-suite scope; parity/wall-join behavior remains unresolved.
+- PR #18 exact head `d8670bb387adb57f9d4ddadfb9f4726eae5e3b20`, Run #1057 (ID `47528422538`): SUCCESS. Underflow/subnormal tests pass for the public geometry_integrity API only; canonical L05 remains UNDERSPECIFIED.
+- PR #19 exact head `2f9d800a5aab3d320c608f3794b1e77fbebcc10f`, Run #1048 (ID `47527519078`): SUCCESS. L13 is DONE within the documented snapPoint audit/test scope; remaining branches are still listed as gaps.
+- PR #1 current head remains `377abcde265dd650b7c29f659c382552f6c6d96a`; Run #1002 is the recorded successful run for that exact SHA. No newer PR-triggered run was returned for this SHA in the current query.
+- No ledger item state or total was changed by this checkpoint. No merge, main-branch change, workflow dispatch or permission modification was performed.
