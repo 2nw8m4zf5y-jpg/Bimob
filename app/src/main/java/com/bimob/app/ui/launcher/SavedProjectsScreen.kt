@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.sp
 import com.bimob.app.ui.blueprint.BlueprintTheme
 
 @Composable
-fun SavedProjectsScreen(projectNames:List<String>,onOpen:(String)->Unit,onBack:()->Unit){
+fun SavedProjectsScreen(projectNames:List<String>,unreadableCount:Int=0,onOpen:(String)->Unit,onBack:()->Unit){
  val p=BlueprintTheme.active.value
  Box(Modifier.fillMaxSize().background(p.bgPrimary).padding(10.dp)){
   Column(Modifier.fillMaxSize().border(1.dp,p.linePrimary).background(p.bgSurface).padding(10.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -22,6 +22,7 @@ fun SavedProjectsScreen(projectNames:List<String>,onOpen:(String)->Unit,onBack:(
     Text("МОИ ПРОЕКТЫ",color=p.textPrimary,fontSize=14.sp)
     Box(Modifier.border(1.dp,p.linePrimary).clickable(onClick=onBack).padding(horizontal=10.dp,vertical=6.dp)){Text("← НАЗАД",color=p.accentCyan,fontSize=9.sp)}
    }
+   if(unreadableCount>0){Text("Не удалось прочитать проектов: $unreadableCount. Повреждённые или недоступные файлы скрыты.",color=Color(0xFFFFB300),fontSize=9.sp)}
    if(projectNames.isEmpty()){
     Box(Modifier.weight(1f).fillMaxWidth(),Alignment.Center){Text("Сохранённых проектов пока нет",color=p.textMuted,fontSize=12.sp)}
    }else{
