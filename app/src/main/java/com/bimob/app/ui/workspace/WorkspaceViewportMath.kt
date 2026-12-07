@@ -24,3 +24,29 @@ internal fun snapWorkspaceEndpoint(raw: Vec2, geometry: TypedGeometry?, zoomPxPe
     }
     return best ?: raw
 }
+
+
+internal fun resolveWallEndpoint(start: Vec2, candidate: Vec2, ortho: Boolean): Vec2 {
+    if (!ortho) return candidate
+    return if (kotlin.math.abs(candidate.x - start.x) >= kotlin.math.abs(candidate.y - start.y)) Vec2(candidate.x, start.y)
+    else Vec2(start.x, candidate.y)
+}
+
+data class ViewportTransform(val zoom: Float, val panX: Float, val panY: Float)
+
+/** Applies a two-pointer transform while preserving the world point under the gesture centroid. */
+internal fun transformViewport(
+    zoom: Float, panX: Float, panY: Float,
+    centroidX: Float, centroidY: Float,
+    panDeltaX: Float, panDeltaY: Float, zoomFactor: Float,
+    viewportWidth: Float, viewportHeight: Float
+): ViewportTransform {
+    require(listOf(zoom, panX, panY, centroidX, centroidY, panDeltaX, panDeltaY, zoomFactor, viewportWidth, viewportHeight).all { it.isFinite() })
+    require(zoom > 0f && zoomFactor > 0f && viewportWidth > 0f && viewportHeight > 0f)
+    val nextZoom = (zoom * zoomFactor).coerceIn(12f, 240f)
+    val worldX = (centroidX - viewportWidth / 2f - panX) / zoom
+    val worldY = (viewportHeight / 2f - centroidY + panY) / zoom
+    val nextPanX = centroidX + panDeltaX - viewportWidth / 2f - worldX * nextZoom
+    val nextPanY = centroidY + panDeltaY - viewportHeight / 2f + worldY * nextZoom
+    return ViewportTransform(nextZoom, nextPanX, nextPanY)
+}
