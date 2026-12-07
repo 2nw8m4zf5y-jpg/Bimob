@@ -140,7 +140,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   }
   // Main viewport is M7:CN45. It is not inset by old side-panel padding.
   Box(at(12,6,80,39).background(c.canvas).border(.5.dp,c.grid)){
-   VectorCanvas(Modifier.fillMaxSize(),c,g,state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,snap,{cursor=it},{p->
+   VectorCanvas(Modifier.fillMaxSize(),c,g,state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,snap,{cursor=it},{p->
     when(activeTool){
      "WALL","LINE"->{val first=pendingPoint;if(first==null){pendingPoint=p;status="УКАЖИТЕ КОНЕЧНУЮ ТОЧКУ"}else{val q=if(ortho){if(abs(p.x-first.x)>=abs(p.y-first.y))Vec2(p.x,first.y)else Vec2(first.x,p.y)}else p;editor.createWall(first.x,first.y,q.x,q.y,.2, "ОСЬ");pendingPoint=null;status="СТЕНА СОЗДАНА"}}
      "ROOM","RECT"->{val first=pendingPoint;if(first==null){pendingPoint=p;status="УКАЖИТЕ ПРОТИВОПОЛОЖНЫЙ УГОЛ"}else{val x=min(first.x,p.x);val y=min(first.y,p.y);editor.createRoom(x,y,abs(p.x-first.x),abs(p.y-first.y),.2,"ОСЬ");pendingPoint=null;status="КОМНАТА СОЗДАНА"}}
@@ -202,7 +202,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   if(infoMenu)Box(at(92,6,12,7).background(c.panel).border(1.dp,c.accent).padding(2.dp)){Column{listOf("Инспектор","Настройки","Скрыть панель").forEach{Box(Modifier.fillMaxWidth().height(22.dp).clickable{infoMenu=false;when(it){"Настройки"->onSettings();"Скрыть панель"->status="СВОРАЧИВАНИЕ ПАНЕЛИ: ПОСЛЕДУЮЩИЙ ЭТАП"}},Alignment.CenterStart){Txt(it,c.ink,5.sp,Modifier.padding(2.dp))}}}}
  }
 }
-@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,snapEnabled:Boolean,onCursor:(Vec2)->Unit,onWorldTap:(Vec2)->Unit,onWorldDragStart:(Vec2)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
+@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,nodes:List<NativeTopologyNode>,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,snapEnabled:Boolean,onCursor:(Vec2)->Unit,onWorldTap:(Vec2)->Unit,onWorldDragStart:(Vec2)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
  val latestWorldTap by rememberUpdatedState(onWorldTap)
  val latestGeometry by rememberUpdatedState(g)
  val latestZoom by rememberUpdatedState(zoom)
@@ -233,6 +233,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   g?.walls?.forEach{w->val path=Path().apply{w.corners.forEachIndexed{i,v->val q=s(v);if(i==0)moveTo(q.x,q.y)else lineTo(q.x,q.y)};close()};drawPath(path,if(w.id==selected)c.select.copy(alpha=.18f)else c.fill);clipPath(path){val xs=w.corners.map{ s(it).x };val ys=w.corners.map{ s(it).y };val left=xs.minOrNull()?:0f;val right=xs.maxOrNull()?:0f;val top=ys.minOrNull()?:0f;val bottom=ys.maxOrNull()?:0f;var hx=left-(bottom-top);while(hx<right){drawLine(if(w.id==selected)c.select.copy(alpha=.5f)else c.ink.copy(alpha=.42f),Offset(hx,top),Offset(hx+(bottom-top),bottom),.55f);hx+=5f}};drawPath(path,if(w.id==selected)c.select else c.ink,style=Stroke(if(weight)1.8f else .9f));val a=s(w.axisStart);val b=s(w.axisEnd);drawLine(if(w.id==selected)c.select else c.dim,a,b,.65f,pathEffect=PathEffect.dashPathEffect(floatArrayOf(7f,4f,2f,4f)));if(w.id==selected)listOf(a,b).forEach{drawRect(c.select,Offset(it.x-3,it.y-3),Size(6f,6f))}}
   g?.openings?.forEach{o->val wall=g.walls.firstOrNull{it.id==o.hostWallId}?:return@forEach;val dx=wall.axisEnd.x-wall.axisStart.x;val dy=wall.axisEnd.y-wall.axisStart.y;val len=hypot(dx,dy);if(len>1e-6){val ux=dx/len;val uy=dy/len;val a=s(Vec2(o.center.x-ux*o.width/2,o.center.y-uy*o.width/2));val b=s(Vec2(o.center.x+ux*o.width/2,o.center.y+uy*o.width/2));drawLine(c.canvas,a,b,5f);drawLine(c.dim,a,b,.8f);if(o.kind=="WINDOW"){val n=Offset(-(b.y-a.y)*.07f,(b.x-a.x)*.07f);drawLine(c.dim,a+n,b+n,.8f);drawLine(c.dim,a-n,b-n,.8f)}else drawArc(c.dim,0f,90f,false,Offset(a.x-(o.width*zoom).toFloat(),a.y-(o.width*zoom).toFloat()),Size((o.width*zoom*2).toFloat(),(o.width*zoom*2).toFloat()),style=Stroke(.7f))}}
   g?.catalog?.forEach{o->val q=s(o.center);drawRect(c.dim,Offset(q.x-(o.width*zoom/2).toFloat(),q.y-(o.depth*zoom/2).toFloat()),Size((o.width*zoom).toFloat(),(o.depth*zoom).toFloat()),style=Stroke(1f))}
+  nodes.forEach{node->val point=s(Vec2(node.xMeters,node.yMeters));drawCircle(c.snap,if(node.degree>=3)4.5f else 3.5f,point,style=Stroke(1.2f));if(node.degree>=3)drawCircle(c.snap,1.5f,point)}
   val q=s(cursor);pendingStart?.let{start->val p=s(start);drawLine(c.snap,p,q,1f,pathEffect=PathEffect.dashPathEffect(floatArrayOf(5f,4f)));drawCircle(c.snap,3.5f,p,style=Stroke(1.1f))};drawRect(c.snap,Offset(q.x-3,q.y-3),Size(6f,6f),style=Stroke(1.2f));val u=Offset(22f,size.height-22f);drawLine(c.accent,u,u+Offset(22f,0f),1.4f);drawLine(c.snap,u,u+Offset(0f,-22f),1.4f)
  }
 }
