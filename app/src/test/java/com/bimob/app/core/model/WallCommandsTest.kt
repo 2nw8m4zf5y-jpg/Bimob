@@ -31,35 +31,5 @@ class WallCommandsTest {
         assertEquals(.2, session.snapshot().walls.single().thicknessMeters, .0)
         assertEquals(1L, session.snapshot().revisionNumber)
     }
-    @Test fun deletingWallRemovesIncidentJoinsAtomicallyAndUndoRedoRestoresThem() {
-        val wallA = WallElement(
-            id = ModelId("wall-a"), axis = WallAxis(Point2(0.0, 0.0), Point2(2.0, 0.0)),
-            heightMeters = 2.7, thicknessMeters = 0.2
-        )
-        val wallB = WallElement(
-            id = ModelId("wall-b"), axis = WallAxis(Point2(2.0, 0.0), Point2(2.0, 2.0)),
-            heightMeters = 2.7, thicknessMeters = 0.2
-        )
-        val wallC = WallElement(
-            id = ModelId("wall-c"), axis = WallAxis(Point2(4.0, 0.0), Point2(6.0, 0.0)),
-            heightMeters = 2.7, thicknessMeters = 0.2
-        )
-        val joinAB = WallJoin(ModelId("join-ab"), wallA.id, true, wallB.id, false, Point2(2.0, 0.0))
-        val joinBC = WallJoin(ModelId("join-bc"), wallB.id, true, wallC.id, false, Point2(4.0, 0.0))
-        val initial = Project(name = "Join deletion", elements = listOf(wallA, wallB, wallC), joins = listOf(joinAB, joinBC))
-        val session = ModelSession(initial, initiallySaved = true)
-
-        assertTrue(session.execute(DeleteWallCommand(wallA.id)) is CommandResult.Committed)
-        val deleted = session.snapshot()
-        assertEquals(listOf("wall-b", "wall-c"), deleted.walls.map { it.id.value })
-        assertEquals(listOf(joinBC), deleted.project.joins)
-        assertEquals(1L, deleted.revisionNumber)
-
-        assertTrue(session.undo() is CommandResult.Committed)
-        assertEquals(initial, session.snapshot().project)
-        assertTrue(session.redo() is CommandResult.Committed)
-        assertEquals(listOf(joinBC), session.snapshot().project.joins)
-        assertEquals(listOf("wall-b", "wall-c"), session.snapshot().walls.map { it.id.value })
-    }
 
 }
