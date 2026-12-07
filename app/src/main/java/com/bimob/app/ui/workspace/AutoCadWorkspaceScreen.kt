@@ -102,9 +102,8 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   val cw=maxWidth/104;val ch=maxHeight/48
   fun at(col:Int,row:Int,w:Int,h:Int)=Modifier.offset(cw*col,ch*row).size(cw*w,ch*h)
   fun toolRegion(i:Int)=NagaplasWorkspaceLayout.tools[i].rect
-  // Q0001: brand and menu button share the registered 12x3 block.
-  Box(at(0,0,7,3).background(c.panel).border(.5.dp,c.grid),Alignment.Center){BrandMark(c)}
-  Box(at(7,0,5,3).background(c.panel).border(.5.dp,c.grid).clickable{menu=!menu},Alignment.Center){Txt("≡  МЕНЮ",c.accent,7.sp,center=true,bold=true)}
+  // Q0001: the full registered A1:L3 region is one brand/menu hit target.
+  Box(at(0,0,12,3).background(c.panel).border(.5.dp,c.grid).clickable{menu=!menu},Alignment.Center){BrandMark(c)}
   // Reserved cells are intentionally left empty.
   val quick=listOf("SELECT","WALL","ROOM","DOOR","WINDOW","CATALOG","SAVE")
   val quickRects=listOf(20,27,34,41,55,62,69)
