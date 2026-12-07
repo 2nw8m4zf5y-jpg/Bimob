@@ -130,8 +130,8 @@ private fun WorkspaceRoute(projectId:String,projectName:String,importJson:String
  var importHandled by rememberSaveable(projectId){mutableStateOf(false)}
  var projectInitialized by rememberSaveable(projectId){mutableStateOf(false)}
  LaunchedEffect(projectId,importJson){
-  if(importJson!=null&&!importHandled){importHandled=true;projectInitialized=true;editor.openProjectSnapshotAsync(importJson){ok->if(!ok)android.widget.Toast.makeText(context,"Импорт не прошёл проверку",android.widget.Toast.LENGTH_SHORT).show()}}
-  else if(importJson==null&&projectId.isNotBlank()&&!projectInitialized){projectInitialized=true;editor.resetProject(projectId,projectName)}
+  if(importJson!=null&&!importHandled){importHandled=true;projectInitialized=true;editor.openProjectSnapshotAsync(importJson){ok->if(!ok){android.widget.Toast.makeText(context,"Проект не прошёл проверку и не был открыт",android.widget.Toast.LENGTH_SHORT).show();editor.closeAndReset();onProjectLoadFailed()}}}
+  else if(importJson==null&&projectId.isNotBlank()&&!projectInitialized){projectInitialized=true;editor.resetProject(projectId,projectName);editor.exportProjectSnapshotAsync{r->r.onSuccess{json->onSaved(projectName,json)}.onFailure{android.widget.Toast.makeText(context,it.message?: "Не удалось создать файл проекта",android.widget.Toast.LENGTH_SHORT).show();editor.closeAndReset();onProjectLoadFailed()}}}
  }
  AutoCadWorkspaceScreen(projectName=projectName,editor=editor,onBack={editor.closeAndReset();onBack()},
   onSave={editor.exportProjectSnapshotAsync{r->r.onSuccess{json->onSaved(projectName,json)}.onFailure{android.widget.Toast.makeText(context,it.message?: "Ошибка сохранения",android.widget.Toast.LENGTH_SHORT).show()}}},
