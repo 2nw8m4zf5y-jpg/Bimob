@@ -33,7 +33,7 @@ class WorkspaceViewportMathTest {
  }
  @Test fun orthogonalPreviewAndCommitUseTheSameEndpoint(){
   val start=Vec2(1.0,2.0);val candidate=Vec2(5.0,7.0)
-  assertEquals(Vec2(5.0,2.0),resolveWallEndpoint(start,candidate,true))
+  assertEquals(Vec2(1.0,7.0),resolveWallEndpoint(start,candidate,true))
   assertEquals(Vec2(5.0,7.0),resolveWallEndpoint(start,candidate,false))
  }
  @Test fun pinchZoomKeepsTheWorldPointUnderCentroid(){
