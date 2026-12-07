@@ -901,3 +901,5 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - T/L device behavior, complete create/save/close/reopen/edit/save/reopen flow, and visual menu/theme rendering on a real device remain **NOT TESTED** until Android validation.
 - Current roadmap v2.1 remains PARTIALLY UPDATED / NOT FINAL; candidate registry authority and Function-ID conflicts remain unresolved. No official Function IDs or A–Z status transitions are assigned by this task checkpoint.
 - PR #20 remains OPEN / DRAFT; `main` and the PR base branch are unchanged. Owner acceptance remains pending.
+
+- CI trigger checkpoint: `.github/workflows/build-apk.yml` has a verified `push` filter for `feature/nagaplas-foundation-001` and a `pull_request` filter matching PR #20's base. The prior Git-ref update produced no run; this ledger-only contents-API commit is the authorized push-trigger event. Exact-head CI is pending.
