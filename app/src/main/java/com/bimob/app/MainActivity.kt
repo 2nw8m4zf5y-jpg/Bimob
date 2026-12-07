@@ -72,10 +72,10 @@ class MainActivity:ComponentActivity(){
    BlueprintThemeProvider {
     MaterialTheme(colorScheme=if(BlueprintTheme.active.value.id in listOf("paper","cream","parchment"))lightColorScheme(primary=BlueprintTheme.AccentCyan,secondary=BlueprintTheme.LinePrimary,tertiary=BlueprintTheme.AccentAmber,background=BlueprintTheme.BgPrimary,surface=BlueprintTheme.BgSurface,onSurface=BlueprintTheme.TextPrimary,onSurfaceVariant=BlueprintTheme.TextMuted)else darkColorScheme(primary=BlueprintTheme.AccentCyan,secondary=BlueprintTheme.LinePrimary,tertiary=BlueprintTheme.AccentAmber,background=BlueprintTheme.BgPrimary,surface=BlueprintTheme.BgSurface,onSurface=BlueprintTheme.TextPrimary,onSurfaceVariant=BlueprintTheme.TextMuted),shapes=Shapes(small=RoundedCornerShape(0.dp),medium=RoundedCornerShape(0.dp),large=RoundedCornerShape(0.dp))){
     when(route){
-     "launcher"->ProgramLauncherScreen(onCad={dialog=true},onSettings={route="settings"})
+     "launcher"->ProgramLauncherScreen(onCad={dialog=true},onSettings={route="settings"},onProjects={route="projects"})
      "settings"->GridSettingsScreen(onBack={route="launcher"})
-     "projects"->SavedProjectsScreen(projectNames=prefs.all.filterValues{it=="saved"}.keys.toList(),onBack={route="launcher"},onOpen={name->loadSavedProject(name){json->projectName=name;importJson=json;projectId="saved-"+System.currentTimeMillis();route="workspace"}})
-     "workspace"->WorkspaceRoute(projectId,projectName,importJson,onBack={route="launcher"},onSaved={name,json->saveSnapshot(name,json)},onExport={json->pendingJson=json;exporter.launch("nagaplas-project.json")},onImport={opener.launch(arrayOf("application/json","text/plain"))},onSettings={route="settings"},onProjects={route="projects"},onNewProject={dialog=true},onExportVector={format,text->pendingVector=text;if(format=="SVG")svgExporter.launch("drawing.svg")else dxfExporter.launch("drawing.dxf")})
+     "projects"->SavedProjectsScreen(projectNames=readSavedProjectNames(),onBack={route="launcher"},onOpen={name->loadSavedProject(name){json->projectName=name;importJson=json;projectId="saved-"+System.currentTimeMillis();route="workspace"}})
+     "workspace"->WorkspaceRoute(projectId,projectName,importJson,onBack={route="launcher"},onSaved={name,json->saveSnapshot(name,json)},onExport={json->pendingJson=json;exporter.launch("nagaplas-project.json")},onImport={opener.launch(arrayOf("application/json","text/plain"))},onSettings={route="settings"},onProjects={route="projects"},onNewProject={dialog=true},onProjectLoadFailed={route="projects"},onExportVector={format,text->pendingVector=text;if(format=="SVG")svgExporter.launch("drawing.svg")else dxfExporter.launch("drawing.dxf")})
     }
      if(dialog){
       val keyboard=LocalSoftwareKeyboardController.current
@@ -104,8 +104,14 @@ class MainActivity:ComponentActivity(){
  }
  private fun projectFileName(name:String)=java.security.MessageDigest.getInstance("SHA-256").digest(name.toByteArray(Charsets.UTF_8)).joinToString(""){ "%02x".format(it) }.take(24)
  private fun legacyHash(name:String)=name.hashCode().toUInt().toString(16)
+ private fun readSavedProjectNames():List<String>{
+  return dir.listFiles()?.asSequence()?.filter{it.isFile&&it.extension.equals("nagaplas",true)}?.mapNotNull{file->runCatching{
+   val snapshot=JSONObject(file.readText(Charsets.UTF_8));val id=snapshot.optString("projectId").trim();val name=snapshot.optString("name").trim();val levels=snapshot.optJSONArray("levels");val elements=snapshot.optJSONArray("elements")
+   require(id.isNotBlank()&&name.isNotBlank()&&levels!=null&&levels.length()>0&&elements!=null){ "Invalid project snapshot: ${file.name}" };name
+  }.getOrNull()}?.distinct()?.sorted()?.toList().orEmpty()
+ }
  private fun saveSnapshot(name:String,json:String){lifecycleScope.launch{val file=File(dir,"${projectFileName(name)}.nagaplas");val tmp=File(dir,file.name+".tmp");val saved=runCatching{withContext(Dispatchers.IO){tmp.writeText(json);if(!tmp.renameTo(file))error("Atomic save failed")}};saved.onSuccess{prefs.edit().putString(name,"saved").putString("active_name",name).apply();toast("Сохранено")}.onFailure{toast(it.message?: "Ошибка сохранения")}}}
- private fun loadSavedProject(name:String,done:(String)->Unit){lifecycleScope.launch{val modern=File(dir,"${projectFileName(name)}.nagaplas");val legacyNagaplas=File(dir,"${legacyHash(name)}.nagaplas");val legacyJson=File(dir,"${legacyHash(name)}.json");val result=runCatching{withContext(Dispatchers.IO){(if(modern.exists())modern else if(legacyNagaplas.exists())legacyNagaplas else legacyJson).readText()}};result.onSuccess(done).onFailure{toast(it.message?: "Не удалось открыть проект")}}}
+ private fun loadSavedProject(name:String,done:(String)->Unit){lifecycleScope.launch{val file=File(dir,"${projectFileName(name)}.nagaplas");val result=runCatching{withContext(Dispatchers.IO){require(file.isFile){ "Файл проекта не найден." };val json=file.readText(Charsets.UTF_8);val snapshot=JSONObject(json);require(snapshot.optString("projectId").isNotBlank()&&snapshot.optString("name")==name&&snapshot.optJSONArray("levels")?.length()?.let{it>0}==true&&snapshot.optJSONArray("elements")!=null){ "Файл проекта повреждён или имеет неподдерживаемую структуру." };json}};result.onSuccess(done).onFailure{toast(it.message?: "Не удалось открыть проект")}}}
  private fun readImport(uri:Uri,done:(String,String)->Unit){lifecycleScope.launch{val result=runCatching{withContext(Dispatchers.IO){contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:error("Файл пуст")}};result.onSuccess{json->val name=runCatching{JSONObject(json).optString("name").takeIf{it.isNotBlank()}}.getOrNull()?: "Импортированный проект";done(json,name)}.onFailure{toast(it.message?: "Не удалось прочитать файл")}}}
  private fun writeJson(uri:Uri,json:String){runCatching{contentResolver.openOutputStream(uri,"wt")?.bufferedWriter()?.use{it.write(json)}?:error("Не удалось записать файл")}.onSuccess{toast("Экспорт готов")}.onFailure{toast(it.message?: "Ошибка экспорта")}}
  private fun toast(s:String)=android.widget.Toast.makeText(this,s,android.widget.Toast.LENGTH_SHORT).show()
@@ -116,7 +122,7 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable
-private fun WorkspaceRoute(projectId:String,projectName:String,importJson:String?,onBack:()->Unit,onSaved:(String,String)->Unit,onExport:(String)->Unit,onImport:()->Unit,onSettings:()->Unit,onProjects:()->Unit,onNewProject:()->Unit,onExportVector:(String,String)->Unit){
+private fun WorkspaceRoute(projectId:String,projectName:String,importJson:String?,onBack:()->Unit,onSaved:(String,String)->Unit,onExport:(String)->Unit,onImport:()->Unit,onSettings:()->Unit,onProjects:()->Unit,onNewProject:()->Unit,onProjectLoadFailed:()->Unit,onExportVector:(String,String)->Unit){
  val owner=LocalContext.current as ComponentActivity
  val editor:NativeEditorViewModel=remember(owner){ViewModelProvider(owner)[NativeEditorViewModel::class.java]}
  BackHandler{editor.closeAndReset();onBack()}
