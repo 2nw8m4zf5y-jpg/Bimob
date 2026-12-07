@@ -60,4 +60,13 @@ class WorkspaceViewportMathTest {
   assertEquals(null,nearestTopologyNodeHit(Vec2(1.0,2.0),listOf(node),0f,16f))
  }
 
+ @Test fun cursorSnapsToInteriorWallAxisForTJunction(){
+  val result=snapWorkspaceEndpoint(Vec2(2.03,.12),geometry(),100f,12f)
+  assertEquals(Vec2(2.03,.1),result)
+ }
+ @Test fun interiorWallSnapRespectsPixelTolerance(){
+  val raw=Vec2(2.0,.3)
+  assertEquals(raw,snapWorkspaceEndpoint(raw,geometry(),100f,12f))
+ }
+
 }
