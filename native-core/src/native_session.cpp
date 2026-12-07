@@ -53,10 +53,10 @@ Mutation parseMutation(const std::string&j){
 struct RenderJoin {std::string id;WallJoin join;};
 std::vector<RenderJoin> collectRenderJoins(const Project&p){
  std::vector<RenderJoin>out;std::set<std::pair<std::string,std::string>>known;
- for(const auto&j:p.joins){auto a=j.wallA.value,b=j.wallB.value;if(b<a)std::swap(a,b);known.emplace(a,b);out.push_back({j.id.value,j});}
+ for(const auto&j:p.joins){const Wall*a=nullptr,*b=nullptr;for(const auto&w:p.walls){if(w.id==j.wallA)a=&w;if(w.id==j.wallB)b=&w;}if(!a||!b||a->levelId!=b->levelId)continue;auto aid=j.wallA.value,bid=j.wallB.value;if(bid<aid)std::swap(aid,bid);known.emplace(aid,bid);out.push_back({j.id.value,j});}
  constexpr double eps=1e-7;
  for(std::size_t i=0;i<p.walls.size();++i)for(std::size_t k=i+1;k<p.walls.size();++k){
-  const auto&a=p.walls[i];const auto&b=p.walls[k];auto ids=std::pair{a.id.value,b.id.value};if(ids.second<ids.first)std::swap(ids.first,ids.second);if(known.contains(ids))continue;
+  const auto&a=p.walls[i];const auto&b=p.walls[k];if(a.levelId!=b.levelId)continue;auto ids=std::pair{a.id.value,b.id.value};if(ids.second<ids.first)std::swap(ids.first,ids.second);if(known.contains(ids))continue;
   const double ax=a.axis.start.x.value,ay=a.axis.start.y.value,adx=a.axis.end.x.value-ax,ady=a.axis.end.y.value-ay;
   const double bx=b.axis.start.x.value,by=b.axis.start.y.value,bdx=b.axis.end.x.value-bx,bdy=b.axis.end.y.value-by;
   const double den=adx*bdy-ady*bdx;if(std::abs(den)<1e-12)continue;

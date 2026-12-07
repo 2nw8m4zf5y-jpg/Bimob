@@ -33,6 +33,17 @@ int main(){using namespace bimob::bridge;
  assert(nodeU32(16)==3&&nodeU32(20)==3);
  for(std::size_t record=0;record<3;record++){const std::size_t off=32+record*40;for(std::size_t corner:{0ULL,3ULL})assert(std::hypot(nodeF(off+corner*8)-10.0,nodeF(off+corner*8+4)-10.0)<=.35+1e-5);}
  assert(destroySession(nodeSession));
+  auto levelRender=createSession();assert(levelRender);auto levelCall=[&](const char*j){return dispatchCommandJson(levelRender,j);};
+  assert(levelCall(R"({"type":"CreateLevel","id":"RA","name":"Lower","elevationMeters":0,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
+  assert(levelCall(R"({"type":"CreateLevel","id":"RB","name":"Upper","elevationMeters":3,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
+  assert(levelCall(R"({"type":"CreateWall","id":"RA-H","levelId":"RA","startX":0,"startY":0,"endX":2,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
+  assert(levelCall(R"({"type":"CreateWall","id":"RB-V","levelId":"RB","startX":1,"startY":-1,"endX":1,"endY":1,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
+  assert(levelCall(R"({"type":"CreateWall","id":"RB-near","levelId":"RB","startX":0.0005,"startY":0,"endX":0.0005,"endY":1,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
+  auto levelGeometry=exportRenderGeometry(levelRender);auto levelU32=[&](std::size_t o){std::uint32_t v=0;for(int i=0;i<4;i++)v|=static_cast<std::uint32_t>(levelGeometry[o+i])<<(8*i);return v;};
+  assert(levelU32(16)==3&&levelU32(20)==0);
+  assert(levelCall(R"({"type":"CreateWall","id":"RB-cross","levelId":"RB","startX":0,"startY":0.5,"endX":2,"endY":0.5,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
+  levelGeometry=exportRenderGeometry(levelRender);assert(levelU32(16)==4&&levelU32(20)==2);
+  assert(destroySession(levelRender));
  auto h=createSession();assert(h);assert(exportCanonicalSnapshot(h).find("Native Engine Session")!=std::string::npos);
  auto call=[&](const char*j){return dispatchCommandJson(h,j);};
  assert(call(R"({"type":"CreateLevel","id":"L1","name":"Ground","elevationMeters":0,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
