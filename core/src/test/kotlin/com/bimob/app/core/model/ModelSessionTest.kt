@@ -135,3 +135,11 @@ class ModelSessionTest {
 
 
 }
+    @Test fun deleteWallPublishesOnlyUiSafeCanvasSnapshot() {
+        val session = ModelSession.importedProject(project())
+        assertEquals(listOf("w1"), session.snapshot().walls.map { it.id })
+        assertTrue(session.deleteWall("w1") is CommandResult.Committed)
+        assertTrue(session.snapshot().walls.isEmpty())
+        assertEquals(1L, session.snapshot().revisionNumber)
+    }
+
