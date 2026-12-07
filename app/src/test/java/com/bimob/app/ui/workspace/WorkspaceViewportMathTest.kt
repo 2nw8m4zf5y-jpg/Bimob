@@ -1,5 +1,6 @@
 package com.bimob.app.ui.workspace
 
+import com.bimob.app.editor.NativeTopologyNode
 import com.bimob.app.editor.TypedGeometry
 import com.bimob.app.editor.Vec2
 import com.bimob.app.editor.WallItem
