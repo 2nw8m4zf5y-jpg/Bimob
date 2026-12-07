@@ -49,7 +49,7 @@ class NativeEditorViewModelTest {
  private class FakeEngine:NativeEditorEngine {
   var next=1L;var destroyed=0;var revision=1L;var gesture:String?=null
   var model=Model();val undo=mutableListOf<Model>();val redo=mutableListOf<Model>();val commands=mutableListOf<String>()
-  var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false
+  var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var topologyRevisionOffset=0L
   private fun copy(m:Model)=Model(m.levels.toMutableList(),m.walls.toMutableList(),m.openings.toMutableMap(),m.catalogs.toMutableList())
   private fun id(j:String)=JSONObject(j).optString("id")
   private fun field(j:String,k:String)=JSONObject(j).optString(k)
@@ -100,7 +100,7 @@ class NativeEditorViewModelTest {
     "{\"id\":\"node-"+index+"-start\",\"xMeters\":0.0,\"yMeters\":0.0,\"degree\":1,\"wallIds\":[\""+wall+"\"]}",
     "{\"id\":\"node-"+index+"-end\",\"xMeters\":1.0,\"yMeters\":0.0,\"degree\":1,\"wallIds\":[\""+wall+"\"]}"
    )}.joinToString(",")
-   return "{\"ok\":true,\"revision\":"+revision+",\"snapToleranceMeters\":0.001,\"nodes\":["+nodes+"]}"
+   return "{\"ok\":true,\"revision\":"+(revision+topologyRevisionOffset)+",\"snapToleranceMeters\":0.001,\"nodes\":["+nodes+"]}"
   }
   override fun snapshot(handle:Long):String {
    val elements=model.openings.entries.joinToString(","){(id,value)->
@@ -121,6 +121,13 @@ class NativeEditorViewModelTest {
   assertTrue(vm.undo());assertEquals(0,vm.state.value.topology!!.nodes.size)
   assertTrue(vm.redo());assertEquals(2,vm.state.value.topology!!.nodes.size)
   vm.closeAndReset();assertNull(vm.state.value.topology)
+  vm.close()
+ }
+ @Test fun refreshRejectsMismatchedRenderAndTopologyRevisions(){
+  val e=FakeEngine();e.topologyRevisionOffset=1L;val vm=NativeEditorViewModel(e)
+  vm.resetProject("revision-mismatch","Project")
+  assertNull(vm.state.value.geometry);assertNull(vm.state.value.topology)
+  assertTrue(vm.state.value.error!!.contains("revision mismatch"))
   vm.close()
  }
  @Test fun nativeTopologyDecoderRejectsFailedOrInvalidSnapshots(){

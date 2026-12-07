@@ -834,3 +834,9 @@ Unchanged:
 - The next workflow revision adds `app-debug.apk.sha256` to the same `Nagaplas-debug-apk` artifact and uploads Android `testDebugUnitTest` XML/HTML reports alongside core reports. This improves the artifact-integrity handoff and makes app-test counts directly inspectable.
 - Ramus device validation was attempted for PR #20 but the repository is not connected to Ramus. The one-time APK upload URL was issued; upload from the current container failed at DNS resolution for the Ramus S3 host. No cloud emulator session or Android device test was performed.
 - No canonical item status changed. O02 remains UNDERSPECIFIED; the Native session test does not silently define a device-level acceptance boundary. User installation/testing/acceptance remain NOT EXECUTED.
+
+## Native render/topology revision-coherence guard (2026-12-07)
+
+- On exact base HEAD `8c083db213fff3cd6d3e7779ad0538acde22c0e4`, reviewed that geometry and topology exports are separate JNI calls. Native session APIs serialize each call, but an unguarded ViewModel could publish outputs from different revisions if another command interleaved.
+- Bounded correction: serialize ViewModel Native session command/export/history/gesture operations with the existing `nativeSessionLock`; require `RenderGeometryBuffer.revision == NativeTopologyGraph.revision` before publishing refreshed state; add a mismatch regression test. No new store, command bus, topology algorithm or persistence schema.
+- The next feature commit contains this guard and test; CI on the resulting exact SHA is pending. No A–Z item status is promoted by this implementation note.

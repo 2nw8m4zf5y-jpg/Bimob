@@ -278,15 +278,15 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
    EditorElementKind.CATALOG->{val item=g.catalog.firstOrNull{it.id==selection.id}?:return;mutate("""{"type":"UpdateCatalogInstance","id":"${item.id}","x":${item.center.x},"y":${item.center.y},"widthMeters":${item.width*factor},"depthMeters":${item.depth*factor},"heightMeters":${item.height*factor}}""")}
   }
  }
- fun beginGesture():String?{if(activeGestureId!=null)return null;val id="gesture-"+UUID.randomUUID().toString();if(handle!=0L&&engine.beginGesture(handle,id)){activeGestureId=id;return id};return null}
- fun commitGesture(id:String){if(activeGestureId!=id)return;try{if(engine.commitGesture(handle,id))refresh(mutableState.value.projectId)else publishError("Native gesture commit failed.")}finally{activeGestureId=null}}
- fun cancelGesture(id:String){if(activeGestureId!=id)return;try{if(engine.cancelGesture(handle,id))refresh(mutableState.value.projectId)else publishError("Native gesture cancellation failed.")}finally{activeGestureId=null}}
+ fun beginGesture():String?=synchronized(nativeSessionLock){if(activeGestureId!=null)return@synchronized null;val id="gesture-"+UUID.randomUUID().toString();if(handle!=0L&&engine.beginGesture(handle,id)){activeGestureId=id;id}else null}
+ fun commitGesture(id:String)=synchronized(nativeSessionLock){if(activeGestureId!=id)return@synchronized;try{if(engine.commitGesture(handle,id))refresh(mutableState.value.projectId)else publishError("Native gesture commit failed.")}finally{activeGestureId=null}}
+ fun cancelGesture(id:String)=synchronized(nativeSessionLock){if(activeGestureId!=id)return@synchronized;try{if(engine.cancelGesture(handle,id))refresh(mutableState.value.projectId)else publishError("Native gesture cancellation failed.")}finally{activeGestureId=null}}
  fun cancelActiveGesture(){activeGestureId?.let(::cancelGesture)}
  fun undo():Boolean=history("Undo");fun redo():Boolean=history("Redo")
- private fun history(t:String):Boolean{if(handle==0L)return false;mutableState.value=mutableState.value.copy(error=null);val r=engine.dispatch(handle,"""{"type":"$t"}""");if(isOk(r)){refresh(mutableState.value.projectId);return mutableState.value.error==null}else{publishError(errorFrom(r));return false}}
- private fun mutate(c:String){try{if(handle==0L){publishError("Native session is closed.");return};val r=engine.dispatch(handle,c);if(isOk(r))refresh(mutableState.value.projectId)else publishError(errorFrom(r))}catch(e:Exception){publishError(e.message?:"Native command failed safely.")}catch(e:LinkageError){publishError(e.message?:"Native engine linkage failed safely.")}}
+ private fun history(t:String):Boolean=synchronized(nativeSessionLock){if(handle==0L)return@synchronized false;mutableState.value=mutableState.value.copy(error=null);val r=engine.dispatch(handle,"""{"type":"$t"}""");if(isOk(r)){refresh(mutableState.value.projectId);mutableState.value.error==null}else{publishError(errorFrom(r));false}}
+ private fun mutate(c:String){synchronized(nativeSessionLock){try{if(handle==0L){publishError("Native session is closed.");return@synchronized};val r=engine.dispatch(handle,c);if(isOk(r))refresh(mutableState.value.projectId)else publishError(errorFrom(r))}catch(e:Exception){publishError(e.message?:"Native command failed safely.")}catch(e:LinkageError){publishError(e.message?:"Native engine linkage failed safely.")}}}
  private fun refresh(projectId:String){try{
-  val g=engine.export(handle);val topology=NativeTopologyGraph.decode(engine.topology(handle));val snap=engine.snapshot(handle);val h=engine.dispatch(handle,"""{"type":"HistoryState"}""")
+  val g=engine.export(handle);val topology=NativeTopologyGraph.decode(engine.topology(handle));check(g.revision==topology.revision){"Native render/topology revision mismatch: ${g.revision} vs ${topology.revision}."};val snap=engine.snapshot(handle);val h=engine.dispatch(handle,"""{"type":"HistoryState"}""")
   val info=mutableMapOf<String,OpeningRenderInfo>()
   val catalogInfo=mutableMapOf<String,CatalogRenderInfo>()
   val elements=JSONObject(snap).optJSONArray("elements")?:JSONArray()
