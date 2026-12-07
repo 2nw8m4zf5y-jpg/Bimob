@@ -75,7 +75,7 @@ private val nagaplasTools=listOf(
  WorkspaceTool("WINDOW","Окно","WINDOW",true),WorkspaceTool("LINE","Линия","LINE",false),
  WorkspaceTool("RECT","Прямоугольник","RECT",false),WorkspaceTool("CIRCLE","Круг","CIRCLE",false),
  WorkspaceTool("ARC","Дуга","ARC",false),WorkspaceTool("DIM","Размер","DIM",false),
- WorkspaceTool("MOVE","Перенос","MOVE",false),WorkspaceTool("COPY","Копия","COPY",false),
+ WorkspaceTool("MOVE","Перенос","MOVE",true),WorkspaceTool("COPY","Копия","COPY",false),
  WorkspaceTool("ROTATE","Поворот","ROTATE",false),WorkspaceTool("MIRROR","Зеркало","MIRROR",false),
  WorkspaceTool("TRIM","Обрезать","TRIM",false),WorkspaceTool("EXTEND","Удлинить","EXTEND",false),
  WorkspaceTool("OFFSET","Смещение","OFFSET",false),WorkspaceTool("DELETE","Удалить","DELETE",true),
@@ -97,6 +97,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
  var gridOn by remember{mutableStateOf(true)};var ortho by remember{mutableStateOf(true)};var snap by remember{mutableStateOf(true)}
  var pendingPoint by remember{mutableStateOf<Vec2?>(null)};var catalogChoice by remember{mutableStateOf("TABLE")};var layer by remember{mutableStateOf("A-WALL-MAIN")}
  var status by remember{mutableStateOf("ГОТОВ")};var showThemes by remember{mutableStateOf(false)}
+ var moveGesture by remember{mutableStateOf<Pair<String,String>?>(null)}
  BoxWithConstraints(Modifier.fillMaxSize().background(c.canvas)){
   val cw=maxWidth/104;val ch=maxHeight/48
   fun at(col:Int,row:Int,w:Int,h:Int)=Modifier.offset(cw*col,ch*row).size(cw*w,ch*h)
@@ -148,6 +149,28 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
      "CATALOG"->{val preset=nagaplasCatalog[catalogChoice]?:CatalogPreset.TABLE;editor.createCatalog(preset,p.x,p.y,0.0);status="ОБЪЕКТ ДОБАВЛЕН"}
      else->{editor.selectAt(p.x,p.y);status=if(state.selection==null)"ВЫБОР" else"ОБЪЕКТ ВЫБРАН"}
     }
+   },
+   onWorldDragStart = { p ->
+    if(activeTool=="MOVE"){
+     editor.selectAt(p.x,p.y)
+     val selected=editor.state.value.selection
+     if(selected?.kind==EditorElementKind.WALL){
+      val gestureId=editor.beginGesture()
+      if(gestureId!=null){moveGesture=selected.id to gestureId;status="ПЕРЕМЕЩЕНИЕ СТЕНЫ"}
+      else{moveGesture=null;status="НЕ УДАЛОСЬ НАЧАТЬ ПЕРЕМЕЩЕНИЕ"}
+     }else{moveGesture=null;status="ВЫБЕРИТЕ СТЕНУ ДЛЯ ПЕРЕМЕЩЕНИЯ"}
+    }
+   },
+   onWorldDrag = { dx,dy -> moveGesture?.let{editor.moveWall(it.first,dx,dy)} },
+   onWorldDragEnd = {
+    val active=moveGesture
+    if(active!=null){editor.commitGesture(active.second);status="СТЕНА ПЕРЕМЕЩЕНА"}
+    moveGesture=null
+   },
+   onWorldDragCancel = {
+    val active=moveGesture
+    if(active!=null){editor.cancelGesture(active.second);status="ПЕРЕМЕЩЕНИЕ ОТМЕНЕНО"}
+    moveGesture=null
    })
    Txt("GRID 104×48 · ${activeTool}",c.muted,5.sp,Modifier.align(Alignment.TopStart).padding(2.dp));Txt("X ${"%.3f".format(cursor.x)}  Y ${"%.3f".format(cursor.y)}",c.accent,5.sp,Modifier.align(Alignment.BottomStart).padding(2.dp))
    state.error?.let{Txt(it,c.dim,5.sp,Modifier.align(Alignment.BottomCenter).background(c.panel).padding(2.dp),max=2)}
@@ -179,17 +202,28 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   if(infoMenu)Box(at(92,6,12,7).background(c.panel).border(1.dp,c.accent).padding(2.dp)){Column{listOf("Инспектор","Настройки","Скрыть панель").forEach{Box(Modifier.fillMaxWidth().height(22.dp).clickable{infoMenu=false;when(it){"Настройки"->onSettings();"Скрыть панель"->status="СВОРАЧИВАНИЕ ПАНЕЛИ: ПОСЛЕДУЮЩИЙ ЭТАП"}},Alignment.CenterStart){Txt(it,c.ink,5.sp,Modifier.padding(2.dp))}}}}
  }
 }
-@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,snapEnabled:Boolean,onCursor:(Vec2)->Unit,onWorldTap:(Vec2)->Unit){
+@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,snapEnabled:Boolean,onCursor:(Vec2)->Unit,onWorldTap:(Vec2)->Unit,onWorldDragStart:(Vec2)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
  val latestWorldTap by rememberUpdatedState(onWorldTap)
+ val latestGeometry by rememberUpdatedState(g)
+ val latestZoom by rememberUpdatedState(zoom)
+ val latestPanX by rememberUpdatedState(px)
+ val latestPanY by rememberUpdatedState(py)
+ val latestWorldDragStart by rememberUpdatedState(onWorldDragStart)
+ val latestWorldDrag by rememberUpdatedState(onWorldDrag)
+ val latestWorldDragEnd by rememberUpdatedState(onWorldDragEnd)
+ val latestWorldDragCancel by rememberUpdatedState(onWorldDragCancel)
  Canvas(modifier
-  .pointerInput(g,zoom,px,py,snapEnabled){
+  .pointerInput(zoom,px,py,snapEnabled){
    detectDragGestures(onDragStart={position->
-    val raw=Vec2(((position.x-size.width/2-px)/zoom).toDouble(),((size.height/2-position.y-py)/zoom).toDouble())
-    onCursor(if(snapEnabled)snapWorkspaceEndpoint(raw,g,zoom,22f)else raw)
-   },onDrag={change,_->
+    val raw=Vec2(((position.x-size.width/2-latestPanX)/latestZoom).toDouble(),((size.height/2-position.y-latestPanY)/latestZoom).toDouble())
+    val point=if(snapEnabled)snapWorkspaceEndpoint(raw,latestGeometry,latestZoom,22f)else raw
+    onCursor(point)
+    latestWorldDragStart(point)
+   },onDragEnd={latestWorldDragEnd()},onDragCancel={latestWorldDragCancel()},onDrag={change,dragAmount->
     val position=change.position
-    val raw=Vec2(((position.x-size.width/2-px)/zoom).toDouble(),((size.height/2-position.y-py)/zoom).toDouble())
-    onCursor(if(snapEnabled)snapWorkspaceEndpoint(raw,g,zoom,22f)else raw)
+    val raw=Vec2(((position.x-size.width/2-latestPanX)/latestZoom).toDouble(),((size.height/2-position.y-latestPanY)/latestZoom).toDouble())
+    onCursor(if(snapEnabled)snapWorkspaceEndpoint(raw,latestGeometry,latestZoom,22f)else raw)
+    latestWorldDrag(dragAmount.x.toDouble()/latestZoom.toDouble(),-dragAmount.y.toDouble()/latestZoom.toDouble())
    })
   }
   .pointerInput(g,selected,zoom,px,py,snapEnabled){detectTapGestures{t->val raw=Vec2(((t.x-size.width/2-px)/zoom).toDouble(),((size.height/2-t.y-py)/zoom).toDouble());val snapped=if(snapEnabled)snapWorkspaceEndpoint(raw,g,zoom,22f)else raw;onCursor(snapped);latestWorldTap(snapped)}}){
