@@ -50,4 +50,14 @@ class WorkspaceViewportMathTest {
   assertTrue(result.panX.isFinite()&&result.panY.isFinite())
  }
 
+ @Test fun nodeHitAreaIsIndependentFromGeometricSnapTolerance(){
+  val node=NativeTopologyNode("node-a",1.0,2.0,1,listOf("wall-a"))
+  assertEquals(node,nearestTopologyNodeHit(Vec2(1.15,2.0),listOf(node),100f,16f))
+  assertEquals(null,nearestTopologyNodeHit(Vec2(1.17,2.0),listOf(node),100f,16f))
+ }
+ @Test fun invalidNodeHitInputsDoNotSelect(){
+  val node=NativeTopologyNode("node-a",1.0,2.0,1,listOf("wall-a"))
+  assertEquals(null,nearestTopologyNodeHit(Vec2(1.0,2.0),listOf(node),0f,16f))
+ }
+
 }
