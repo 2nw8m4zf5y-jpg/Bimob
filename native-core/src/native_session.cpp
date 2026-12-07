@@ -1,6 +1,7 @@
 #include "bimob/native_session.hpp"
 #include "bimob/canonical_json.hpp"
 #include "bimob/json_value.hpp"
+#include "bimob/wall_topology.hpp"
 #include <algorithm>
 #include <map>
 #include <memory>
@@ -11,6 +12,8 @@
 #include <array>
 #include <cstring>
 #include <limits>
+#include <iomanip>
+#include <sstream>
 namespace bimob::bridge {
 namespace {
 struct Session {
@@ -23,6 +26,11 @@ std::string field(const std::string&j,const std::string&k){std::regex r("\""+k+"
 double number(const std::string&j,const std::string&k,double fallback=0){std::regex r("\""+k+"\"\\s*:\\s*(-?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)");std::smatch m;if(!std::regex_search(j,m,r))return fallback;return std::stod(m[1].str());}
 std::vector<std::string> objectsInArray(const std::string&j,const std::string&key){std::string quoted;quoted.push_back(char(34));quoted+=key;quoted.push_back(char(34));auto pos=j.find(quoted);if(pos==std::string::npos)return {};pos=j.find(char(91),pos);if(pos==std::string::npos)return {};std::vector<std::string>out;bool inString=false,escape=false;int depth=0;std::size_t start=0;for(std::size_t i=pos+1;i<j.size();++i){char c=j[i];if(inString){if(escape)escape=false;else if(c==char(92))escape=true;else if(c==char(34))inString=false;continue;}if(c==char(34)){inString=true;continue;}if(c==char(123)){if(depth++==0)start=i;}else if(c==char(125)&&depth>0){if(--depth==0)out.push_back(j.substr(start,i-start+1));}else if(c==char(93)&&depth==0)break;}return out;}
 std::string errorJson(const std::string&msg){return "{\"ok\":false,\"error\":"+quote(msg)+"}";}
+std::string quoteJsonString(const std::string& value){
+ std::string out="\"";static constexpr char hex[]="0123456789abcdef";
+ for(unsigned char c:value){switch(c){case '\"':out+="\\\"";break;case '\\':out+="\\\\";break;case '\b':out+="\\b";break;case '\f':out+="\\f";break;case '\n':out+="\\n";break;case '\r':out+="\\r";break;case '\t':out+="\\t";break;default:if(c<0x20U){out+="\\u00";out+=hex[c>>4U];out+=hex[c&0x0fU];}else out+=static_cast<char>(c);}}
+ out+='\"';return out;
+}
 std::string response(Session&s,bool ok,const std::string&err={}){auto rev=s.bus.snapshot();return "{\"ok\":"+std::string(ok?"true":"false")+",\"revision\":"+std::to_string(rev->number)+",\"canUndo\":"+(s.bus.undoDepth()>0?"true":"false")+",\"canRedo\":"+(s.bus.redoDepth()>0?"true":"false")+",\"snapshot\":"+canonicalProjectJson(*rev->project)+(err.empty()?"":",\"error\":"+quote(err))+"}";}
 Mutation parseMutation(const std::string&j){
  const auto type=field(j,"type");ModelId id{field(j,"id")};
@@ -204,6 +212,19 @@ std::string importCanonicalSnapshot(std::uint64_t h,const std::string&source){
   if(observedGeneration==std::numeric_limits<std::uint64_t>::max())return errorJson("Session generation exhausted");
   candidate->generation=observedGeneration+1;it->second.swap(candidate);return "{\"ok\":true}";
  }catch(const std::exception&e){return errorJson(e.what());}
+}
+std::string exportWallTopologyJson(std::uint64_t h){
+ std::lock_guard<std::mutex> guard(registryMutex);
+ const auto it=sessions.find(h);if(it==sessions.end())return errorJson("Invalid native handle");
+ const auto revision=it->second->bus.snapshot();
+ const auto graph=build_wall_topology_graph(*revision->project);
+ std::ostringstream out;out<<std::setprecision(std::numeric_limits<double>::max_digits10);
+ out<<"{\"ok\":true,\"revision\":"<<revision->number<<",\"snapToleranceMeters\":"<<graph.snapToleranceMeters<<",\"nodes\":[";
+ for(std::size_t i=0;i<graph.nodes.size();++i){if(i)out<<',';const auto&node=graph.nodes[i];
+  out<<"{\"id\":"<<quoteJsonString(node.id.value)<<",\"xMeters\":"<<node.point.x.value<<",\"yMeters\":"<<node.point.y.value<<",\"degree\":"<<node.degree<<",\"wallIds\":[";
+  for(std::size_t j=0;j<node.wallIds.size();++j){if(j)out<<',';out<<quoteJsonString(node.wallIds[j].value);}out<<"]}";
+ }
+ out<<"]}";return out.str();
 }
 std::vector<std::uint8_t> exportRenderGeometry(std::uint64_t h){std::lock_guard<std::mutex>g(registryMutex);auto it=sessions.find(h);if(it==sessions.end())return {};return geometryBytes(*it->second->bus.snapshot());}
 std::string dispatchCommandJson(std::uint64_t h,const std::string&j){std::lock_guard<std::mutex>g(registryMutex);auto it=sessions.find(h);if(it==sessions.end())return errorJson("Invalid native handle");auto&s=*it->second;try{auto parsed=json::parse(j);if(!parsed.object())return response(s,false,"Command JSON must be an object");auto type=field(j,"type");if(type=="CreateWall"){const ModelId requestedLevel{field(j,"levelId")};const auto project=s.bus.snapshot()->project;if(!requestedLevel.valid()||std::none_of(project->levels.begin(),project->levels.end(),[&](const Level&level){return level.id==requestedLevel;}))return response(s,false,"CreateWall references a missing active level.");}if(type=="HistoryState")return response(s,true);if(type=="Undo"||type=="Redo"){if(!s.gesture.empty())return response(s,false,"History operations are not allowed during an active gesture");auto r=type=="Undo"?s.bus.undo():s.bus.redo();return response(s,r.ok(),r.ok()?"":r.error()->message);}if(type=="beginGesture"){bool ok=s.gesture.empty()&&!field(j,"gestureId").empty();if(ok){s.gesture=field(j,"gestureId");s.gestureHasChanges=false;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;}return response(s,ok,ok?"":"Gesture already active or ID empty");}if(type=="commitGesture"){bool ok=!s.gesture.empty()&&s.gesture==field(j,"gestureId");if(ok){s.gesture.clear();s.gestureHasChanges=false;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;}return response(s,ok,ok?"":"Gesture mismatch");}if(type=="cancelGesture"){bool ok=!s.gesture.empty()&&s.gesture==field(j,"gestureId");if(ok){auto r=s.gestureHasChanges?s.bus.undo():bimob::Result<std::shared_ptr<const bimob::ModelRevision>>::success(s.bus.snapshot());s.gesture.clear();s.gestureHasChanges=false;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;return response(s,r.ok(),r.ok()?"":r.error()->message);}return response(s,false,"Gesture mismatch");}auto mutation=parseMutation(j);auto before=s.bus.snapshot()->number;auto r=s.bus.execute(mutation,{},s.gesture.empty()?std::optional<std::string>{}:std::optional<std::string>{s.gesture});if(r.ok()&&s.bus.snapshot()->number!=before){if(!s.gesture.empty())s.gestureHasChanges=true;if(s.generation<std::numeric_limits<std::uint64_t>::max())++s.generation;}return response(s,r.ok(),r.ok()?"":r.error()->message);}catch(const std::exception&e){return response(s,false,e.what());}}

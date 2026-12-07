@@ -118,4 +118,16 @@ int main(){using namespace bimob::bridge;
  std::thread t2([&]{if(importCanonicalSnapshot(h,concurrentJson).find("\"ok\":true")!=std::string::npos)++successfulImports;});t1.join();t2.join();assert(successfulImports==1);assert(exportCanonicalSnapshot(h)==concurrentJson);
  auto removedDuringImport=createSession();std::thread t3([&]{assert(importCanonicalSnapshot(removedDuringImport,concurrentJson).find("\"ok\":true")==std::string::npos);});assert(destroySession(removedDuringImport));t3.join();
  assert(destroySession(restored));
+ auto topologySession=createSession();assert(topologySession);
+ auto topologyCall=[&](const char*j){return dispatchCommandJson(topologySession,j);};
+ assert(topologyCall(R"({"type":"CreateLevel","id":"NL","name":"Nodes","elevationMeters":0,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
+ assert(topologyCall(R"({"type":"CreateWall","id":"NW1","levelId":"NL","startX":0,"startY":0,"endX":3,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
+ auto nativeNodes=exportWallTopologyJson(topologySession);assert(nativeNodes.find("\"ok\":true")!=std::string::npos&&nativeNodes.find("\"revision\":2")!=std::string::npos);
+ assert(nativeNodes.find("\"id\":\"node-1\"")!=std::string::npos&&nativeNodes.find("\"xMeters\":0")!=std::string::npos&&nativeNodes.find("\"degree\":1")!=std::string::npos&&nativeNodes.find("\"wallIds\":[\"NW1\"]")!=std::string::npos);
+ assert(topologyCall(R"({"type":"MoveWall","id":"NW1","deltaX":1,"deltaY":0})").find("\"ok\":true")!=std::string::npos);
+ nativeNodes=exportWallTopologyJson(topologySession);assert(nativeNodes.find("\"xMeters\":1")!=std::string::npos&&nativeNodes.find("\"revision\":3")!=std::string::npos);
+ assert(topologyCall(R"({"type":"DeleteWall","id":"NW1"})").find("\"ok\":true")!=std::string::npos);assert(exportWallTopologyJson(topologySession).find("\"nodes\":[]")!=std::string::npos);
+ assert(topologyCall(R"({"type":"Undo"})").find("\"ok\":true")!=std::string::npos);assert(exportWallTopologyJson(topologySession).find("\"nodes\":[")!=std::string::npos);
+ assert(topologyCall(R"({"type":"Redo"})").find("\"ok\":true")!=std::string::npos);assert(exportWallTopologyJson(topologySession).find("\"nodes\":[]")!=std::string::npos);
+ assert(exportWallTopologyJson(999999).find("Invalid native handle")!=std::string::npos);assert(destroySession(topologySession));
  assert(destroySession(h));assert(!destroySession(h));assert(exportCanonicalSnapshot(h).find("Invalid native handle")!=std::string::npos);return 0;}

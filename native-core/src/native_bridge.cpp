@@ -43,6 +43,11 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_bimob_app_core_nativebridge_Nativ
 extern "C" JNIEXPORT jboolean JNICALL Java_com_bimob_app_core_nativebridge_NativeEngineBridge_nativeCancelGesture(JNIEnv* e,jobject,jlong h,jstring id){
  try{return bimob::bridge::cancelGesture(static_cast<std::uint64_t>(h),fromJString(e,id));}catch(...){return JNI_FALSE;}
 }
+extern "C" JNIEXPORT jstring JNICALL Java_com_bimob_app_core_nativebridge_NativeEngineBridge_nativeExportWallTopologyJson(JNIEnv* e,jobject,jlong h){
+ try{return toJString(e,bimob::bridge::exportWallTopologyJson(static_cast<std::uint64_t>(h)));}
+ catch(const std::exception&){return safeError(e,"Native topology export failed safely");}
+ catch(...){return safeError(e,"Unknown native topology export failure");}
+}
 extern "C" JNIEXPORT jbyteArray JNICALL Java_com_bimob_app_core_nativebridge_NativeEngineBridge_nativeExportRenderGeometry(JNIEnv* e,jobject,jlong h){
  try{
   auto bytes=bimob::bridge::exportRenderGeometry(static_cast<std::uint64_t>(h));

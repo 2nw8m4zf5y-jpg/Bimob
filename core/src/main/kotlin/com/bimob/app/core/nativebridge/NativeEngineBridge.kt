@@ -100,6 +100,10 @@ object NativeEngineBridge {
         }
     fun exportCanonicalSnapshot(handle: Long): String =
         guarded("{}") { nativeExportCanonicalSnapshot(handle) }
+    fun exportWallTopologyJson(handle: Long): String =
+        guarded("""{"ok":false,"error":"JNI topology export failed safely"}""") {
+            nativeExportWallTopologyJson(handle)
+        }
     fun importCanonicalSnapshot(handle: Long, snapshotJson: String): String =
         guarded("""{"ok":false,"error":"JNI snapshot import failed safely"}""") {
             nativeImportCanonicalSnapshot(handle, snapshotJson)
@@ -115,6 +119,7 @@ object NativeEngineBridge {
     private external fun nativeDestroySession(handle: Long)
     private external fun nativeDispatchCommandJson(handle: Long, commandJson: String): String
     private external fun nativeExportCanonicalSnapshot(handle: Long): String
+    private external fun nativeExportWallTopologyJson(handle: Long): String
     private external fun nativeImportCanonicalSnapshot(handle: Long, snapshotJson: String): String
     private external fun nativeExportRenderGeometry(handle: Long): ByteArray
     private external fun nativeBeginGesture(handle: Long, gestureId: String): Boolean

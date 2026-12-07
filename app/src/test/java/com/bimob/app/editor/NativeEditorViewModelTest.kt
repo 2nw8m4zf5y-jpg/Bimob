@@ -95,6 +95,13 @@ class NativeEditorViewModelTest {
    importedSnapshot=json;undo.clear();redo.clear();revision++
    return """{"ok":true}"""
   }
+  override fun topology(handle:Long):String {
+   val nodes=model.walls.flatMapIndexed{index,wall->listOf(
+    "{\"id\":\"node-"+index+"-start\",\"xMeters\":0.0,\"yMeters\":0.0,\"degree\":1,\"wallIds\":[\""+wall+"\"]}",
+    "{\"id\":\"node-"+index+"-end\",\"xMeters\":1.0,\"yMeters\":0.0,\"degree\":1,\"wallIds\":[\""+wall+"\"]}"
+   )}.joinToString(",")
+   return "{\"ok\":true,\"revision\":"+revision+",\"snapToleranceMeters\":0.001,\"nodes\":["+nodes+"]}"
+  }
   override fun snapshot(handle:Long):String {
    val elements=model.openings.entries.joinToString(","){(id,value)->
     """{"hostWallId":"${value.first}","id":"$id","kind":"opening","openingKind":"${value.second}"}"""
@@ -104,6 +111,21 @@ class NativeEditorViewModelTest {
   override fun beginGesture(handle:Long,id:String):Boolean{gesture=id;return true}
   override fun commitGesture(handle:Long,id:String):Boolean{val ok=gesture==id;gesture=null;return ok}
   override fun cancelGesture(handle:Long,id:String):Boolean{gesture=null;return true}
+ }
+ @Test fun nativeTopologyStateRefreshesOnMutationUndoRedoAndReset(){
+  val e=FakeEngine();val vm=NativeEditorViewModel(e);vm.resetProject("native-topology","Project")
+  assertEquals(0,vm.state.value.topology!!.nodes.size)
+  vm.createWall(0.0,0.0,3.0,0.0)
+  val graph=vm.state.value.topology!!;assertEquals(2,graph.nodes.size);assertEquals(e.revision,graph.revision)
+  assertTrue(graph.nodes.all{it.degree==1&&it.wallIds.size==1})
+  assertTrue(vm.undo());assertEquals(0,vm.state.value.topology!!.nodes.size)
+  assertTrue(vm.redo());assertEquals(2,vm.state.value.topology!!.nodes.size)
+  vm.closeAndReset();assertNull(vm.state.value.topology)
+  vm.close()
+ }
+ @Test fun nativeTopologyDecoderRejectsFailedOrInvalidSnapshots(){
+  assertThrows(IllegalStateException::class.java){NativeTopologyGraph.decode("""{"ok":false,"error":"bad handle"}""")}
+  assertThrows(IllegalArgumentException::class.java){NativeTopologyGraph.decode("""{"ok":true,"revision":1,"snapToleranceMeters":0.001,"nodes":[{"id":"n","xMeters":1e999,"yMeters":0,"degree":1,"wallIds":[]}]}""")}
  }
  @Test fun endpointResizeStartAndEndAreSingleAtomicNativeCommandAndKeepOppositeEndpoint(){
   val e=FakeEngine();val vm=NativeEditorViewModel(e);vm.resetProject("endpoint-resize","Project");vm.createWall(0.0,0.0,4.0,0.0)

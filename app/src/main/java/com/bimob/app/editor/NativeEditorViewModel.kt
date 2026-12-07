@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 internal interface NativeEditorEngine {
  fun createSession():Long;fun destroySession(handle:Long);fun dispatch(handle:Long,json:String):String
  fun export(handle:Long):RenderGeometryBuffer;fun importSnapshot(handle:Long,json:String):String
- fun snapshot(handle:Long):String
+ fun snapshot(handle:Long):String;fun topology(handle:Long):String
  fun beginGesture(handle:Long,id:String):Boolean;fun commitGesture(handle:Long,id:String):Boolean;fun cancelGesture(handle:Long,id:String):Boolean
 }
 private object JniNativeEditorEngine:NativeEditorEngine {
@@ -30,6 +30,7 @@ private object JniNativeEditorEngine:NativeEditorEngine {
  override fun dispatch(handle:Long,json:String)=NativeEngineBridge.dispatchCommandJson(handle,json)
  override fun export(handle:Long)=NativeEngineBridge.exportRenderGeometry(handle)
  override fun snapshot(handle:Long)=NativeEngineBridge.exportCanonicalSnapshot(handle)
+ override fun topology(handle:Long)=NativeEngineBridge.exportWallTopologyJson(handle)
  override fun importSnapshot(handle:Long,json:String)=NativeEngineBridge.importCanonicalSnapshot(handle,json)
  override fun beginGesture(handle:Long,id:String)=NativeEngineBridge.beginGesture(handle,id)
  override fun commitGesture(handle:Long,id:String)=NativeEngineBridge.commitGesture(handle,id)
@@ -56,9 +57,24 @@ data class CatalogPreset(val assetId:String,val label:String,val category:String
   val all=listOf(DOOR,DOUBLE_DOOR,WINDOW,WIDE_WINDOW,BED,DOUBLE_BED,SOFA,TABLE,WARDROBE,TOILET,SINK,BATH,SHOWER)
  }
 }
+data class NativeTopologyNode(val id:String,val xMeters:Double,val yMeters:Double,val degree:Int,val wallIds:List<String>)
+data class NativeTopologyGraph(val revision:Long,val snapToleranceMeters:Double,val nodes:List<NativeTopologyNode>){
+ companion object { fun decode(raw:String):NativeTopologyGraph {
+  val json=JSONObject(raw);check(json.optBoolean("ok")){json.optString("error","Native topology export failed safely.")}
+  val revision=json.getLong("revision");require(revision>=0L)
+  val tolerance=json.getDouble("snapToleranceMeters");require(tolerance.isFinite()&&tolerance>=0.0)
+  val array=json.getJSONArray("nodes");val nodes=ArrayList<NativeTopologyNode>(array.length());val ids=HashSet<String>()
+  for(i in 0 until array.length()){val item=array.getJSONObject(i);val id=item.getString("id");require(id.isNotBlank()&&ids.add(id))
+   val x=item.getDouble("xMeters");val y=item.getDouble("yMeters");require(x.isFinite()&&y.isFinite())
+   val degree=item.getInt("degree");require(degree>=0);val walls=item.getJSONArray("wallIds");val wallIds=List(walls.length()){walls.getString(it).also{wallId->require(wallId.isNotBlank())}}
+   nodes+=NativeTopologyNode(id,x,y,degree,wallIds)
+  }
+  return NativeTopologyGraph(revision,tolerance,nodes)
+ }}
+}
 data class CanvasCamera(val zoom:Float=72f,val panX:Float=0f,val panY:Float=0f)
 data class NativeEditorState(val geometry:RenderGeometryBuffer?=null,val typedGeometry:TypedGeometry?=null,val canUndo:Boolean=false,val canRedo:Boolean=false,
- val error:String?=null,val projectId:String="",val selection:EditorSelection?=null,val openingInfo:Map<String,OpeningRenderInfo> = emptyMap(),val isImporting:Boolean=false,val isExporting:Boolean=false)
+ val error:String?=null,val projectId:String="",val selection:EditorSelection?=null,val openingInfo:Map<String,OpeningRenderInfo> = emptyMap(),val isImporting:Boolean=false,val isExporting:Boolean=false,val topology:NativeTopologyGraph?=null)
 class NativeEditorViewModel internal constructor(private val engine:NativeEditorEngine):ViewModel() {
  constructor():this(JniNativeEditorEngine)
  private var handle=engine.createSession();private var levelId=""
@@ -270,7 +286,7 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
  private fun history(t:String):Boolean{if(handle==0L)return false;mutableState.value=mutableState.value.copy(error=null);val r=engine.dispatch(handle,"""{"type":"$t"}""");if(isOk(r)){refresh(mutableState.value.projectId);return mutableState.value.error==null}else{publishError(errorFrom(r));return false}}
  private fun mutate(c:String){try{if(handle==0L){publishError("Native session is closed.");return};val r=engine.dispatch(handle,c);if(isOk(r))refresh(mutableState.value.projectId)else publishError(errorFrom(r))}catch(e:Exception){publishError(e.message?:"Native command failed safely.")}catch(e:LinkageError){publishError(e.message?:"Native engine linkage failed safely.")}}
  private fun refresh(projectId:String){try{
-  val g=engine.export(handle);val snap=engine.snapshot(handle);val h=engine.dispatch(handle,"""{"type":"HistoryState"}""")
+  val g=engine.export(handle);val topology=NativeTopologyGraph.decode(engine.topology(handle));val snap=engine.snapshot(handle);val h=engine.dispatch(handle,"""{"type":"HistoryState"}""")
   val info=mutableMapOf<String,OpeningRenderInfo>()
   val catalogInfo=mutableMapOf<String,CatalogRenderInfo>()
   val elements=JSONObject(snap).optJSONArray("elements")?:JSONArray()
@@ -284,7 +300,7 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   }
   val history=JSONObject(h)
   val sel=mutableState.value.selection?.takeIf{when(it.kind){EditorElementKind.WALL->g.wallIds.contains(it.id);EditorElementKind.OPENING->g.openingIds.contains(it.id);EditorElementKind.CATALOG->g.catalogInstanceIds.contains(it.id)}}
-  mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info)
+  mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info,topology=topology)
  }catch(e:Exception){publishError(e.message?:"BGR1 export failed.")}catch(e:LinkageError){publishError(e.message?:"Native geometry export linkage failed safely.")}}
  private fun isOk(s:String)=runCatching{JSONObject(s).optBoolean("ok")}.getOrDefault(false)
  private fun errorFrom(s:String)=runCatching{JSONObject(s).optString("error").takeIf{it.isNotBlank()}}.getOrNull()?:"Native command rejected."
