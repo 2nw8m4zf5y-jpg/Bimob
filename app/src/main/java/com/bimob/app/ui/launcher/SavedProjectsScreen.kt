@@ -19,7 +19,7 @@ fun SavedProjectsScreen(projectNames:List<String>,onOpen:(String)->Unit,onBack:(
  Box(Modifier.fillMaxSize().background(p.bgPrimary).padding(10.dp)){
   Column(Modifier.fillMaxSize().border(1.dp,p.linePrimary).background(p.bgSurface).padding(10.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Row(Modifier.fillMaxWidth().height(42.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-    Text("NAGAPLAS · ПРОЕКТЫ",color=p.textPrimary,fontSize=14.sp)
+    Text("МОИ ПРОЕКТЫ",color=p.textPrimary,fontSize=14.sp)
     Box(Modifier.border(1.dp,p.linePrimary).clickable(onClick=onBack).padding(horizontal=10.dp,vertical=6.dp)){Text("← НАЗАД",color=p.accentCyan,fontSize=9.sp)}
    }
    if(projectNames.isEmpty()){
