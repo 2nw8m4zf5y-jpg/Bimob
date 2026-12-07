@@ -42,8 +42,16 @@ class TypedModelCommandsTest {
   val join=WallJoin(ModelId("cross-level"),w1.id,true,w2.id,false,Point2(2.0,0.0))
   val p=Project(name="cross-level",levels=listOf(Level(lvl,"Lower",0.0),Level(upper,"Upper",3.0)),elements=listOf(w1,w2),joins=listOf(join))
   assertTrue(ModelValidator.validate(p).any{it.code=="wall.join.level.mismatch"})
-  val b=CommandBus(p);val before=b.snapshot()
-  assertTrue(b.execute(MoveWallEndpointMutation(w1.id,false,Point2(2.5,0.0))) is CommandResult.Rejected)
+  var endpointRejected=false
+  try { MoveWallEndpointMutation(w1.id,false,Point2(2.5,0.0)).apply(p) }
+  catch (_:IllegalArgumentException) { endpointRejected=true }
+  assertTrue(endpointRejected)
+  val validBase=p.copy(joins=emptyList());val b=CommandBus(validBase);val before=b.snapshot()
+  val invalidJoinMutation=object:ModelMutation {
+   override val label="Add cross-level join"
+   override fun apply(before:Project)=before.copy(joins=listOf(join))
+  }
+  assertTrue(b.execute(invalidJoinMutation) is CommandResult.Rejected)
   assertEquals(before.project,b.snapshot().project)
   assertEquals(before.number,b.snapshot().number)
  }
