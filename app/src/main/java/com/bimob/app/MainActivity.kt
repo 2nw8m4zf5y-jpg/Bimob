@@ -77,7 +77,7 @@ class MainActivity:ComponentActivity(){
     when(route){
      "launcher"->ProgramLauncherScreen(onCad={dialog=true},onSettings={route="settings"},onProjects={route="projects"})
      "settings"->GridSettingsScreen(onBack={route="launcher"})
-     "projects"->SavedProjectsScreen(projectNames=readSavedProjectNames(),onBack={route="launcher"},onOpen={name->loadSavedProject(name){json->projectName=name;importJson=json;projectId="saved-"+System.currentTimeMillis();route="workspace"}})
+     "projects"->{val saved=readSavedProjectNames();SavedProjectsScreen(projectNames=saved.names,unreadableCount=saved.unreadableCount,onBack={route="launcher"},onOpen={name->loadSavedProject(name){json->projectName=name;importJson=json;projectId="saved-"+System.currentTimeMillis();route="workspace"}})}
      "workspace"->WorkspaceRoute(projectId,projectName,importJson,onBack={route="launcher"},onSaved={name,json->saveSnapshot(name,json)},onExport={json->pendingJson=json;exporter.launch("nagaplas-project.json")},onImport={opener.launch(arrayOf("application/json","text/plain"))},onSettings={route="settings"},onProjects={route="projects"},onNewProject={dialog=true},onProjectLoadFailed={route="projects"},onExportVector={format,text->pendingVector=text;if(format=="SVG")svgExporter.launch("drawing.svg")else dxfExporter.launch("drawing.dxf")})
     }
      if(dialog){
@@ -107,12 +107,15 @@ class MainActivity:ComponentActivity(){
  }
  private fun projectFileName(name:String)=java.security.MessageDigest.getInstance("SHA-256").digest(name.toByteArray(Charsets.UTF_8)).joinToString(""){ "%02x".format(it) }.take(24)
  private fun legacyHash(name:String)=name.hashCode().toUInt().toString(16)
- private fun readSavedProjectNames():List<String>{
+ private data class SavedProjectsReadResult(val names:List<String>,val unreadableCount:Int)
+ private fun readSavedProjectNames():SavedProjectsReadResult{
   // SharedPreferences is the existing durable name index; each entry is shown only when its canonical file validates.
-  return prefs.all.asSequence().filter{it.value=="saved"}.mapNotNull{entry->runCatching{
+  val names=mutableListOf<String>();var unreadable=0
+  prefs.all.asSequence().filter{it.value=="saved"}.forEach{entry->val result=runCatching{
    val name=entry.key;val file=File(dir,"${projectFileName(name)}.nagaplas");require(file.isFile){ "Project file is missing." }
    val project=CanonicalProjectJson.decode(file.readBytes());require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid project snapshot." };name
-  }.getOrNull()}.distinct().sorted().toList()
+  };result.onSuccess{names+=it}.onFailure{unreadable++}}
+  return SavedProjectsReadResult(names.distinct().sorted(),unreadable)
  }
  private fun saveSnapshot(name:String,json:String){lifecycleScope.launch{val saved=runCatching{withContext(Dispatchers.IO){val bytes=json.toByteArray(Charsets.UTF_8);val project=CanonicalProjectJson.decode(bytes);require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid project snapshot." };val path="${projectFileName(name)}.nagaplas";projectStorage.writeAtomically(path,bytes);require(projectStorage.read(path).contentEquals(bytes)){ "Saved project read-back mismatch." };check(prefs.edit().putString(name,"saved").putString("active_name",name).commit()){ "Unable to persist saved-project index." }}};saved.onSuccess{toast("Сохранено")}.onFailure{toast(it.message?: "Ошибка сохранения")}}}
  private fun loadSavedProject(name:String,done:(String)->Unit){lifecycleScope.launch{val file=File(dir,"${projectFileName(name)}.nagaplas");val result=runCatching{withContext(Dispatchers.IO){require(file.isFile){ "Файл проекта не найден." };val bytes=file.readBytes();val project=CanonicalProjectJson.decode(bytes);require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Файл проекта повреждён или имеет неподдерживаемую структуру." };bytes.toString(Charsets.UTF_8)}};result.onSuccess(done).onFailure{toast(it.message?: "Не удалось открыть проект")}}}
