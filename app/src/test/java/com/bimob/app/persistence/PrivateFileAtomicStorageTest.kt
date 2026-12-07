@@ -42,15 +42,16 @@ class PrivateFileAtomicStorageTest {
             val original = "stable".toByteArray(Charsets.UTF_8)
             storage.writeAtomically("project.nagaplas", original)
 
+            val escapedName = "${root.name}-outside.nagaplas"
             try {
-                storage.writeAtomically("../outside.nagaplas", "invalid".toByteArray(Charsets.UTF_8))
+                storage.writeAtomically("../$escapedName", "invalid".toByteArray(Charsets.UTF_8))
                 fail("Path traversal must be rejected.")
             } catch (_: IllegalArgumentException) {
                 // Expected: the storage adapter rejects paths outside its private root.
             }
 
             assertArrayEquals(original, storage.read("project.nagaplas"))
-            assertFalse(File(root.parentFile, "outside.nagaplas").exists())
+            assertFalse(File(root.parentFile, escapedName).exists())
         } finally {
             root.deleteRecursively()
         }
