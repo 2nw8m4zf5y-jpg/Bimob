@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.ViewModelProvider
 import com.bimob.app.editor.NativeEditorViewModel
 import com.bimob.app.core.persistence.CanonicalProjectJson
+import com.bimob.app.persistence.PrivateFileAtomicStorage
 import com.bimob.app.ui.workspace.AutoCadWorkspaceScreen
 import com.bimob.app.ui.workspace.GridSettingsScreen
 import com.bimob.app.ui.launcher.ProgramLauncherScreen
@@ -47,6 +48,7 @@ import org.json.JSONObject
 class MainActivity:ComponentActivity(){
  private val prefs by lazy{getSharedPreferences("bimob_native_projects",MODE_PRIVATE)}
  private val dir by lazy{File(filesDir,"native_projects").apply{mkdirs()}}
+ private val projectStorage by lazy{PrivateFileAtomicStorage(dir)}
  private var pendingJson=""
  private var pendingName="Импортированный проект"
  private var routeState="launcher"
@@ -112,7 +114,7 @@ class MainActivity:ComponentActivity(){
    val project=CanonicalProjectJson.decode(file.readBytes());require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid project snapshot." };name
   }.getOrNull()}.distinct().sorted().toList()
  }
- private fun saveSnapshot(name:String,json:String){lifecycleScope.launch{val file=File(dir,"${projectFileName(name)}.nagaplas");val tmp=File(dir,file.name+".tmp");val saved=runCatching{withContext(Dispatchers.IO){tmp.writeText(json);if(!tmp.renameTo(file))error("Atomic save failed")}};saved.onSuccess{prefs.edit().putString(name,"saved").putString("active_name",name).apply();toast("Сохранено")}.onFailure{toast(it.message?: "Ошибка сохранения")}}}
+ private fun saveSnapshot(name:String,json:String){lifecycleScope.launch{val saved=runCatching{withContext(Dispatchers.IO){val bytes=json.toByteArray(Charsets.UTF_8);val project=CanonicalProjectJson.decode(bytes);require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid project snapshot." };val path="${projectFileName(name)}.nagaplas";projectStorage.writeAtomically(path,bytes);require(projectStorage.read(path).contentEquals(bytes)){ "Saved project read-back mismatch." };check(prefs.edit().putString(name,"saved").putString("active_name",name).commit()){ "Unable to persist saved-project index." }}};saved.onSuccess{toast("Сохранено")}.onFailure{toast(it.message?: "Ошибка сохранения")}}}
  private fun loadSavedProject(name:String,done:(String)->Unit){lifecycleScope.launch{val file=File(dir,"${projectFileName(name)}.nagaplas");val result=runCatching{withContext(Dispatchers.IO){require(file.isFile){ "Файл проекта не найден." };val bytes=file.readBytes();val project=CanonicalProjectJson.decode(bytes);require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Файл проекта повреждён или имеет неподдерживаемую структуру." };bytes.toString(Charsets.UTF_8)}};result.onSuccess(done).onFailure{toast(it.message?: "Не удалось открыть проект")}}}
  private fun readImport(uri:Uri,done:(String,String)->Unit){lifecycleScope.launch{val result=runCatching{withContext(Dispatchers.IO){contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:error("Файл пуст")}};result.onSuccess{json->val name=runCatching{JSONObject(json).optString("name").takeIf{it.isNotBlank()}}.getOrNull()?: "Импортированный проект";done(json,name)}.onFailure{toast(it.message?: "Не удалось прочитать файл")}}}
  private fun writeJson(uri:Uri,json:String){runCatching{contentResolver.openOutputStream(uri,"wt")?.bufferedWriter()?.use{it.write(json)}?:error("Не удалось записать файл")}.onSuccess{toast("Экспорт готов")}.onFailure{toast(it.message?: "Ошибка экспорта")}}
