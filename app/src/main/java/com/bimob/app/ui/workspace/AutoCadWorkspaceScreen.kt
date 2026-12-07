@@ -25,9 +25,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.calculateCentroid
-import androidx.compose.ui.input.pointer.util.calculatePan
-import androidx.compose.ui.input.pointer.util.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -218,7 +215,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
  val latestWorldDragEnd by rememberUpdatedState(onWorldDragEnd)
  val latestWorldDragCancel by rememberUpdatedState(onWorldDragCancel)
  Canvas(modifier
-  .pointerInput(Unit){awaitEachGesture{awaitFirstDown(requireUnconsumed=false);var event=awaitPointerEvent();while(event.changes.count{it.pressed}<2){if(event.changes.none{it.pressed})return@awaitEachGesture;event=awaitPointerEvent()};do{if(event.changes.count{it.pressed}>=2){val centroid=event.calculateCentroid();val pan=event.calculatePan();val factor=event.calculateZoom();latestViewportTransform(centroid,pan,factor,size.width.toFloat(),size.height.toFloat());event.changes.forEach{it.consume()}};event=awaitPointerEvent()}while(event.changes.any{it.pressed})}}
+  .pointerInput(Unit){awaitEachGesture{awaitFirstDown(requireUnconsumed=false);var event=awaitPointerEvent();while(event.changes.count{it.pressed}<2){if(event.changes.none{it.pressed})return@awaitEachGesture;event=awaitPointerEvent()};do{if(event.changes.count{it.pressed}>=2){val active=event.changes.filter{it.pressed};val cx=active.map{it.position.x}.average().toFloat();val cy=active.map{it.position.y}.average().toFloat();val px0=active.map{it.previousPosition.x}.average().toFloat();val py0=active.map{it.previousPosition.y}.average().toFloat();val currentSpan=active.map{hypot(it.position.x-cx,it.position.y-cy)}.average().toFloat();val previousSpan=active.map{hypot(it.previousPosition.x-px0,it.previousPosition.y-py0)}.average().toFloat();val factor=if(previousSpan>0f)currentSpan/previousSpan else 1f;latestViewportTransform(Offset(cx,cy),Offset(cx-px0,cy-py0),factor,size.width.toFloat(),size.height.toFloat());active.forEach{it.consume()}};event=awaitPointerEvent()}while(event.changes.any{it.pressed})}}
   .pointerInput(zoom,px,py,snapEnabled){
    detectDragGestures(onDragStart={position->
     val raw=Vec2(((position.x-size.width/2-latestPanX)/latestZoom).toDouble(),((size.height/2-position.y-latestPanY)/latestZoom).toDouble())
