@@ -43,10 +43,15 @@ data class DeleteWallCommand(val wallId: ModelId) : ModelMutation {
     }
     private fun cascade(before: Project): Project {
         require(before.elements.any { it is WallElement && it.id == wallId }) { "Wall does not exist: ${wallId.value}" }
-        return before.copy(elements = before.elements.filterNot { e ->
-            e.id == wallId || (e is OpeningElement && e.opening.hostWallId == wallId) ||
-                (e is CatalogInstanceElement && e.instance.hostWallId == wallId)
-        })
+        return before.copy(
+            elements = before.elements.filterNot { e ->
+                e.id == wallId || (e is OpeningElement && e.opening.hostWallId == wallId) ||
+                    (e is CatalogInstanceElement && e.instance.hostWallId == wallId)
+            },
+            // Joins are project relations, not wall-owned child elements. Remove every
+            // relation touching the deleted wall in the same candidate transaction.
+            joins = before.joins.filterNot { it.wallA == wallId || it.wallB == wallId }
+        )
     }
 }
 
