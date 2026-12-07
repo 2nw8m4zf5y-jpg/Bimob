@@ -30,7 +30,7 @@ import com.bimob.app.ui.blueprint.LocalBlueprintPalette
 
 data class LauncherModuleSpec(val code:String,val statusBadge:String,val title:String,val subtitle:String,val actionLabel:String,val isActive:Boolean,val iconType:Int)
 fun launcherModuleSpecs()=listOf(
- LauncherModuleSpec("01","ACTIVE","НОВЫЙ ПРОЕКТ","CAD · BIM · 3D","СОЗДАТЬ →",true,8),
+ LauncherModuleSpec("01","NEW","НОВЫЙ ПРОЕКТ","CAD · BIM · 3D","СОЗДАТЬ →",true,8),
  LauncherModuleSpec("02","SAVED","МОИ ПРОЕКТЫ","СОХРАНЁННЫЕ ПРОЕКТЫ","ОТКРЫТЬ →",true,1),
  LauncherModuleSpec("03","PLANNED","УЗЛЫ И КМ","СОПРЯЖЕНИЯ · ФАСОНКИ","ЗАПЛАНИРОВАНО",false,2),
  LauncherModuleSpec("04","PLANNED","2D ЛИСТЫ ГОСТ","ПЛАНЫ · РАЗРЕЗЫ","ЗАПЛАНИРОВАНО",false,3),
