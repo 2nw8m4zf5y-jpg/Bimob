@@ -853,3 +853,15 @@ Unchanged:
 - Device validation: NOT EXECUTED. Ramus repository connection is pending owner action; one-time APK upload attempt from the current container failed DNS resolution. No device observation is claimed. Human acceptance remains PENDING OWNER ACCEPTANCE.
 - A–Z state transition: NONE. Existing related audit items M03/N01/N02/N04/N06–N08 are already DONE under their recorded bounded scopes; O02 remains UNDERSPECIFIED and was not redefined. This checkpoint records product evidence without promoting any canonical A–Z state.
 - Group status: IN PROGRESS. The canvas increment is implemented and CI-verified, but device validation and the remaining authoritative first-group exit criteria are not satisfied. No merge, release, deploy, protected-branch mutation, or PR state change was performed.
+
+
+## Saved-project durability and launcher refresh checkpoint (2026-12-07)
+
+- Local task IDs LCH-001/LCH-002 are task-scoped labels, not canonical NAGAPLAS Function IDs. No Function Registry or roadmap mapping was changed.
+- Concrete work: route saved-project writes through the existing PrivateFileAtomicStorage, validate canonical .nagaplas bytes before persistence, verify exact read-back, synchronously commit the existing SharedPreferences index on IO, expose unreadable indexed projects in the launcher, and refresh the projects route after a successful durable save.
+- Added PrivateFileAtomicStorageTest coverage for replacement of an existing project file, exact read-back, temp-file cleanup, and traversal rejection.
+- Changed paths: app/src/main/java/com/bimob/app/MainActivity.kt; app/src/main/java/com/bimob/app/ui/launcher/SavedProjectsScreen.kt; app/src/test/java/com/bimob/app/persistence/PrivateFileAtomicStorageTest.kt.
+- Commits: 3bbf0224d2b4de9335244c697377c87ad37ce481 (storage adapter integration); a8fce31c2b9d570f242c3cd25cfa42165a0a5772 (tests); a0c189c525686715a7fffd576b075e27d1bd1f1f (test isolation); c5a4801a574e071214a0d8959cd880ba3bfc18ee (read-error reporting); 664f9b8cdc9c67edcd0a2450d01f551fb2252cd0 (refresh on durable save); current code SHA before this ledger append: e5a7f8280594f1ec5784e64e5e48ce8bed99b276.
+- A–Z mapping evaluated: M09 (save), M11 (.nagaplas format), O01/O03 (unit/regression tests), R07 (feature branch), S02/S03 (commit/CI traceability), and I01–I10 (build/test/artifact workflow). No canonical item status is changed by this checkpoint: M09/M11 and I01–I10 remain IMPLEMENTED_NOT_VERIFIED; O01/O03, R07, S02/S03 retain their existing DONE states and bounded scopes. No totals are changed.
+- Run #1144 (ID 47866616923) was observed IN_PROGRESS on code SHA e5a7f8280594f1ec5784e64e5e48ce8bed99b276; it is not evidence for the ledger-appended HEAD. A post-ledger exact-HEAD CI run is required before reporting final CI status.
+- Device validation remains NOT EXECUTED because Ramus requires owner approval to connect the repository. X-junction implementation remains BLOCKED pending an accepted normative topology/commit/persistence contract; no geometry contract was invented or changed.
