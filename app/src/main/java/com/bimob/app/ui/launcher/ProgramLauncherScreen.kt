@@ -31,7 +31,7 @@ import com.bimob.app.ui.blueprint.LocalBlueprintPalette
 data class LauncherModuleSpec(val code:String,val statusBadge:String,val title:String,val subtitle:String,val actionLabel:String,val isActive:Boolean,val iconType:Int)
 fun launcherModuleSpecs()=listOf(
  LauncherModuleSpec("01","ACTIVE","НОВЫЙ ПРОЕКТ","CAD · BIM · 3D","СОЗДАТЬ →",true,8),
- LauncherModuleSpec("02","STAGE I","NAGAPLAS BIM","ИНФОРМАЦИОННАЯ МОДЕЛЬ","В РАЗРАБОТКЕ",false,1),
+ LauncherModuleSpec("02","SAVED","МОИ ПРОЕКТЫ","СОХРАНЁННЫЕ ПРОЕКТЫ","ОТКРЫТЬ →",true,1),
  LauncherModuleSpec("03","PLANNED","УЗЛЫ И КМ","СОПРЯЖЕНИЯ · ФАСОНКИ","ЗАПЛАНИРОВАНО",false,2),
  LauncherModuleSpec("04","PLANNED","2D ЛИСТЫ ГОСТ","ПЛАНЫ · РАЗРЕЗЫ","ЗАПЛАНИРОВАНО",false,3),
  LauncherModuleSpec("05","PLANNED","РАСЧЁТ МКЭ","АНАЛИЗ КОНСТРУКЦИЙ","ЗАПЛАНИРОВАНО",false,4),
@@ -40,8 +40,8 @@ fun launcherModuleSpecs()=listOf(
  LauncherModuleSpec("08","STAGE H","AI-МОСТ АГЕНТОВ","JSON-RPC · CORE","АРХИТЕКТУРА STAGE H",false,7),
  LauncherModuleSpec("09","SETTINGS","ОБЩАЯ НАСТРОЙКА","СЕТКА · ПРИВЯЗКА · ТЕМА","ОТКРЫТЬ →",true,0)
 )
-@Composable fun ProgramLauncherScreen(onCad:()->Unit,onSettings:()->Unit={}){ProgramLauncherScreen(BlueprintTheme.active.value,AppVersion.VERSION_LABEL,BlueprintTheme::select,onCad,onSettings)}
-@Composable fun ProgramLauncherScreen(currentTheme:BlueprintPalette,versionLabel:String,onSelectTheme:(BlueprintPalette)->Unit,onOpenCadFacade:()->Unit,onOpenSettings:()->Unit={},modifier:Modifier=Modifier){
+@Composable fun ProgramLauncherScreen(onCad:()->Unit,onSettings:()->Unit={},onProjects:()->Unit={}){ProgramLauncherScreen(BlueprintTheme.active.value,AppVersion.VERSION_LABEL,BlueprintTheme::select,onCad,onSettings,onProjects)}
+@Composable fun ProgramLauncherScreen(currentTheme:BlueprintPalette,versionLabel:String,onSelectTheme:(BlueprintPalette)->Unit,onOpenCadFacade:()->Unit,onOpenSettings:()->Unit={},onOpenProjects:()->Unit={},modifier:Modifier=Modifier){
  val p=LocalBlueprintPalette.current
  BoxWithConstraints(modifier.fillMaxSize().background(p.bgPrimary).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal=10.dp,vertical=6.dp)){
   val gap=if(maxWidth>900.dp)24.dp else 12.dp
@@ -49,7 +49,7 @@ fun launcherModuleSpecs()=listOf(
    HeaderBar("NAGAPLAS · ИНЖЕНЕРНЫЕ МОДУЛИ","CORE: C++20 · READY  |  ${versionLabel}",currentTheme,onSelectTheme,p,Modifier.height(44.dp))
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(gap)){
     for(row in 0..2) Row(Modifier.weight(1f).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(gap)){
-     for(col in 0..2){val spec=launcherModuleSpecs()[row*3+col];ModuleTile(spec,p,Modifier.weight(1f).fillMaxHeight(),onClick={if(spec.code=="09")onOpenSettings() else if(spec.code=="01")onOpenCadFacade()})}
+     for(col in 0..2){val spec=launcherModuleSpecs()[row*3+col];ModuleTile(spec,p,Modifier.weight(1f).fillMaxHeight(),onClick={if(spec.code=="09")onOpenSettings() else if(spec.code=="01")onOpenCadFacade() else if(spec.code=="02")onOpenProjects()})}
     }
    }
    Text("NAGAPLAS.H-UI-005 ВО · ENGINEERING MODULE MATRIX",color=p.textMuted,fontSize=8.sp,fontFamily=FontFamily.Monospace,modifier=Modifier.align(Alignment.End))
