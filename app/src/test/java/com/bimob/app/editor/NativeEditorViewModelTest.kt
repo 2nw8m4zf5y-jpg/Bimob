@@ -49,11 +49,12 @@ class NativeEditorViewModelTest {
  private class FakeEngine:NativeEditorEngine {
   var next=1L;var destroyed=0;var revision=1L;var gesture:String?=null
   var model=Model();val undo=mutableListOf<Model>();val redo=mutableListOf<Model>();val commands=mutableListOf<String>()
-  var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var topologyRevisionOffset=0L
+  var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var topologyRevisionOffset=0L;val initialIdentities=mutableListOf<Pair<String,String>>()
   private fun copy(m:Model)=Model(m.levels.toMutableList(),m.walls.toMutableList(),m.openings.toMutableMap(),m.catalogs.toMutableList())
   private fun id(j:String)=JSONObject(j).optString("id")
   private fun field(j:String,k:String)=JSONObject(j).optString(k)
   override fun createSession()=next++
+  override fun createSession(projectId:String,projectName:String):Long{initialIdentities+=projectId to projectName;return createSession()}
   override fun destroySession(handle:Long){destroyed++}
   override fun dispatch(handle:Long,json:String):String {
    commands+=json
@@ -111,6 +112,15 @@ class NativeEditorViewModelTest {
   override fun beginGesture(handle:Long,id:String):Boolean{gesture=id;return true}
   override fun commitGesture(handle:Long,id:String):Boolean{val ok=gesture==id;gesture=null;return ok}
   override fun cancelGesture(handle:Long,id:String):Boolean{gesture=null;return true}
+ }
+ @Test fun resetProjectInitializesNativeIdentityBeforeLevelAndIdentityIsNotUndoable(){
+  val e=FakeEngine();val vm=NativeEditorViewModel(e);vm.resetProject("nas-project-001","HOUSE \"A\"")
+  assertEquals("nas-project-001" to "HOUSE \"A\"",e.initialIdentities.last())
+  assertTrue(e.commands.first().contains("CreateLevel"))
+  assertEquals("nas-project-001",vm.state.value.projectId)
+  assertTrue(vm.undo());assertEquals("nas-project-001",vm.state.value.projectId)
+  assertTrue(vm.redo());assertEquals("nas-project-001",vm.state.value.projectId)
+  vm.close()
  }
  @Test fun nativeTopologyStateRefreshesOnMutationUndoRedoAndReset(){
   val e=FakeEngine();val vm=NativeEditorViewModel(e);vm.resetProject("native-topology","Project")
@@ -293,7 +303,7 @@ class NativeEditorViewModelTest {
   assertTrue(e.commands.first().contains("CreateLevel"));vm.createWall(0.0,0.0,3.0,0.0);vm.createWall(3.0,0.0,3.0,2.0)
   assertEquals(2,vm.state.value.geometry?.wallIds?.size);assertEquals(1,vm.state.value.geometry?.wallJoinIds?.size)
   vm.undo();assertEquals(1,vm.state.value.geometry?.wallIds?.size);assertTrue(vm.state.value.canRedo)
-  vm.redo();assertEquals(2,vm.state.value.geometry?.wallIds?.size);vm.close();assertEquals(1,e.destroyed)
+  vm.redo();assertEquals(2,vm.state.value.geometry?.wallIds?.size);vm.close();assertEquals(2,e.destroyed)
  }
  @Test fun createsSelectsAndCascadeDeletesThenUndoRestoresElements(){
   val e=FakeEngine();val vm=NativeEditorViewModel(e);vm.resetProject("p2","Project")

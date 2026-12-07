@@ -7,6 +7,44 @@ import org.junit.Test
 import java.io.File
 
 class ProjectRepositoryRevisionTest {
+    @Test fun nasArchiveRoundTripsNativeCanonicalProjectSnapshot() {
+        val root=File(System.getProperty("java.io.tmpdir"),"bimob-nas-native-snapshot-"+System.nanoTime())
+        val repo=ProjectRepository(JvmAtomicStorage(root))
+        val snapshot="""{"buildings":[],"elements":[],"joins":[],"levels":[{"elevationMeters":0,"heightMeters":3,"id":"nas-level-native","name":"Level 1"}],"materials":[],"name":"HOUSE NATIVE","projectId":"nas-native-project","schemaVersion":1,"site":{"id":"nas-site-native","name":"Site"},"types":[]}"""
+        val project=CanonicalProjectJson.decode(snapshot.toByteArray(Charsets.UTF_8))
+        val path=sha(project.id.value.toByteArray(Charsets.UTF_8))+".nas"
+        repo.save(path,project)
+        assertEquals(project,repo.load(path))
+        assertEquals(project.id.value,repo.load(path).id.value)
+        root.deleteRecursively()
+    }
+
+    @Test fun nasArchiveRepositoryUsesStableProjectIdsAndAllowsDuplicateNames() {
+        val root=File(System.getProperty("java.io.tmpdir"),"bimob-nas-repository-"+System.nanoTime())
+        val repo=ProjectRepository(JvmAtomicStorage(root))
+        val first=Project(id=ModelId("nas-project-a"),name="HOUSE",levels=listOf(Level(id=ModelId("nas-level-a"),name="Level 1",elevationMeters=0.0,heightMeters=3.0)))
+        val second=Project(id=ModelId("nas-project-b"),name="HOUSE",levels=listOf(Level(id=ModelId("nas-level-b"),name="Level 1",elevationMeters=0.0,heightMeters=3.0)))
+        val firstPath=sha(first.id.value.toByteArray(Charsets.UTF_8))+".nas"
+        val secondPath=sha(second.id.value.toByteArray(Charsets.UTF_8))+".nas"
+        repo.save(firstPath,first);repo.save(secondPath,second)
+        assertEquals(first,repo.load(firstPath));assertEquals(second,repo.load(secondPath))
+        val renamed=first.copy(name="HOUSE RENAMED")
+        repo.save(firstPath,renamed)
+        assertEquals(renamed,repo.load(firstPath));assertEquals(second,repo.load(secondPath))
+        root.deleteRecursively()
+    }
+
+    @Test fun nasArchiveRepositoryRejectsCorruptArchiveWithoutReturningPartialProject() {
+        val root=File(System.getProperty("java.io.tmpdir"),"bimob-nas-corrupt-"+System.nanoTime())
+        val storage=JvmAtomicStorage(root);val repo=ProjectRepository(storage)
+        val project=Project(id=ModelId("nas-corrupt"),name="HOUSE",levels=listOf(Level(id=ModelId("nas-level-corrupt"),name="Level 1",elevationMeters=0.0,heightMeters=3.0)))
+        val path=sha(project.id.value.toByteArray(Charsets.UTF_8))+".nas"
+        repo.save(path,project);storage.writeAtomically(path,byteArrayOf(0x50,0x4b,0x03,0x04))
+        try { repo.load(path);fail("Corrupt NAS archive must be rejected.") }
+        catch(e:PersistenceException){assertTrue(e.message!!.isNotBlank())}
+        root.deleteRecursively()
+    }
+
     @Test fun atomicRepositoryRoundTripsRevisionSnapshot() {
         val root=File(System.getProperty("java.io.tmpdir"),"bimob-revision-test-"+System.nanoTime())
         val repo=ProjectRepository(JvmAtomicStorage(root))

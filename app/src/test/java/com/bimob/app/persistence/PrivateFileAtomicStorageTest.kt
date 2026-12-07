@@ -14,7 +14,7 @@ class PrivateFileAtomicStorageTest {
         val root = Files.createTempDirectory("nagaplas-atomic-storage").toFile()
         try {
             val storage = PrivateFileAtomicStorage(root)
-            val path = "projects/example.nagaplas"
+            val path = "projects/example.nas"
             val first = """{"projectId":"p1","revision":1}""".toByteArray(Charsets.UTF_8)
             val replacement = """{"projectId":"p1","revision":2}""".toByteArray(Charsets.UTF_8)
 
@@ -26,7 +26,7 @@ class PrivateFileAtomicStorageTest {
             assertEquals(replacement.size.toLong(), File(root, path).length())
             assertFalse(
                 File(root, "projects").listFiles().orEmpty().any {
-                    it.name.startsWith("example.nagaplas.tmp-")
+                    it.name.startsWith("example.nas.tmp-")
                 }
             )
         } finally {
@@ -40,9 +40,9 @@ class PrivateFileAtomicStorageTest {
         try {
             val storage = PrivateFileAtomicStorage(root)
             val original = "stable".toByteArray(Charsets.UTF_8)
-            storage.writeAtomically("project.nagaplas", original)
+            storage.writeAtomically("project.nas", original)
 
-            val escapedName = "${root.name}-outside.nagaplas"
+            val escapedName = "${root.name}-outside.nas"
             try {
                 storage.writeAtomically("../$escapedName", "invalid".toByteArray(Charsets.UTF_8))
                 fail("Path traversal must be rejected.")
@@ -50,7 +50,7 @@ class PrivateFileAtomicStorageTest {
                 // Expected: the storage adapter rejects paths outside its private root.
             }
 
-            assertArrayEquals(original, storage.read("project.nagaplas"))
+            assertArrayEquals(original, storage.read("project.nas"))
             assertFalse(File(root.parentFile, escapedName).exists())
         } finally {
             root.deleteRecursively()

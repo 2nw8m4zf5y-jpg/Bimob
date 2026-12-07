@@ -873,3 +873,31 @@ Unchanged:
 - Core contains BimobArchiveWriter/Reader and ProjectRepository. The app launcher’s existing path uses CanonicalProjectJson directly with PrivateFileAtomicStorage and a SharedPreferences name index; MainActivity does not call ProjectRepository. This path predates the current task. The current changes hardened that existing path and did not introduce a second store, change format, or migrate project data.
 - No owner-approved source resolving .nagaplas canonical JSON versus the .bimob repository/archive path was recovered. Therefore LCH-002 has improved implementation and passing CI, but architecture alignment and full persistence acceptance remain BLOCKED / UNDERSPECIFIED until the owner selects or approves the canonical app repository/format path. No migration or normative format decision was invented.
 - A–Z state remains unchanged: M09 and M11 remain IMPLEMENTED_NOT_VERIFIED; no totals changed. This is a new architecture-alignment limitation, not evidence that the save/list implementation failed.
+
+
+## Owner-directed continuation: NAS / launcher / workspace / topology (2026-12-07)
+
+Scope note: this checkpoint follows the owner's explicit continuation instruction. Task-local IDs below are local engineering identifiers only; they are not official Function IDs and are not mapped to the disputed candidate registry.
+
+### Implementation work prepared
+
+- **NAS-001 — Project identity and archive path:** use the existing Core `ProjectRepository` / `BimobArchiveWriter` / `BimobArchiveReader` with `.nas` extension. File path is SHA-256(projectId UTF-8) + `.nas`; SharedPreferences index key is `project::<projectId>`. Equal display names do not collide. The archive is validated by manifest/integrity reader and read back as the same Project before success.
+- **NAS-002 — Native identity:** added Native Core `createSessionWithIdentity(projectId, projectName)`, which constructs the initial canonical Project with the supplied identity before any edit command. Identity is not an Undo entry. JNI and the Kotlin engine interface expose this initialization path. Tests cover escaped quotes/Unicode in names and verify Undo/Redo of level creation does not change project identity.
+- **NAS-003 — Legacy migration:** old name-keyed `.nagaplas` JSON is decoded and converted through the existing ProjectRepository to `.nas` archives. Original legacy files are retained. The old display name is restored from the legacy index. Repeated legacy fixed IDs receive deterministic migration IDs; interrupted index writes are recoverable from the archive scan.
+- **LAUNCH-001 — Launcher:** `Новый проект` creates a UUID-based project identity; `Мои проекты` lists and opens by projectId; duplicate names are allowed; NAS archive import/export is supported. New files are archives, not raw JSON renamed to `.nas`.
+- **UI-001 — Q0001:** directly checked the current Library `Эталончик2(1).pdf`; the registered A1:L3 region remains unchanged and is one click target containing brand mark/name plus menu action. No separate `Меню` button was introduced.
+- **WS-001 — Viewport:** added clipping at the Canvas drawing boundary. Pinch centroid math was not rewritten. UI geometry is clipped to the workspace viewport, protecting the bottom panel from overdraw.
+- **WS-002 — Tool feedback:** centralized Russian tool labels/descriptions. Tap feedback is timed for 1000 ms. Long press uses a 500 ms threshold; it suppresses the normal tap, remains visible while held, and clears on release or movement beyond touch slop.
+- **UI-002 — Menu/themes:** source inspection found menu/theme labels routed through a cell-scaled `Txt` whose font size shrank to a 0.62 minimum in very small grid cells. Menu/theme labels now use direct 8sp Text; theme popup bounds were expanded. Theme labels are Russian and selected theme is persisted.
+- **NODE-001 — Targeting:** visual node markers use dp-sized radii; node hit radius is 32dp converted to screen pixels. Geometric snap tolerance is unchanged.
+- **T-001 — T endpoint state:** the resolved endpoint is stored in operation state, updated from the snapped cursor, used by preview/reticle and consumed by commit. Commit no longer resolves a fresh endpoint from raw release coordinates. The reticle is cleared with the pending operation. L/T topology contracts were not changed.
+
+### Verification status at ledger append
+
+- Regression tests added/updated for project archive duplicate-name/re-save/corruption cases, NAS file identity and deterministic legacy IDs, native project identity and escaped name, identity-before-level initialization, enlarged node hit area, and T preview/commit divergence.
+- CI for the new implementation SHA: **PENDING** at this append; no test result is claimed here.
+- Android device validation: **NOT EXECUTED**; Ramus connection still requires owner authorization.
+- X-junction: **BLOCKED / NOT IMPLEMENTED**. The current `WallJoin.endA/endB` model does not express interior attachments; no incompatible connection contract was invented. A local non-normative proposal `docs/engineering/wall-x-junction-contract-proposal.md` defines a backward-compatible anchor/station concept and required oracles; owner approval of schema and atomic command semantics remains required.
+- T/L device behavior, complete create/save/close/reopen/edit/save/reopen flow, and visual menu/theme rendering on a real device remain **NOT TESTED** until Android validation.
+- Current roadmap v2.1 remains PARTIALLY UPDATED / NOT FINAL; candidate registry authority and Function-ID conflicts remain unresolved. No official Function IDs or A–Z status transitions are assigned by this task checkpoint.
+- PR #20 remains OPEN / DRAFT; `main` and the PR base branch are unchanged. Owner acceptance remains pending.

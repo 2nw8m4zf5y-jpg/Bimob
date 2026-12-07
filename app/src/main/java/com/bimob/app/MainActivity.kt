@@ -32,7 +32,13 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.ViewModelProvider
 import com.bimob.app.editor.NativeEditorViewModel
 import com.bimob.app.core.persistence.CanonicalProjectJson
+import com.bimob.app.core.persistence.ProjectRepository
+import com.bimob.app.core.persistence.BimobArchiveWriter
+import com.bimob.app.core.persistence.BimobArchiveReader
+import com.bimob.app.core.model.ModelId
 import com.bimob.app.persistence.PrivateFileAtomicStorage
+import com.bimob.app.persistence.NasProjectFileIdentity
+import com.bimob.app.ui.launcher.SavedProjectEntry
 import com.bimob.app.ui.workspace.AutoCadWorkspaceScreen
 import com.bimob.app.ui.workspace.GridSettingsScreen
 import com.bimob.app.ui.launcher.ProgramLauncherScreen
@@ -40,6 +46,7 @@ import com.bimob.app.ui.launcher.SavedProjectsScreen
 import com.bimob.app.ui.blueprint.BlueprintTheme
 import com.bimob.app.ui.blueprint.BlueprintThemeProvider
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,7 +56,8 @@ class MainActivity:ComponentActivity(){
  private val prefs by lazy{getSharedPreferences("bimob_native_projects",MODE_PRIVATE)}
  private val dir by lazy{File(filesDir,"native_projects").apply{mkdirs()}}
  private val projectStorage by lazy{PrivateFileAtomicStorage(dir)}
- private var pendingJson=""
+ private val projectRepository by lazy{ProjectRepository(projectStorage)}
+ private var pendingNasBytes=ByteArray(0)
  private var pendingName="Импортированный проект"
  private var routeState="launcher"
  private var selectedProject=""
@@ -68,8 +76,8 @@ class MainActivity:ComponentActivity(){
    var importJson by remember{mutableStateOf<String?>(null)}
    var savedProjectsRevision by remember{mutableIntStateOf(0)}
    var pendingVector by remember{mutableStateOf("")}
-   val opener=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->uri?.let{readImport(it){json,name->importJson=json;projectName=name;projectId="import-"+System.currentTimeMillis();route="workspace"}}}
-   val exporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->uri?.let{writeJson(it,pendingJson)}}
+   val opener=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->uri?.let{readImport(it){json,name->importJson=json;projectName=name;projectId="import-"+UUID.randomUUID().toString();route="workspace"}}}
+   val exporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")){uri->uri?.let{writeBytes(it,pendingNasBytes)}}
    val svgExporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")){uri->uri?.let{writeJson(it,pendingVector)}}
    val dxfExporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/dxf")){uri->uri?.let{writeJson(it,pendingVector)}}
 
@@ -78,8 +86,8 @@ class MainActivity:ComponentActivity(){
     when(route){
      "launcher"->ProgramLauncherScreen(onCad={dialog=true},onSettings={route="settings"},onProjects={route="projects"})
      "settings"->GridSettingsScreen(onBack={route="launcher"})
-     "projects"->key(savedProjectsRevision){val saved=readSavedProjectNames();SavedProjectsScreen(projectNames=saved.names,unreadableCount=saved.unreadableCount,onBack={route="launcher"},onOpen={name->loadSavedProject(name){json->projectName=name;importJson=json;projectId="saved-"+System.currentTimeMillis();route="workspace"}})}
-     "workspace"->WorkspaceRoute(projectId,projectName,importJson,onBack={route="launcher"},onSaved={name,json->saveSnapshot(name,json){savedProjectsRevision++}},onExport={json->pendingJson=json;exporter.launch("nagaplas-project.json")},onImport={opener.launch(arrayOf("application/json","text/plain"))},onSettings={route="settings"},onProjects={route="projects"},onNewProject={dialog=true},onProjectLoadFailed={route="projects"},onExportVector={format,text->pendingVector=text;if(format=="SVG")svgExporter.launch("drawing.svg")else dxfExporter.launch("drawing.dxf")})
+     "projects"->key(savedProjectsRevision){val saved=readSavedProjects();SavedProjectsScreen(projects=saved.projects,unreadableCount=saved.unreadableCount,onBack={route="launcher"},onOpen={id->loadSavedProject(id){json,loadedId,loadedName->projectName=loadedName;importJson=json;projectId=loadedId;route="workspace"}})}
+     "workspace"->WorkspaceRoute(projectId,projectName,importJson,onBack={route="launcher"},onSaved={name,json->saveSnapshot(name,json){savedProjectsRevision++}},onExport={json->lifecycleScope.launch{val result=runCatching{withContext(Dispatchers.IO){BimobArchiveWriter().write(CanonicalProjectJson.decode(json.toByteArray(Charsets.UTF_8)))}};result.onSuccess{pendingNasBytes=it;exporter.launch("${projectName}.nas")}.onFailure{toast(it.message?: "Не удалось экспортировать NAS")}}},onImport={opener.launch(arrayOf("application/json","text/plain","application/octet-stream","application/zip","application/vnd.nagaplas.project"))},onSettings={route="settings"},onProjects={route="projects"},onNewProject={dialog=true},onProjectLoadFailed={route="projects"},onExportVector={format,text->pendingVector=text;if(format=="SVG")svgExporter.launch("drawing.svg")else dxfExporter.launch("drawing.dxf")})
     }
      if(dialog){
       val keyboard=LocalSoftwareKeyboardController.current
@@ -98,7 +106,7 @@ class MainActivity:ComponentActivity(){
          colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=BlueprintTheme.AccentCyan,unfocusedBorderColor=BlueprintTheme.LinePrimary,focusedLabelColor=BlueprintTheme.AccentCyan,cursorColor=BlueprintTheme.AccentCyan)
         )
        },
-       confirmButton={TextButton(onClick={keyboard?.hide();dialog=false;importJson=null;projectId="project-"+System.currentTimeMillis();route="workspace"}){Text("СОЗДАТЬ",color=BlueprintTheme.AccentCyan)}},
+       confirmButton={TextButton(enabled=projectName.isNotBlank(),onClick={keyboard?.hide();dialog=false;projectName=projectName.trim();importJson=null;projectId="project-"+UUID.randomUUID().toString();route="workspace"}){Text("СОЗДАТЬ",color=BlueprintTheme.AccentCyan)}},
        dismissButton={TextButton(onClick={keyboard?.hide();dialog=false}){Text("ОТМЕНА",color=BlueprintTheme.TextMuted)}}
       )
      }
@@ -106,21 +114,64 @@ class MainActivity:ComponentActivity(){
   }
  }
  }
- private fun projectFileName(name:String)=java.security.MessageDigest.getInstance("SHA-256").digest(name.toByteArray(Charsets.UTF_8)).joinToString(""){ "%02x".format(it) }.take(24)
- private fun legacyHash(name:String)=name.hashCode().toUInt().toString(16)
- private data class SavedProjectsReadResult(val names:List<String>,val unreadableCount:Int)
- private fun readSavedProjectNames():SavedProjectsReadResult{
-  // SharedPreferences is the existing durable name index; each entry is shown only when its canonical file validates.
-  val names=mutableListOf<String>();var unreadable=0
-  prefs.all.asSequence().filter{it.value=="saved"}.forEach{entry->val result=runCatching{
-   val name=entry.key;val file=File(dir,"${projectFileName(name)}.nagaplas");require(file.isFile){ "Project file is missing." }
-   val project=CanonicalProjectJson.decode(file.readBytes());require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid project snapshot." };name
-  };result.onSuccess{names+=it}.onFailure{unreadable++}}
-  return SavedProjectsReadResult(names.distinct().sorted(),unreadable)
+ private fun projectFileName(projectId:String)=NasProjectFileIdentity.fileName(projectId)
+ private fun legacyProjectFileName(name:String)=java.security.MessageDigest.getInstance("SHA-256").digest(name.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it)}.take(24)
+ private fun projectIndexKey(projectId:String)=NasProjectFileIdentity.indexKey(projectId)
+ private data class SavedProjectsReadResult(val projects:List<SavedProjectEntry>,val unreadableCount:Int)
+ private fun readSavedProjects():SavedProjectsReadResult{
+  val projects=linkedMapOf<String,SavedProjectEntry>();var unreadable=0
+  dir.listFiles()?.filter{it.isFile&&it.name.endsWith(".nas")}?.forEach{file->
+   runCatching{val project=projectRepository.load(file.name);require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid NAS archive project." };require(file.name==projectFileName(project.id.value)){ "NAS filename does not match projectId." };project}
+    .onSuccess{project->projects[project.id.value]=SavedProjectEntry(project.id.value,project.name);if(prefs.getString(projectIndexKey(project.id.value),null)!=project.name)prefs.edit().putString(projectIndexKey(project.id.value),project.name).commit()}
+    .onFailure{unreadable++}
+  }
+  // Migrate legacy name-keyed .nagaplas JSON without deleting or renaming the original file.
+  prefs.all.entries.toList().filter{it.value=="saved"&&!it.key.startsWith("project::")}.forEach{entry->
+   runCatching{
+    val legacy=File(dir,legacyProjectFileName(entry.key)+".nagaplas");require(legacy.isFile){ "Legacy project file is missing." }
+    val bytes=legacy.readBytes();val legacyProject=CanonicalProjectJson.decode(bytes);require(legacyProject.id.value.isNotBlank()&&legacyProject.name.isNotBlank()&&legacyProject.levels.isNotEmpty()){ "Invalid legacy project snapshot." }
+    val legacyNamedProject=legacyProject.copy(name=entry.key)
+    val duplicateCanonical=projects[legacyProject.id.value]
+    if(duplicateCanonical!=null&&duplicateCanonical.name==entry.key&&projectStorage.exists(projectFileName(legacyProject.id.value))&&runCatching{projectRepository.load(projectFileName(legacyProject.id.value))==legacyNamedProject}.getOrDefault(false)){
+     check(prefs.edit().remove(entry.key).commit()){ "Unable to clear migrated legacy index." }
+    }else{
+     val collision=projects.containsKey(legacyProject.id.value)||projectStorage.exists(projectFileName(legacyProject.id.value))
+     val migratedId=if(collision)NasProjectFileIdentity.deterministicLegacyMigrationId(entry.key,bytes)else legacyProject.id.value
+     val migratedProject=legacyProject.copy(id=ModelId(migratedId),name=entry.key)
+     val targetName=projectFileName(migratedId)
+     if(projectStorage.exists(targetName)){
+      val existing=projectRepository.load(targetName)
+      require(existing==migratedProject){ "NAS migration target conflicts with an existing project." }
+     }else projectRepository.save(targetName,migratedProject)
+     val verified=projectRepository.load(targetName);require(verified.id.value==migratedId&&verified.name==entry.key&&verified==migratedProject){ "NAS migration identity read-back mismatch." }
+     check(prefs.edit().putString(projectIndexKey(migratedId),verified.name).remove(entry.key).commit()){ "Unable to commit migrated project index." }
+     projects[migratedId]=SavedProjectEntry(migratedId,verified.name)
+    }
+   }.onFailure{unreadable++}
+  }
+  // Recover valid NAS files whose helper index was interrupted after the atomic file write.
+  val knownIds=projects.keys
+  prefs.all.keys.filter{it.startsWith("project::")}.map{it.removePrefix("project::")}.filter{it !in knownIds}.forEach{id->
+   if(!File(dir,projectFileName(id)).isFile)unreadable++
+  }
+  // Remove only atomic-write temporary files after a process crash; preserve all project files.
+  dir.listFiles()?.filter{it.isFile&&it.name.matches(Regex("[a-f0-9]{64}\\.nas\\.tmp-\\d+"))}?.forEach{it.delete()}
+  return SavedProjectsReadResult(projects.values.sortedWith(compareBy<SavedProjectEntry>{it.name.lowercase()}.thenBy{it.projectId}),unreadable)
  }
- private fun saveSnapshot(name:String,json:String,onPersisted:()->Unit={}){lifecycleScope.launch{val saved=runCatching{withContext(Dispatchers.IO){val bytes=json.toByteArray(Charsets.UTF_8);val project=CanonicalProjectJson.decode(bytes);require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid project snapshot." };val path="${projectFileName(name)}.nagaplas";projectStorage.writeAtomically(path,bytes);require(projectStorage.read(path).contentEquals(bytes)){ "Saved project read-back mismatch." };check(prefs.edit().putString(name,"saved").putString("active_name",name).commit()){ "Unable to persist saved-project index." }}};saved.onSuccess{toast("Сохранено");onPersisted()}.onFailure{toast(it.message?: "Ошибка сохранения")}}}
- private fun loadSavedProject(name:String,done:(String)->Unit){lifecycleScope.launch{val file=File(dir,"${projectFileName(name)}.nagaplas");val result=runCatching{withContext(Dispatchers.IO){require(file.isFile){ "Файл проекта не найден." };val bytes=file.readBytes();val project=CanonicalProjectJson.decode(bytes);require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Файл проекта повреждён или имеет неподдерживаемую структуру." };bytes.toString(Charsets.UTF_8)}};result.onSuccess(done).onFailure{toast(it.message?: "Не удалось открыть проект")}}}
- private fun readImport(uri:Uri,done:(String,String)->Unit){lifecycleScope.launch{val result=runCatching{withContext(Dispatchers.IO){contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:error("Файл пуст")}};result.onSuccess{json->val name=runCatching{JSONObject(json).optString("name").takeIf{it.isNotBlank()}}.getOrNull()?: "Импортированный проект";done(json,name)}.onFailure{toast(it.message?: "Не удалось прочитать файл")}}}
+ private fun saveSnapshot(name:String,json:String,onPersisted:()->Unit={}){lifecycleScope.launch{val saved=runCatching{withContext(Dispatchers.IO){
+  val bytes=json.toByteArray(Charsets.UTF_8);val project=CanonicalProjectJson.decode(bytes)
+  require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid canonical project snapshot." }
+  require(name.trim()==project.name){ "Project name and canonical snapshot name differ." }
+  val path=projectFileName(project.id.value);projectRepository.save(path,project)
+  val verified=projectRepository.load(path);require(verified.id.value==project.id.value&&verified.name==project.name&&verified==project){ "Saved NAS archive read-back mismatch." }
+  check(prefs.edit().putString(projectIndexKey(project.id.value),project.name).putString("active_project_id",project.id.value).remove("active_name").commit()){ "Unable to persist project index." }
+ }};saved.onSuccess{toast("Сохранено");onPersisted()}.onFailure{toast(it.message?: "Ошибка сохранения")}}}
+ private fun loadSavedProject(projectId:String,done:(String,String,String)->Unit){lifecycleScope.launch{
+  val result=runCatching{withContext(Dispatchers.IO){val file=File(dir,projectFileName(projectId));require(file.isFile){ "Файл NAS-проекта не найден." };val project=projectRepository.load(file.name);require(project.id.value==projectId&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "NAS project identity or structure is invalid." };Triple(CanonicalProjectJson.encode(project).toString(Charsets.UTF_8),project.id.value,project.name)}}
+  result.onSuccess{done(it.first,it.second,it.third)}.onFailure{toast(it.message?: "Не удалось открыть проект")}
+ }}
+ private fun readImport(uri:Uri,done:(String,String)->Unit){lifecycleScope.launch{val result=runCatching{withContext(Dispatchers.IO){val bytes=contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("Файл пуст");val isZip=bytes.size>=2&&bytes[0]==0x50.toByte()&&bytes[1]==0x4b.toByte();val json=if(isZip)CanonicalProjectJson.encode(BimobArchiveReader().read(bytes)).toString(Charsets.UTF_8)else bytes.toString(Charsets.UTF_8);val project=CanonicalProjectJson.decode(json.toByteArray(Charsets.UTF_8));require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Импортируемый проект повреждён или не содержит уровня." };json to project.name}};result.onSuccess{done(it.first,it.second)}.onFailure{toast(it.message?: "Не удалось прочитать файл")}}}
+ private fun writeBytes(uri:Uri,bytes:ByteArray){runCatching{contentResolver.openOutputStream(uri,"wt")?.use{it.write(bytes)}?:error("Не удалось записать файл")}.onSuccess{toast("Экспорт готов")}.onFailure{toast(it.message?: "Ошибка экспорта")}}
  private fun writeJson(uri:Uri,json:String){runCatching{contentResolver.openOutputStream(uri,"wt")?.bufferedWriter()?.use{it.write(json)}?:error("Не удалось записать файл")}.onSuccess{toast("Экспорт готов")}.onFailure{toast(it.message?: "Ошибка экспорта")}}
  private fun toast(s:String)=android.widget.Toast.makeText(this,s,android.widget.Toast.LENGTH_SHORT).show()
  private fun applyImmersiveFullscreen(){WindowCompat.setDecorFitsSystemWindows(window,false);if(android.os.Build.VERSION.SDK_INT>=28)window.attributes=window.attributes.apply{layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES};hideSystemBars()}

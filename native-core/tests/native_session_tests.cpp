@@ -5,9 +5,22 @@
 #include <cstring>
 #include <cmath>
 #include <algorithm>
+#include <stdexcept>
 #include <thread>
 #include <atomic>
 int main(){using namespace bimob::bridge;
+ auto identified=createSessionWithIdentity("nas-project-001","HOUSE \"A\" План");assert(identified);
+ auto identifiedSnapshot=exportCanonicalSnapshot(identified);
+ assert(identifiedSnapshot.find("\"projectId\":\"nas-project-001\"")!=std::string::npos);
+ assert(identifiedSnapshot.find("HOUSE \\\"A\\\" План")!=std::string::npos);
+ auto identifiedCall=[&](const char*j){return dispatchCommandJson(identified,j);};
+ assert(identifiedCall(R"({"type":"CreateLevel","id":"identified-level","name":"Ground","elevationMeters":0,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
+ assert(identifiedCall(R"({"type":"Undo"})").find("\"ok\":true")!=std::string::npos);
+ auto afterUndo=exportCanonicalSnapshot(identified);assert(afterUndo.find("nas-project-001")!=std::string::npos&&afterUndo.find("HOUSE \\\"A\\\" План")!=std::string::npos);
+ assert(identifiedCall(R"({"type":"Redo"})").find("\"ok\":true")!=std::string::npos);
+ assert(exportCanonicalSnapshot(identified).find("nas-project-001")!=std::string::npos);
+ assert(destroySession(identified));
+ bool invalidIdentityRejected=false;try{(void)createSessionWithIdentity("","Invalid");}catch(const std::invalid_argument&){invalidIdentityRejected=true;}assert(invalidIdentityRejected);
  auto fresh=createSession();assert(fresh);
  auto freshCall=[&](const char*j){return dispatchCommandJson(fresh,j);};
  assert(freshCall(R"({"type":"CreateWall","id":"W0","levelId":"","startX":0,"startY":0,"endX":2,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":false")!=std::string::npos);

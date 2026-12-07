@@ -1,6 +1,7 @@
 package com.bimob.app.ui.workspace
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Text
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -45,6 +47,8 @@ import com.bimob.app.editor.*
 import com.bimob.app.ui.blueprint.BlueprintTheme
 import com.bimob.app.ui.blueprint.BlueprintPalette
 import kotlin.math.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 private data class WC(val canvas:Color,val panel:Color,val accent:Color,val grid:Color,val major:Color,val dim:Color,val select:Color,val snap:Color,val ink:Color,val muted:Color,val fill:Color)
 private fun wc(p:BlueprintPalette)=when(p.id){
@@ -70,6 +74,47 @@ private val ribbonTools = mapOf(
 private val workspaceTabs = listOf("ГЛАВНАЯ","ПОСТРОЕНИЕ","РЕДАКТИРОВАНИЕ","АРХИТЕКТУРА","BIM","АННОТАЦИИ","СЛОИ","ВИД","ИНСТРУМЕНТЫ")
 private val layers=listOf("A-WALL-MAIN","A-WALL-PART","A-DOOR-WIND","A-GRID-AXIS")
 
+private data class ToolFeedbackInfo(val label:String,val description:String)
+private data class ToolFeedbackEvent(val toolId:String,val longPress:Boolean,val sequence:Int)
+private val toolFeedbackCatalog=mapOf(
+ "SELECT" to ToolFeedbackInfo("Выбор","Выбор и перемещение объектов"),
+ "WALL" to ToolFeedbackInfo("Стена","Создание и редактирование стен"),
+ "ROOM" to ToolFeedbackInfo("Комната","Создание прямоугольной комнаты"),
+ "DOOR" to ToolFeedbackInfo("Дверь","Размещение двери в существующей стене"),
+ "WINDOW" to ToolFeedbackInfo("Окно","Размещение окна в существующей стене"),
+ "LINE" to ToolFeedbackInfo("Линия","Построение прямого отрезка"),
+ "RECT" to ToolFeedbackInfo("Прямоугольник","Построение прямоугольного контура"),
+ "CIRCLE" to ToolFeedbackInfo("Круг","Построение окружности по центру и радиусу"),
+ "ARC" to ToolFeedbackInfo("Дуга","Построение дугового сегмента"),
+ "DIM" to ToolFeedbackInfo("Размер","Создание размерной аннотации"),
+ "MOVE" to ToolFeedbackInfo("Перенос","Перемещение выбранного объекта"),
+ "COPY" to ToolFeedbackInfo("Копия","Создание копии выбранного объекта"),
+ "ROTATE" to ToolFeedbackInfo("Поворот","Поворот выбранного объекта"),
+ "MIRROR" to ToolFeedbackInfo("Зеркало","Отражение объекта относительно оси"),
+ "TRIM" to ToolFeedbackInfo("Обрезать","Обрезка геометрии по границе"),
+ "EXTEND" to ToolFeedbackInfo("Удлинить","Удлинение элемента до границы"),
+ "OFFSET" to ToolFeedbackInfo("Смещение","Создание параллельного смещённого элемента"),
+ "DELETE" to ToolFeedbackInfo("Удалить","Удаление выбранного объекта"),
+ "NODE" to ToolFeedbackInfo("Узлы","Просмотр и редактирование узлов соединения"),
+ "PAN" to ToolFeedbackInfo("Панорама","Перемещение вида рабочего пространства"),
+ "ZOOM" to ToolFeedbackInfo("Масштаб","Изменение масштаба рабочего вида"),
+ "GRID" to ToolFeedbackInfo("Сетка","Показ или скрытие инженерной сетки"),
+ "ORTHO" to ToolFeedbackInfo("Орто","Ограничение построения горизонталью и вертикалью"),
+ "OSNAP" to ToolFeedbackInfo("Привязки","Привязка курсора к узлам и геометрии"),
+ "LAYERS" to ToolFeedbackInfo("Слои","Просмотр и управление слоями чертежа"),
+ "MATERIAL" to ToolFeedbackInfo("Материал","Назначение материала элементу"),
+ "TABLE" to ToolFeedbackInfo("Стол","Размещение мебельного объекта «Стол»"),
+ "BED" to ToolFeedbackInfo("Кровать","Размещение мебельного объекта «Кровать»"),
+ "SOFA" to ToolFeedbackInfo("Диван","Размещение мебельного объекта «Диван»"),
+ "WARDROBE" to ToolFeedbackInfo("Шкаф","Размещение мебельного объекта «Шкаф»"),
+ "TOILET" to ToolFeedbackInfo("Унитаз","Размещение сантехнического объекта «Унитаз»"),
+ "SINK" to ToolFeedbackInfo("Раковина","Размещение сантехнического объекта «Раковина»"),
+ "BATH" to ToolFeedbackInfo("Ванна","Размещение сантехнического объекта «Ванна»"),
+ "SHOWER" to ToolFeedbackInfo("Душ","Размещение сантехнического объекта «Душ»"),
+ "CENTER" to ToolFeedbackInfo("Центр","Центрирование вида по рабочей области"),
+ "VIEW3D" to ToolFeedbackInfo("3D","Переключение на трёхмерный вид"),
+ "SETTINGS" to ToolFeedbackInfo("Настройки","Настройка параметров рабочего пространства")
+)
 private data class WorkspaceTool(val id:String,val label:String,val glyph:String,val implemented:Boolean)
 private val nagaplasTools=listOf(
  WorkspaceTool("SELECT","Выбор","SELECT",true),WorkspaceTool("WALL","Стена","WALL",true),
@@ -97,22 +142,26 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
  var activeTool by remember{mutableStateOf("SELECT")};var cursor by remember{mutableStateOf(Vec2(0.0,0.0))}
  var menu by remember{mutableStateOf(false)};var infoMenu by remember{mutableStateOf(false)};var catalogMenu by remember{mutableStateOf(false)}
  var gridOn by remember{mutableStateOf(true)};var ortho by remember{mutableStateOf(true)};var snap by remember{mutableStateOf(true)}
- var pendingPoint by remember{mutableStateOf<Vec2?>(null)};var catalogChoice by remember{mutableStateOf("TABLE")};var layer by remember{mutableStateOf("A-WALL-MAIN")}
+ var pendingPoint by remember{mutableStateOf<Vec2?>(null)};var pendingResolvedEndpoint by remember{mutableStateOf<Vec2?>(null)};var catalogChoice by remember{mutableStateOf("TABLE")};var layer by remember{mutableStateOf("A-WALL-MAIN")}
  var status by remember{mutableStateOf("ГОТОВ")};var showThemes by remember{mutableStateOf(false)}
+ var toolFeedback by remember{mutableStateOf<ToolFeedbackEvent?>(null)};var toolFeedbackSequence by remember{mutableIntStateOf(0)}
+ fun showToolFeedback(toolId:String,longPress:Boolean):Int{toolFeedbackSequence++;toolFeedback=ToolFeedbackEvent(toolId,longPress,toolFeedbackSequence);return toolFeedbackSequence}
+ LaunchedEffect(toolFeedback?.sequence){val event=toolFeedback?:return@LaunchedEffect;if(event.longPress)return@LaunchedEffect;delay(1000L);if(toolFeedback?.sequence==event.sequence)toolFeedback=null}
+ val nodeHitRadiusPx=with(LocalDensity.current){32.dp.toPx()}
  var moveGesture by remember{mutableStateOf<Pair<String,String>?>(null)};var selectedNodeId by remember{mutableStateOf<String?>(null)};var cursorMarkerVisible by remember{mutableStateOf(false)}
  BoxWithConstraints(Modifier.fillMaxSize().background(c.canvas)){
   val cw=maxWidth/104;val ch=maxHeight/48
   fun at(col:Int,row:Int,w:Int,h:Int)=Modifier.offset(cw*col,ch*row).size(cw*w,ch*h)
   fun toolRegion(i:Int)=NagaplasWorkspaceLayout.tools[i].rect
   // Q0001: the full registered A1:L3 region is one brand/menu hit target.
-  Box(at(0,0,12,3).background(c.panel).border(.5.dp,c.grid).clickable{menu=!menu},Alignment.Center){BrandMark(c)}
+  Box(at(0,0,12,3).background(c.panel).border(.5.dp,c.grid).clickable{menu=!menu},Alignment.Center){Row(Modifier.fillMaxSize().padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center){BrandMark(c);Text("NAGAPLAS",color=c.ink,fontSize=8.sp,fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,maxLines=1)}}
   // Reserved cells are intentionally left empty.
   val quick=listOf("SELECT","WALL","ROOM","DOOR","WINDOW","CATALOG","SAVE")
   val quickRects=listOf(20,27,34,41,55,62,69)
   quick.forEachIndexed{i,tool->val col=quickRects[i];val label=when(tool){"SELECT"->"ВЫБОР";"WALL"->"СТЕНА";"ROOM"->"КОМНАТА";"DOOR"->"ДВЕРЬ";"WINDOW"->"ОКНО";"CATALOG"->"КАТАЛОГ";else->"СОХРАНИТЬ"}
    Box(at(col,0,7,3).background(if(activeTool==tool)c.accent.copy(alpha=.12f)else c.panel).border(.5.dp,if(activeTool==tool)c.accent else c.grid).clickable{if(tool=="SAVE")onSave()else if(tool=="CATALOG"){catalogMenu=true;activeTool="CATALOG"}else activeTool=tool},Alignment.Center){Txt(label,c.ink,6.sp,center=true,max=1)}
   }
-  Box(at(48,0,7,3).background(c.panel).border(.5.dp,c.grid),Alignment.Center){Txt((if(projectName.endsWith(".nagaplas"))projectName else "$projectName.nagaplas")+(if(state.canUndo)" *" else ""),c.ink,6.sp,max=1,center=true)}
+  Box(at(48,0,7,3).background(c.panel).border(.5.dp,c.grid),Alignment.Center){Txt((if(projectName.endsWith(".nas"))projectName else "$projectName.nas")+(if(state.canUndo)" *" else ""),c.ink,6.sp,max=1,center=true)}
   // Top command group coordinates from Q0011–Q0014.
   val commandButtons=listOf(76 to "DELETE",83 to "REDO",90 to "UNDO")
   commandButtons.forEach{(col,cmd)->Box(at(col,0,7,3).background(c.panel).border(.5.dp,c.grid).clickable{when(cmd){"DELETE"->editor.deleteSelection();"REDO"->editor.redo();"UNDO"->editor.undo()}},Alignment.Center){CadVectorIcon(cadGlyph(cmd),c.accent,iconSizeDp=14f)}}
@@ -123,7 +172,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   nagaplasTools.forEachIndexed{i,t->val r=toolRegion(i);val isActive=activeTool==t.id
    Box(at(r.left,r.top,r.width,r.height).background(if(isActive)c.accent.copy(alpha=.12f)else c.panel).border(if(isActive)1.dp else .4.dp,if(isActive)c.accent else c.grid)
     .semantics{contentDescription=t.label;role=androidx.compose.ui.semantics.Role.Button;selected=isActive}
-    .clickable{if(!t.implemented){status="ИНСТРУМЕНТ «${t.label}» ЕЩЁ НЕ РЕАЛИЗОВАН";return@clickable};when(t.id){"GRID"->gridOn=!gridOn;"ORTHO"->ortho=!ortho;"OSNAP"->snap=!snap;"ZOOM"->{editor.setCamera(camera.zoom*1.25f,camera.panX,camera.panY);activeTool=t.id};"DELETE"->editor.deleteSelection();in nagaplasCatalog.keys->{catalogChoice=t.id;catalogMenu=true;activeTool="CATALOG"};else->{activeTool=t.id;pendingPoint=null;status=t.label.uppercase()}}},Alignment.Center){
+    .pointerInput(t.id,t.implemented,camera.zoom){awaitEachGesture{val down=awaitFirstDown(requireUnconsumed=false);val outcome=withTimeoutOrNull(500L){while(true){val event=awaitPointerEvent();val change=event.changes.firstOrNull{it.id==down.id}?:return@withTimeoutOrNull 2;if(!change.pressed)return@withTimeoutOrNull 1;if((change.position-down.position).getDistance()>viewConfiguration.touchSlop)return@withTimeoutOrNull 2};2};if(outcome==null){val seq=showToolFeedback(t.id,true);var held=true;while(held){val event=awaitPointerEvent();val change=event.changes.firstOrNull{it.id==down.id};if(change==null||!change.pressed||(change.position-down.position).getDistance()>viewConfiguration.touchSlop)held=false else change.consume()};if(toolFeedback?.sequence==seq)toolFeedback=null}else if(outcome==1){showToolFeedback(t.id,false);if(!t.implemented){status="ИНСТРУМЕНТ «${t.label}» ЕЩЁ НЕ РЕАЛИЗОВАН"}else when(t.id){"GRID"->gridOn=!gridOn;"ORTHO"->{ortho=!ortho;pendingPoint?.let{start->pendingResolvedEndpoint=if(activeTool=="WALL"||activeTool=="LINE")resolveWallEndpoint(start,cursor,ortho)else cursor}};"OSNAP"->snap=!snap;"ZOOM"->{pendingPoint=null;pendingResolvedEndpoint=null;cursorMarkerVisible=false;editor.setCamera(camera.zoom*1.25f,camera.panX,camera.panY);activeTool=t.id};"DELETE"->{pendingPoint=null;pendingResolvedEndpoint=null;cursorMarkerVisible=false;editor.deleteSelection()};in nagaplasCatalog.keys->{pendingPoint=null;pendingResolvedEndpoint=null;cursorMarkerVisible=false;catalogChoice=t.id;catalogMenu=true;activeTool="CATALOG"};else->{activeTool=t.id;pendingPoint=null;pendingResolvedEndpoint=null;cursorMarkerVisible=false;status=t.label.uppercase()}}}else{var held=true;while(held){val event=awaitPointerEvent();val change=event.changes.firstOrNull{it.id==down.id};if(change==null||!change.pressed)held=false else change.consume()}}}},Alignment.Center){
     CadVectorIcon(cadGlyph(t.glyph),if(!t.implemented)c.muted else if(isActive)c.accent else c.ink,iconSizeDp=12f)
    }
   }
@@ -141,14 +190,14 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   }
   // Main viewport is M7:CN45. It is not inset by old side-panel padding.
   Box(at(12,6,80,39).background(c.canvas).border(.5.dp,c.grid)){
-   VectorCanvas(Modifier.fillMaxSize(),c,g,state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,snap,ortho,selectedNodeId?.takeIf{id->state.topology?.nodes?.any{it.id==id}==true},cursorMarkerVisible,{cursor=it;cursorMarkerVisible=true},{centroid,pan,zoomFactor,width,height->val v=transformViewport(camera.zoom,camera.panX,camera.panY,centroid.x,centroid.y,pan.x,pan.y,zoomFactor,width,height);editor.setCamera(v.zoom,v.panX,v.panY)},{p->
+   VectorCanvas(Modifier.fillMaxSize(),c,g,state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,pendingResolvedEndpoint,snap,ortho,selectedNodeId?.takeIf{id->state.topology?.nodes?.any{it.id==id}==true},cursorMarkerVisible,{p->cursor=p;cursorMarkerVisible=true;pendingPoint?.let{start->pendingResolvedEndpoint=if(activeTool=="WALL"||activeTool=="LINE")resolveWallEndpoint(start,p,ortho)else p}},{centroid,pan,zoomFactor,width,height->val v=transformViewport(camera.zoom,camera.panX,camera.panY,centroid.x,centroid.y,pan.x,pan.y,zoomFactor,width,height);editor.setCamera(v.zoom,v.panX,v.panY)},{p->
     when(activeTool){
-     "WALL","LINE"->{val first=pendingPoint;if(first==null){pendingPoint=p;status="УКАЖИТЕ КОНЕЧНУЮ ТОЧКУ"}else{val q=resolveWallEndpoint(first,p,ortho);editor.createWall(first.x,first.y,q.x,q.y,.2, "ОСЬ");pendingPoint=null;cursorMarkerVisible=false;status="СТЕНА СОЗДАНА"}}
-     "ROOM","RECT"->{val first=pendingPoint;if(first==null){pendingPoint=p;status="УКАЖИТЕ ПРОТИВОПОЛОЖНЫЙ УГОЛ"}else{val x=min(first.x,p.x);val y=min(first.y,p.y);editor.createRoom(x,y,abs(p.x-first.x),abs(p.y-first.y),.2,"ОСЬ");pendingPoint=null;cursorMarkerVisible=false;status="КОМНАТА СОЗДАНА"}}
+     "WALL","LINE"->{val first=pendingPoint;if(first==null){pendingPoint=p;pendingResolvedEndpoint=resolveWallEndpoint(p,cursor,ortho);status="УКАЖИТЕ КОНЕЧНУЮ ТОЧКУ"}else{val q=pendingResolvedEndpoint?:resolveWallEndpoint(first,p,ortho);editor.createWall(first.x,first.y,q.x,q.y,.2, "ОСЬ");pendingPoint=null;pendingResolvedEndpoint=null;cursorMarkerVisible=false;status="СТЕНА СОЗДАНА"}}
+     "ROOM","RECT"->{val first=pendingPoint;if(first==null){pendingPoint=p;pendingResolvedEndpoint=p;status="УКАЖИТЕ ПРОТИВОПОЛОЖНЫЙ УГОЛ"}else{val x=min(first.x,p.x);val y=min(first.y,p.y);editor.createRoom(x,y,abs(p.x-first.x),abs(p.y-first.y),.2,"ОСЬ");pendingPoint=null;pendingResolvedEndpoint=null;cursorMarkerVisible=false;status="КОМНАТА СОЗДАНА"}}
      "DOOR"->{if(editor.createOpening("DOOR",p.x,p.y))status="ДВЕРЬ РАЗМЕЩЕНА" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ДВЕРИ"}
      "WINDOW"->{if(editor.createOpening("WINDOW",p.x,p.y))status="ОКНО РАЗМЕЩЕНО" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ОКНА"}
      "CATALOG"->{val preset=nagaplasCatalog[catalogChoice]?:CatalogPreset.TABLE;editor.createCatalog(preset,p.x,p.y,0.0);status="ОБЪЕКТ ДОБАВЛЕН"}
-     else->{val node=nearestTopologyNodeHit(p,state.topology?.nodes.orEmpty(),camera.zoom,24f);if(node!=null){selectedNodeId=node.id;status="УЗЕЛ ${node.id} · DEG ${node.degree}"}else{selectedNodeId=null;editor.selectAt(p.x,p.y);status=if(state.selection==null)"ВЫБОР" else"ОБЪЕКТ ВЫБРАН"}}
+     else->{val node=nearestTopologyNodeHit(p,state.topology?.nodes.orEmpty(),camera.zoom,nodeHitRadiusPx);if(node!=null){selectedNodeId=node.id;status="УЗЕЛ ${node.id} · DEG ${node.degree}"}else{selectedNodeId=null;editor.selectAt(p.x,p.y);status=if(state.selection==null)"ВЫБОР" else"ОБЪЕКТ ВЫБРАН"}}
     }
    },
    onWorldDragStart = { p ->
@@ -196,14 +245,15 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
    Txt("1:${"%.1f".format(camera.zoom)}",c.muted,5.sp);Txt(if(state.canUndo)"●"else"○",c.accent,5.sp)
   }
   if(menu)Box(at(0,3,12,9).background(c.panel).border(1.dp,c.accent).padding(2.dp)){
-   Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(1.dp)){listOf("Новый","Проекты","Сохранить","Экспорт","Импорт","Настройка","Выход").forEach{item->Box(Modifier.weight(1f).fillMaxWidth().background(c.canvas).clickable{menu=false;when(item){"Новый"->onNewProject();"Проекты"->onProjects();"Сохранить"->onSave();"Экспорт"->onExport();"Импорт"->onImport();"Настройка"->onSettings();"Выход"->onBack()}},Alignment.CenterStart){Txt(item,c.ink,6.sp,Modifier.padding(start=3.dp))}}}
+   Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(1.dp)){listOf("Новый","Проекты","Сохранить","Экспорт","Импорт","Настройка","Выход").forEach{item->Box(Modifier.weight(1f).fillMaxWidth().background(c.canvas).clickable{menu=false;when(item){"Новый"->onNewProject();"Проекты"->onProjects();"Сохранить"->onSave();"Экспорт"->onExport();"Импорт"->onImport();"Настройка"->onSettings();"Выход"->onBack()}},Alignment.CenterStart){Text(item,color=c.ink,fontSize=8.sp,maxLines=1,modifier=Modifier.padding(start=4.dp))}}}
   }
-  if(showThemes)Box(at(97,3,7,5).background(c.panel).border(1.dp,c.accent).padding(2.dp)){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(1.dp)){BlueprintTheme.palettes.forEach{theme->Box(Modifier.weight(1f).fillMaxWidth().clickable{BlueprintTheme.select(theme);showThemes=false}.background(if(BlueprintTheme.active.value==theme)c.accent.copy(alpha=.15f)else c.canvas),Alignment.CenterStart){Txt(theme.label,c.ink,5.sp,Modifier.padding(start=2.dp))}}}}
+  if(showThemes)Box(at(84,3,20,12).background(c.panel).border(1.dp,c.accent).padding(2.dp)){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(1.dp)){BlueprintTheme.palettes.forEach{theme->Box(Modifier.weight(1f).fillMaxWidth().clickable{BlueprintTheme.select(theme);showThemes=false}.background(if(BlueprintTheme.active.value==theme)c.accent.copy(alpha=.15f)else c.canvas),Alignment.CenterStart){Text(theme.label,color=if(BlueprintTheme.active.value==theme)c.accent else c.ink,fontSize=8.sp,maxLines=1,modifier=Modifier.padding(start=4.dp))}}}}
   if(catalogMenu)Box(at(35,12,22,18).background(c.panel).border(1.dp,c.accent).padding(2.dp)){Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(1.dp)){nagaplasCatalog.forEach{(key,preset)->Box(Modifier.fillMaxWidth().height(22.dp).clickable{catalogChoice=key;catalogMenu=false;activeTool="CATALOG";status="ВЫБЕРИТЕ ТОЧКУ РАЗМЕЩЕНИЯ: ${preset.label}"}.background(c.canvas),Alignment.CenterStart){Txt(preset.label,c.ink,6.sp,Modifier.padding(start=2.dp))};Box(Modifier.fillMaxWidth().height(20.dp).clickable{catalogMenu=false},Alignment.Center){Txt("ЗАКРЫТЬ",c.muted,5.sp)}}}}
   if(infoMenu)Box(at(92,6,12,7).background(c.panel).border(1.dp,c.accent).padding(2.dp)){Column{listOf("Инспектор","Настройки","Скрыть панель").forEach{Box(Modifier.fillMaxWidth().height(22.dp).clickable{infoMenu=false;when(it){"Настройки"->onSettings();"Скрыть панель"->status="СВОРАЧИВАНИЕ ПАНЕЛИ: ПОСЛЕДУЮЩИЙ ЭТАП"}},Alignment.CenterStart){Txt(it,c.ink,5.sp,Modifier.padding(2.dp))}}}}
+   toolFeedback?.let{event->val tool=toolFeedbackCatalog[event.toolId];if(tool!=null)Box(at(38,42,28,3).background(c.panel).border(1.dp,c.accent),Alignment.Center){Text(if(event.longPress)tool.description else tool.label,color=c.ink,fontSize=8.sp,maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=androidx.compose.ui.text.style.TextAlign.Center)}}
  }
 }
-@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,nodes:List<NativeTopologyNode>,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,snapEnabled:Boolean,ortho:Boolean,selectedNodeId:String?,cursorMarkerVisible:Boolean,onCursor:(Vec2)->Unit,onViewportTransform:(Offset,Offset,Float,Float,Float)->Unit,onWorldTap:(Vec2)->Unit,onWorldDragStart:(Vec2)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
+@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,nodes:List<NativeTopologyNode>,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,pendingEndpoint:Vec2?,snapEnabled:Boolean,ortho:Boolean,selectedNodeId:String?,cursorMarkerVisible:Boolean,onCursor:(Vec2)->Unit,onViewportTransform:(Offset,Offset,Float,Float,Float)->Unit,onWorldTap:(Vec2)->Unit,onWorldDragStart:(Vec2)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
  val latestWorldTap by rememberUpdatedState(onWorldTap)
  val latestViewportTransform by rememberUpdatedState(onViewportTransform)
  val latestGeometry by rememberUpdatedState(g)
@@ -214,7 +264,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
  val latestWorldDrag by rememberUpdatedState(onWorldDrag)
  val latestWorldDragEnd by rememberUpdatedState(onWorldDragEnd)
  val latestWorldDragCancel by rememberUpdatedState(onWorldDragCancel)
- Canvas(modifier
+ Canvas(modifier.clipToBounds()
   .pointerInput(Unit){awaitEachGesture{awaitFirstDown(requireUnconsumed=false);var event=awaitPointerEvent();while(event.changes.count{it.pressed}<2){if(event.changes.none{it.pressed})return@awaitEachGesture;event=awaitPointerEvent()};do{if(event.changes.count{it.pressed}>=2){val active=event.changes.filter{it.pressed};val cx=active.map{it.position.x}.average().toFloat();val cy=active.map{it.position.y}.average().toFloat();val px0=active.map{it.previousPosition.x}.average().toFloat();val py0=active.map{it.previousPosition.y}.average().toFloat();val currentSpan=active.map{hypot(it.position.x-cx,it.position.y-cy)}.average().toFloat();val previousSpan=active.map{hypot(it.previousPosition.x-px0,it.previousPosition.y-py0)}.average().toFloat();val factor=if(previousSpan>0f)currentSpan/previousSpan else 1f;latestViewportTransform(Offset(cx,cy),Offset(cx-px0,cy-py0),factor,size.width.toFloat(),size.height.toFloat());active.forEach{it.consume()}};event=awaitPointerEvent()}while(event.changes.any{it.pressed})}}
   .pointerInput(zoom,px,py,snapEnabled){
    detectDragGestures(onDragStart={position->
@@ -236,8 +286,8 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   g?.walls?.forEach{w->val path=Path().apply{w.corners.forEachIndexed{i,v->val q=s(v);if(i==0)moveTo(q.x,q.y)else lineTo(q.x,q.y)};close()};drawPath(path,if(w.id==selected)c.select.copy(alpha=.18f)else c.fill);clipPath(path){val xs=w.corners.map{ s(it).x };val ys=w.corners.map{ s(it).y };val left=xs.minOrNull()?:0f;val right=xs.maxOrNull()?:0f;val top=ys.minOrNull()?:0f;val bottom=ys.maxOrNull()?:0f;var hx=left-(bottom-top);while(hx<right){drawLine(if(w.id==selected)c.select.copy(alpha=.5f)else c.ink.copy(alpha=.42f),Offset(hx,top),Offset(hx+(bottom-top),bottom),.55f);hx+=5f}};drawPath(path,if(w.id==selected)c.select else c.ink,style=Stroke(if(weight)1.8f else .9f));val a=s(w.axisStart);val b=s(w.axisEnd);drawLine(if(w.id==selected)c.select else c.dim,a,b,.65f,pathEffect=PathEffect.dashPathEffect(floatArrayOf(7f,4f,2f,4f)));if(w.id==selected)listOf(a,b).forEach{drawRect(c.select,Offset(it.x-3,it.y-3),Size(6f,6f))}}
   g?.openings?.forEach{o->val wall=g.walls.firstOrNull{it.id==o.hostWallId}?:return@forEach;val dx=wall.axisEnd.x-wall.axisStart.x;val dy=wall.axisEnd.y-wall.axisStart.y;val len=hypot(dx,dy);if(len>1e-6){val ux=dx/len;val uy=dy/len;val a=s(Vec2(o.center.x-ux*o.width/2,o.center.y-uy*o.width/2));val b=s(Vec2(o.center.x+ux*o.width/2,o.center.y+uy*o.width/2));drawLine(c.canvas,a,b,5f);drawLine(c.dim,a,b,.8f);if(o.kind=="WINDOW"){val n=Offset(-(b.y-a.y)*.07f,(b.x-a.x)*.07f);drawLine(c.dim,a+n,b+n,.8f);drawLine(c.dim,a-n,b-n,.8f)}else drawArc(c.dim,0f,90f,false,Offset(a.x-(o.width*zoom).toFloat(),a.y-(o.width*zoom).toFloat()),Size((o.width*zoom*2).toFloat(),(o.width*zoom*2).toFloat()),style=Stroke(.7f))}}
   g?.catalog?.forEach{o->val q=s(o.center);drawRect(c.dim,Offset(q.x-(o.width*zoom/2).toFloat(),q.y-(o.depth*zoom/2).toFloat()),Size((o.width*zoom).toFloat(),(o.depth*zoom).toFloat()),style=Stroke(1f))}
-  nodes.forEach{node->val point=s(Vec2(node.xMeters,node.yMeters));val chosen=node.id==selectedNodeId;drawCircle(if(chosen)c.accent else c.snap,if(node.degree>=3)8f else 6.5f,point,style=Stroke(if(chosen)2f else 1.6f));drawCircle(if(chosen)c.accent else c.snap,if(node.degree>=3)3f else 2.2f,point);if(chosen)drawCircle(c.accent,12f,point,style=Stroke(1.3f))}
-  val q=s(cursor);val previewEnd=pendingStart?.let{resolveWallEndpoint(it,cursor,ortho)}?:cursor;val previewScreen=s(previewEnd);pendingStart?.let{start->val p=s(start);drawLine(c.snap,p,previewScreen,1f,pathEffect=PathEffect.dashPathEffect(floatArrayOf(5f,4f)));drawCircle(c.snap,5f,p,style=Stroke(1.4f))};if(cursorMarkerVisible||pendingStart!=null)drawCircle(c.snap,if(pendingStart!=null)5f else 4f,previewScreen,style=Stroke(1.4f));val u=Offset(22f,size.height-22f);drawLine(c.accent,u,u+Offset(22f,0f),1.4f);drawLine(c.snap,u,u+Offset(0f,-22f),1.4f)
+  nodes.forEach{node->val point=s(Vec2(node.xMeters,node.yMeters));val chosen=node.id==selectedNodeId;drawCircle(if(chosen)c.accent else c.snap,if(node.degree>=3)9.dp.toPx() else 7.dp.toPx(),point,style=Stroke(if(chosen)2.dp.toPx() else 1.6.dp.toPx()));drawCircle(if(chosen)c.accent else c.snap,if(node.degree>=3)4.dp.toPx() else 3.dp.toPx(),point);if(chosen)drawCircle(c.accent,16.dp.toPx(),point,style=Stroke(1.3.dp.toPx()))}
+  val q=s(cursor);val previewEnd=pendingStart?.let{pendingEndpoint?:cursor}?:cursor;val previewScreen=s(previewEnd);pendingStart?.let{start->val p=s(start);drawLine(c.snap,p,previewScreen,1f,pathEffect=PathEffect.dashPathEffect(floatArrayOf(5f,4f)));drawCircle(c.snap,5f,p,style=Stroke(1.4f))};if(cursorMarkerVisible||pendingStart!=null)drawCircle(c.snap,if(pendingStart!=null)5f else 4f,previewScreen,style=Stroke(1.4f));val u=Offset(22f,size.height-22f);drawLine(c.accent,u,u+Offset(22f,0f),1.4f);drawLine(c.snap,u,u+Offset(0f,-22f),1.4f)
  }
 }
 @Composable private fun Properties(modifier:Modifier,c:WC,g:TypedGeometry?,sel:EditorSelection?,degree:Map<String,Int>,vm:NativeEditorViewModel,layer:String,layers:List<String>,choose:(String)->Unit,debug:()->Unit,onThickness:(Double)->Unit){

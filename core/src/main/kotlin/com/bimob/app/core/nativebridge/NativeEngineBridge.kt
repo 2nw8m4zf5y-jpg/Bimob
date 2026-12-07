@@ -93,6 +93,7 @@ object NativeEngineBridge {
     }
 
     fun createSession(): Long = guarded(0L) { nativeCreateSession() }
+    fun createSessionWithIdentity(projectId:String,projectName:String):Long = guarded(0L) { nativeCreateSessionWithIdentity(projectId,projectName) }
     fun destroySession(handle: Long) { guarded(Unit) { nativeDestroySession(handle) } }
     fun dispatchCommandJson(handle: Long, commandJson: String): String =
         guarded("""{"ok":false,"error":"JNI command invocation failed safely"}""") {
@@ -116,6 +117,7 @@ object NativeEngineBridge {
     fun commitGesture(handle: Long, gestureId: String): Boolean = guarded(false) { nativeCommitGesture(handle, gestureId) }
     fun cancelGesture(handle: Long, gestureId: String): Boolean = guarded(false) { nativeCancelGesture(handle, gestureId) }
     private external fun nativeCreateSession(): Long
+    private external fun nativeCreateSessionWithIdentity(projectId:String,projectName:String):Long
     private external fun nativeDestroySession(handle: Long)
     private external fun nativeDispatchCommandJson(handle: Long, commandJson: String): String
     private external fun nativeExportCanonicalSnapshot(handle: Long): String

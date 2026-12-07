@@ -16,6 +16,9 @@ jstring safeError(JNIEnv* e,const char* message){return toJString(e,std::string(
 extern "C" JNIEXPORT jlong JNICALL Java_com_bimob_app_core_nativebridge_NativeEngineBridge_nativeCreateSession(JNIEnv* e,jobject){
  try{return static_cast<jlong>(bimob::bridge::createSession());}catch(...){return 0;}
 }
+extern "C" JNIEXPORT jlong JNICALL Java_com_bimob_app_core_nativebridge_NativeEngineBridge_nativeCreateSessionWithIdentity(JNIEnv* e,jobject,jstring projectId,jstring projectName){
+ try{return static_cast<jlong>(bimob::bridge::createSessionWithIdentity(fromJString(e,projectId),fromJString(e,projectName)));}catch(...){return 0;}
+}
 extern "C" JNIEXPORT void JNICALL Java_com_bimob_app_core_nativebridge_NativeEngineBridge_nativeDestroySession(JNIEnv*,jobject,jlong h){
  try{(void)bimob::bridge::destroySession(static_cast<std::uint64_t>(h));}catch(...){}
 }

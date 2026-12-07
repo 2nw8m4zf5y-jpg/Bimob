@@ -139,6 +139,10 @@ class ProjectRepository(private val storage:AtomicStorage,private val writer:Bim
         val bytes=writer.write(project)
         val staged=reader.read(bytes);require(staged==project){"Staged archive round-trip mismatch."}
         storage.writeAtomically(path,bytes)
+        val readBack=storage.read(path)
+        require(readBack.contentEquals(bytes)){"Project archive read-back bytes mismatch."}
+        val verified=reader.read(readBack)
+        require(verified==project){"Project archive read-back model mismatch."}
         val digest=sha(bytes)
         var warning:String?=null
         try{journal?.compact(project.id.value,digest,project.schemaVersion)}catch(e:Exception){warning=e.message?:e.javaClass.simpleName}

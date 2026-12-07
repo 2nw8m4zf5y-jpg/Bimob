@@ -30,8 +30,8 @@ import com.bimob.app.ui.blueprint.LocalBlueprintPalette
 
 data class LauncherModuleSpec(val code:String,val statusBadge:String,val title:String,val subtitle:String,val actionLabel:String,val isActive:Boolean,val iconType:Int)
 fun launcherModuleSpecs()=listOf(
- LauncherModuleSpec("01","NEW","НОВЫЙ ПРОЕКТ","CAD · BIM · 3D","СОЗДАТЬ →",true,8),
- LauncherModuleSpec("02","SAVED","МОИ ПРОЕКТЫ","СОХРАНЁННЫЕ ПРОЕКТЫ","ОТКРЫТЬ →",true,1),
+ LauncherModuleSpec("01","ACTIVE","НОВЫЙ ПРОЕКТ","CAD · BIM · 3D","СОЗДАТЬ →",true,8),
+ LauncherModuleSpec("02","ACTIVE","МОИ ПРОЕКТЫ","СОХРАНЁННЫЕ ПРОЕКТЫ","ОТКРЫТЬ →",true,1),
  LauncherModuleSpec("03","PLANNED","УЗЛЫ И КМ","СОПРЯЖЕНИЯ · ФАСОНКИ","ЗАПЛАНИРОВАНО",false,2),
  LauncherModuleSpec("04","PLANNED","2D ЛИСТЫ ГОСТ","ПЛАНЫ · РАЗРЕЗЫ","ЗАПЛАНИРОВАНО",false,3),
  LauncherModuleSpec("05","PLANNED","РАСЧЁТ МКЭ","АНАЛИЗ КОНСТРУКЦИЙ","ЗАПЛАНИРОВАНО",false,4),
@@ -46,13 +46,13 @@ fun launcherModuleSpecs()=listOf(
  BoxWithConstraints(modifier.fillMaxSize().background(p.bgPrimary).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal=10.dp,vertical=6.dp)){
   val gap=if(maxWidth>900.dp)24.dp else 12.dp
   Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
-   HeaderBar("NAGAPLAS · ИНЖЕНЕРНЫЕ МОДУЛИ","CORE: C++20 · READY  |  ${versionLabel}",currentTheme,onSelectTheme,p,Modifier.height(44.dp))
+   HeaderBar("NAGAPLAS · ИНЖЕНЕРНЫЕ МОДУЛИ","CORE: C++20 · ГОТОВО  |  ${versionLabel}",currentTheme,onSelectTheme,p,Modifier.height(44.dp))
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(gap)){
     for(row in 0..2) Row(Modifier.weight(1f).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(gap)){
      for(col in 0..2){val spec=launcherModuleSpecs()[row*3+col];ModuleTile(spec,p,Modifier.weight(1f).fillMaxHeight(),onClick={if(spec.code=="09")onOpenSettings() else if(spec.code=="01")onOpenCadFacade() else if(spec.code=="02")onOpenProjects()})}
     }
    }
-   Text("NAGAPLAS.H-UI-005 ВО · ENGINEERING MODULE MATRIX",color=p.textMuted,fontSize=8.sp,fontFamily=FontFamily.Monospace,modifier=Modifier.align(Alignment.End))
+   Text("NAGAPLAS.H-UI-005 ВО · ИНЖЕНЕРНАЯ МАТРИЦА",color=p.textMuted,fontSize=8.sp,fontFamily=FontFamily.Monospace,modifier=Modifier.align(Alignment.End))
   }
  }
 }
@@ -68,9 +68,10 @@ fun launcherModuleSpecs()=listOf(
 }
 @Composable internal fun ModuleTile(spec:LauncherModuleSpec,p:BlueprintPalette,modifier:Modifier=Modifier,onClick:()->Unit,enabled:Boolean=spec.isActive){
  val active=spec.statusBadge=="ACTIVE";val stageH=spec.statusBadge=="STAGE H";val stageI=spec.statusBadge=="STAGE I"
+ val badgeText=when(spec.statusBadge){"ACTIVE"->"АКТИВЕН";"NEW"->"НОВЫЙ";"SAVED"->"СОХРАНЁННЫЕ";"PLANNED"->"ЗАПЛАНИРОВАНО";"STAGE H"->"ЭТАП H";"STAGE I"->"ЭТАП I";"SETTINGS"->"НАСТРОЙКИ";else->spec.statusBadge}
  val edge=when{active->Color(0xFF4DE8F4);stageH->Color(0xFFF2B949);stageI->Color(0xFF2C5E8A);else->Color(0xFF2C5E8A)}
  Column(modifier.background(p.bgPrimary).then(if(active)Modifier.border(2.dp,edge) else Modifier.drawBehind { val dash=7.dp.toPx();val space=5.dp.toPx();val sw=1.dp.toPx();var x=0f;while(x<size.width){drawLine(edge,Offset(x,0f),Offset((x+dash).coerceAtMost(size.width),0f),sw,StrokeCap.Butt);drawLine(edge,Offset(x,size.height),Offset((x+dash).coerceAtMost(size.width),size.height),sw,StrokeCap.Butt);x+=dash+space};var y=0f;while(y<size.height){drawLine(edge,Offset(0f,y),Offset(0f,(y+dash).coerceAtMost(size.height)),sw,StrokeCap.Butt);drawLine(edge,Offset(size.width,y),Offset(size.width,(y+dash).coerceAtMost(size.height)),sw,StrokeCap.Butt);y+=dash+space} }).clickable(enabled=enabled,onClick=onClick)){
-  Row(Modifier.fillMaxWidth().background(if(active)Color(0xFF123852)else p.bgSurface).padding(horizontal=6.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically){Text(if(active)"● ${spec.code} · ${spec.statusBadge}" else "${spec.code} · ${spec.statusBadge}",fontSize=8.sp,fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,color=edge,maxLines=1,overflow=TextOverflow.Ellipsis)}
+  Row(Modifier.fillMaxWidth().background(if(active)Color(0xFF123852)else p.bgSurface).padding(horizontal=6.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically){Text(if(active)"● ${spec.code} · $badgeText" else "${spec.code} · ${spec.statusBadge}",fontSize=8.sp,fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,color=edge,maxLines=1,overflow=TextOverflow.Ellipsis)}
   Column(Modifier.fillMaxSize().padding(horizontal=5.dp,vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceEvenly){
    ModuleGlyph(spec.iconType,if(active||stageI)Color(0xFF4DE8F4)else if(stageH)Color(0xFFF2B949)else Color(0xFF6E92B5),Modifier.size(48.dp))
    Text(spec.title,color=p.textPrimary,fontSize=10.sp,fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)

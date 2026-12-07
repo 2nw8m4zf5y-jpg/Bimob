@@ -19,13 +19,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 internal interface NativeEditorEngine {
- fun createSession():Long;fun destroySession(handle:Long);fun dispatch(handle:Long,json:String):String
+ fun createSession():Long
+ fun createSession(projectId:String,projectName:String):Long=createSession()
+ fun destroySession(handle:Long);fun dispatch(handle:Long,json:String):String
  fun export(handle:Long):RenderGeometryBuffer;fun importSnapshot(handle:Long,json:String):String
  fun snapshot(handle:Long):String;fun topology(handle:Long):String
  fun beginGesture(handle:Long,id:String):Boolean;fun commitGesture(handle:Long,id:String):Boolean;fun cancelGesture(handle:Long,id:String):Boolean
 }
 private object JniNativeEditorEngine:NativeEditorEngine {
  override fun createSession()=NativeEngineBridge.createSession()
+ override fun createSession(projectId:String,projectName:String)=NativeEngineBridge.createSessionWithIdentity(projectId,projectName)
  override fun destroySession(handle:Long)=NativeEngineBridge.destroySession(handle)
  override fun dispatch(handle:Long,json:String)=NativeEngineBridge.dispatchCommandJson(handle,json)
  override fun export(handle:Long)=NativeEngineBridge.exportRenderGeometry(handle)
@@ -89,9 +92,11 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
  }
  init{check(handle!=0L){"Native engine could not create a session."}}
  fun resetProject(projectId:String,projectName:String)=synchronized(nativeSessionLock){
+  require(projectId.isNotBlank()&&projectName.isNotBlank()) { "Project identity and name must not be blank." }
   if(mutableState.value.projectId==projectId&&levelId.isNotEmpty())return@synchronized
-  if(levelId.isNotEmpty()||mutableState.value.projectId.isNotEmpty()){if(handle!=0L)engine.destroySession(handle);handle=engine.createSession()}
-  check(handle!=0L){"Native engine could not create a session."}
+  if(handle!=0L)engine.destroySession(handle)
+  handle=engine.createSession(projectId,projectName.trim())
+  check(handle!=0L){"Native engine could not create an identified session."}
   levelId="level-"+UUID.randomUUID().toString()
   val r=engine.dispatch(handle,"""{"type":"CreateLevel","id":"$levelId","name":"Level 1","elevationMeters":0,"heightMeters":3}""")
   if(!isOk(r)){levelId="";publishError(errorFrom(r));return@synchronized};refresh(projectId)
