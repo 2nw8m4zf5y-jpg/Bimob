@@ -50,6 +50,26 @@ internal fun resolveWallEndpoint(start: Vec2, candidate: Vec2, ortho: Boolean): 
     else Vec2(start.x, candidate.y)
 }
 
+
+internal data class WallEndpointOperationState(
+    val start: Vec2,
+    val snapTarget: Vec2,
+    val resolvedEndpoint: Vec2
+)
+
+internal fun beginWallEndpointOperation(start: Vec2, snapTarget: Vec2, ortho: Boolean): WallEndpointOperationState =
+    WallEndpointOperationState(start, snapTarget, resolveWallEndpoint(start, snapTarget, ortho))
+
+internal fun updateWallEndpointOperation(
+    operation: WallEndpointOperationState,
+    snapTarget: Vec2,
+    ortho: Boolean
+): WallEndpointOperationState =
+    operation.copy(snapTarget = snapTarget, resolvedEndpoint = resolveWallEndpoint(operation.start, snapTarget, ortho))
+
+/** Commit consumes the exact endpoint retained by preview state; it never re-reads raw pointer coordinates. */
+internal fun commitWallEndpointOperation(operation: WallEndpointOperationState): Vec2 = operation.resolvedEndpoint
+
 data class ViewportTransform(val zoom: Float, val panX: Float, val panY: Float)
 
 /** Applies a two-pointer transform while preserving the world point under the gesture centroid. */

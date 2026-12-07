@@ -36,8 +36,11 @@ class WorkspaceViewportMathTest {
   val start=Vec2(2.03,0.0);val rawRelease=Vec2(2.04,.13)
   val snapTarget=snapWorkspaceEndpoint(rawRelease,geometry(),100f,12f)
   assertEquals(2.04,snapTarget.x,1e-9);assertEquals(.1,snapTarget.y,1e-9)
-  val previewResolved=resolveWallEndpoint(start,snapTarget,true)
-  val committedEndpoint=previewResolved // Workspace operation retains this exact endpoint through commit.
+  val operation=beginWallEndpointOperation(start,snapTarget,true)
+  val previewResolved=operation.resolvedEndpoint
+  val updated=updateWallEndpointOperation(operation,snapTarget,true)
+  val committedEndpoint=commitWallEndpointOperation(updated)
+  assertEquals(snapTarget,updated.snapTarget)
   assertEquals(2.03,previewResolved.x,1e-9);assertEquals(.1,previewResolved.y,1e-9)
   assertEquals(previewResolved,committedEndpoint)
   assertNotEquals(resolveWallEndpoint(start,rawRelease,true),committedEndpoint)

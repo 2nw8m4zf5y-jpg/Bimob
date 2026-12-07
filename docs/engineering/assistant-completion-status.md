@@ -917,3 +917,5 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Final branch remains isolated; `main` and PR base remain unchanged. PR #20 remains OPEN / DRAFT. Owner acceptance remains PENDING.
 
 - Final source review: the main menu overlay was expanded to 14 grid rows and the inspector menu to 10 rows so the direct 8sp labels are not clipped by the previous 9/7-row containers. This is a source-only correction after the CI blocker; no build/test result is implied.
+
+- T-junction operation-state hardening: introduced `WallEndpointOperationState(start, snapTarget, resolvedEndpoint)` and wired workspace preview/reticle and commit through the same begin/update/commit functions. The regression test now exercises those production helpers and proves a raw release point would resolve differently. CI remains NOT EXECUTED; this source patch has no run evidence.
