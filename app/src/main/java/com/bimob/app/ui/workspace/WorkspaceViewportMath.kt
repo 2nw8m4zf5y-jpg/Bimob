@@ -7,23 +7,40 @@ import kotlin.math.hypot
 
 /**
  * Workspace cursor snap preview. It only snaps the viewport cursor to real wall-axis
- * endpoints; it does not mutate geometry or claim that drawing commands are wired.
+ * endpoints first, then interior wall-axis projections for T-junction placement.
  */
 internal fun snapWorkspaceEndpoint(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float): Vec2 {
     if (geometry == null || !zoomPxPerMeter.isFinite() || zoomPxPerMeter <= 0f || !thresholdPx.isFinite() || thresholdPx <= 0f) return raw
     val thresholdMeters = thresholdPx / zoomPxPerMeter
-    var best: Vec2? = null
-    var bestDistance = thresholdMeters.toDouble()
+    var bestEndpoint: Vec2? = null
+    var bestEndpointDistance = thresholdMeters.toDouble()
     geometry.walls.forEach { wall ->
         listOf(wall.axisStart, wall.axisEnd).forEach { endpoint ->
             val distance = hypot(raw.x - endpoint.x, raw.y - endpoint.y)
-            if (distance <= bestDistance) {
-                bestDistance = distance
-                best = endpoint
+            if (distance < bestEndpointDistance) {
+                bestEndpointDistance = distance
+                bestEndpoint = endpoint
             }
         }
     }
-    return best ?: raw
+    if (bestEndpoint != null) return bestEndpoint
+    var bestProjection: Vec2? = null
+    var bestProjectionDistance = thresholdMeters.toDouble()
+    geometry.walls.forEach { wall ->
+        val dx = wall.axisEnd.x - wall.axisStart.x
+        val dy = wall.axisEnd.y - wall.axisStart.y
+        val lengthSquared = dx * dx + dy * dy
+        if (!lengthSquared.isFinite() || lengthSquared <= 1e-18) return@forEach
+        val t = ((raw.x - wall.axisStart.x) * dx + (raw.y - wall.axisStart.y) * dy) / lengthSquared
+        if (!t.isFinite() || t <= 1e-9 || t >= 1.0 - 1e-9) return@forEach
+        val projection = Vec2(wall.axisStart.x + t * dx, wall.axisStart.y + t * dy)
+        val distance = hypot(raw.x - projection.x, raw.y - projection.y)
+        if (distance < bestProjectionDistance) {
+            bestProjectionDistance = distance
+            bestProjection = projection
+        }
+    }
+    return bestProjection ?: raw
 }
 
 
