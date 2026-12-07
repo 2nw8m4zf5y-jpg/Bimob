@@ -10,6 +10,31 @@ class TypedModelCommandsTest {
  private fun project()=Project(name="T",levels=listOf(Level(lvl,"L",0.0)),elements=listOf(WallElement(ModelId("w"),levelId=lvl,axis=wall().axis,heightMeters=2.7,thicknessMeters=0.2)))
  @Test fun endpointEditIsTransactionalAndUndoable(){val b=CommandBus(project());val initial=b.snapshot();assertTrue(b.execute(MoveWallEndpointMutation(ModelId("w"),false,Point2(5.0,1.0))) is CommandResult.Committed);assertEquals(Point2(5.0,1.0),b.snapshot().project.walls.single().axis.end);assertTrue(b.undo() is CommandResult.Committed);assertEquals(initial.project.walls.single().axis,b.snapshot().project.walls.single().axis);assertTrue(b.redo() is CommandResult.Committed);assertEquals(Point2(5.0,1.0),b.snapshot().project.walls.single().axis.end);assertTrue(b.execute(MoveWallEndpointMutation(ModelId("w"),true,Point2(Double.NaN,0.0))) is CommandResult.Rejected);assertEquals(Point2(5.0,1.0),b.snapshot().project.walls.single().axis.end)}
   @Test fun wallJoinTopologyDeleteAndUndo(){val join=WallJoin(ModelId("j"),ModelId("w"),false,ModelId("w2"),true,Point2(2.0,0.0));val second=WallElement(ModelId("w2"),levelId=lvl,axis=WallAxis(Point2(2.0,0.0),Point2(2.0,2.0)),heightMeters=2.7,thicknessMeters=.2);val p=project().copy(elements=project().elements+second,joins=listOf(join));val b=CommandBus(p);assertTrue(b.execute(DeleteWallJoinMutation(join.id)) is CommandResult.Committed);assertTrue(b.snapshot().project.joins.isEmpty());assertEquals(p.walls,b.snapshot().project.walls);assertTrue(b.undo() is CommandResult.Committed);assertEquals(listOf(join),b.snapshot().project.joins);assertTrue(b.redo() is CommandResult.Committed);assertTrue(b.snapshot().project.joins.isEmpty())}
+ @Test fun endpointMutationPropagatesPersistentJoinAndUndoable(){
+  val w1=WallElement(ModelId("w1"),levelId=lvl,axis=WallAxis(Point2(0.0,0.0),Point2(2.0,0.0)),heightMeters=2.7,thicknessMeters=.2)
+  val w2=WallElement(ModelId("w2"),levelId=lvl,axis=WallAxis(Point2(2.0,0.0),Point2(2.0,2.0)),heightMeters=2.7,thicknessMeters=.2)
+  val join=WallJoin(ModelId("j"),w1.id,true,w2.id,false,Point2(2.0,0.0))
+  val p=Project(name="joined",levels=listOf(Level(lvl,"L",0.0)),elements=listOf(w1,w2),joins=listOf(join))
+  val b=CommandBus(p)
+  assertTrue(b.execute(MoveWallEndpointMutation(w1.id,false,Point2(2.5,0.0))) is CommandResult.Committed)
+  assertEquals(Point2(2.5,0.0),b.snapshot().project.walls.single{it.id==w1.id}.axis.end)
+  assertEquals(Point2(2.5,0.0),b.snapshot().project.walls.single{it.id==w2.id}.axis.start)
+  assertEquals(Point2(2.5,0.0),b.snapshot().project.joins.single().point)
+  assertTrue(b.undo() is CommandResult.Committed)
+  assertEquals(Point2(2.0,0.0),b.snapshot().project.walls.single{it.id==w2.id}.axis.start)
+  assertEquals(Point2(2.0,0.0),b.snapshot().project.joins.single().point)
+ }
+ @Test fun moveWallCommandPropagatesJoinedEndpoints(){
+  val w1=WallElement(ModelId("w1"),levelId=lvl,axis=WallAxis(Point2(0.0,0.0),Point2(2.0,0.0)),heightMeters=2.7,thicknessMeters=.2)
+  val w2=WallElement(ModelId("w2"),levelId=lvl,axis=WallAxis(Point2(2.0,0.0),Point2(2.0,2.0)),heightMeters=2.7,thicknessMeters=.2)
+  val join=WallJoin(ModelId("j"),w1.id,true,w2.id,false,Point2(2.0,0.0))
+  val p=Project(name="joined",levels=listOf(Level(lvl,"L",0.0)),elements=listOf(w1,w2),joins=listOf(join))
+  val b=CommandBus(p)
+  assertTrue(b.execute(MoveWallCommand(w1.id,1.0,0.0)) is CommandResult.Committed)
+  assertEquals(Point2(3.0,0.0),b.snapshot().project.walls.single{it.id==w1.id}.axis.end)
+  assertEquals(Point2(3.0,0.0),b.snapshot().project.walls.single{it.id==w2.id}.axis.start)
+  assertEquals(Point2(3.0,0.0),b.snapshot().project.joins.single().point)
+ }
  @Test fun wallCrudAndHistory(){val b=CommandBus(Project(name="Empty",levels=listOf(Level(lvl,"L",0.0))));assertTrue(b.execute(CreateWallMutation(wall())) is CommandResult.Committed);assertTrue(b.execute(UpdateWallMutation(wall(5.0))) is CommandResult.Committed);assertEquals(5.0,b.snapshot().project.walls.single().axis.lengthMeters,0.0);assertTrue(b.execute(DeleteWallCommand(ModelId("w"))) is CommandResult.Committed);assertTrue(b.undo() is CommandResult.Committed);assertEquals(1,b.snapshot().project.walls.size);assertTrue(b.redo() is CommandResult.Committed);assertTrue(b.snapshot().project.walls.isEmpty())}
  @Test fun openingAndCatalogCRUD(){val b=CommandBus(project());assertTrue(b.execute(CreateOpeningMutation(opening())) is CommandResult.Committed);assertTrue(b.execute(UpdateOpeningMutation(opening(2.0))) is CommandResult.Committed);assertEquals(2.0,b.snapshot().project.openings.single().offsetAlongWall,0.0);assertTrue(b.execute(CreateCatalogInstanceMutation(item())) is CommandResult.Committed);assertTrue(b.execute(UpdateCatalogInstanceMutation(item().copy(targetWidth=1.0))) is CommandResult.Committed);assertEquals(1.0,b.snapshot().project.catalogInstances.single().targetWidth,0.0);assertTrue(b.execute(DeleteOpeningMutation(ModelId("o"))) is CommandResult.Committed);assertTrue(b.execute(DeleteCatalogInstanceMutation(ModelId("c"))) is CommandResult.Committed)}
  @Test fun invalidBatchRollsBack(){val b=CommandBus(project());assertTrue(b.execute(BatchCommand("bad",listOf(CreateOpeningMutation(opening(4.5)),UpdateWallMutation(wall(5.0))))) is CommandResult.Rejected);assertEquals(0L,b.snapshot().number);assertEquals(4.0,b.snapshot().project.walls.single().axis.lengthMeters,0.0);assertTrue(b.snapshot().project.openings.isEmpty())}

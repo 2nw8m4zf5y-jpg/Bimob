@@ -49,14 +49,32 @@ data class DeleteCatalogInstanceMutation(val instanceId:ModelId):ModelMutation {
  override fun apply(before:Project):Project { require(before.catalogInstances.any{it.id==instanceId}){"Catalog instance does not exist: ${instanceId.value}"};return before.copy(elements=before.elements.filterNot{it is CatalogInstanceElement&&it.instance.id==instanceId}) }
 }
 
-/** Moves one wall endpoint through the transaction boundary; join solving is deliberately separate. */
+/** Moves a wall endpoint and propagates the edit through persistent endpoint joins atomically. */
 data class MoveWallEndpointMutation(val wallId:ModelId,val movedStart:Boolean,val point:Point2):ModelMutation {
  override val label="Move wall endpoint"
  override fun apply(before:Project):Project {
   require(point.xMeters.isFinite()&&point.yMeters.isFinite()){"Endpoint coordinates must be finite."}
   val wall=before.elements.filterIsInstance<WallElement>().firstOrNull{it.id==wallId}?:error("Wall does not exist: ${wallId.value}")
-  val axis=if(movedStart)wall.axis.copy(start=point)else wall.axis.copy(end=point)
-  return before.copy(elements=before.elements.map{if(it.id==wallId)wall.copy(axis=axis)else it})
+  val affectedAxes=mutableMapOf<ModelId,WallAxis>()
+  affectedAxes[wallId]=if(movedStart)wall.axis.copy(start=point)else wall.axis.copy(end=point)
+  val updatedJoins=before.joins.map{join->
+   val isA=join.wallA==wallId&&join.endA==!movedStart
+   val isB=join.wallB==wallId&&join.endB==!movedStart
+   if(!isA&&!isB)join else {
+    val otherId=if(isA)join.wallB else join.wallA
+    require(otherId!=wallId){"A wall join must connect distinct walls."}
+    val other=before.elements.filterIsInstance<WallElement>().firstOrNull{it.id==otherId}?:error("WallJoin references missing adjacent wall: ${otherId.value}")
+    require((wall.levelId?.value.orEmpty())==(other.levelId?.value.orEmpty())){"WallJoin cannot propagate an endpoint across levels."}
+    val otherStart=if(isA)!join.endB else !join.endA
+    val currentAxis=affectedAxes[otherId]?:other.axis
+    affectedAxes[otherId]=if(otherStart)currentAxis.copy(start=point)else currentAxis.copy(end=point)
+    join.copy(point=point)
+   }
+  }
+  val elements=before.elements.map{element->
+   if(element is WallElement)affectedAxes[element.id]?.let{element.copy(axis=it)}?:element else element
+  }
+  return before.copy(elements=elements,joins=updatedJoins)
  }
 }
 

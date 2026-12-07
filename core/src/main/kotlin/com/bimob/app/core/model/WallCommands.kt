@@ -18,12 +18,17 @@ data class MoveWallCommand(val wallId: ModelId, val deltaX: Double, val deltaY: 
     override val label = "Move wall"
     override fun apply(before: Project): Project {
         require(deltaX.isFinite() && deltaY.isFinite())
-        return before.copy(elements = before.elements.map { element ->
-            if (element is WallElement && element.id == wallId) element.copy(axis = WallAxis(
-                Point2(element.axis.start.xMeters + deltaX, element.axis.start.yMeters + deltaY),
-                Point2(element.axis.end.xMeters + deltaX, element.axis.end.yMeters + deltaY)
-            )) else element
+        val wall = before.elements.filterIsInstance<WallElement>().firstOrNull { it.id == wallId }
+            ?: error("Wall does not exist: ${wallId.value}")
+        val translatedAxis = WallAxis(
+            Point2(wall.axis.start.xMeters + deltaX, wall.axis.start.yMeters + deltaY),
+            Point2(wall.axis.end.xMeters + deltaX, wall.axis.end.yMeters + deltaY)
+        )
+        val translated = before.copy(elements = before.elements.map {
+            if (it.id == wallId) wall.copy(axis = translatedAxis) else it
         })
+        val movedStart = MoveWallEndpointMutation(wallId, true, translatedAxis.start).apply(translated)
+        return MoveWallEndpointMutation(wallId, false, translatedAxis.end).apply(movedStart)
     }
 }
 

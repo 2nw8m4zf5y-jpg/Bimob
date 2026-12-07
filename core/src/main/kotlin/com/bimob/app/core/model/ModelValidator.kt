@@ -59,11 +59,17 @@ object ModelValidator {
         val materialIds = project.materials.map { it.id }.toSet()
         val elementIds = project.elements.map { it.id }.toSet()
 
-        val wallIds = project.elements.filterIsInstance<WallElement>().map { it.id }.toSet()
+        val wallsById = project.elements.filterIsInstance<WallElement>().associateBy { it.id }
+        val wallIds = wallsById.keys
         project.joins.forEach { join ->
             if (join.wallA !in wallIds) error("wall.join.wall_a.missing", "Join references wall A that does not exist.", join.id)
             if (join.wallB !in wallIds) error("wall.join.wall_b.missing", "Join references wall B that does not exist.", join.id)
             if (join.wallA == join.wallB) error("wall.join.self", "A wall join must connect distinct walls.", join.id)
+            val wallA = wallsById[join.wallA]
+            val wallB = wallsById[join.wallB]
+            if (wallA != null && wallB != null && wallA.levelId != wallB.levelId) {
+                error("wall.join.level.mismatch", "Wall joins cannot connect walls on different levels.", join.id)
+            }
             if (!join.point.xMeters.isFinite() || !join.point.yMeters.isFinite()) error("wall.join.point.invalid", "Join point must be finite.", join.id)
         }
 
