@@ -914,3 +914,5 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Ramus availability: no active device sessions. PR preview start returned `pr_not_found` because this repository is not connected to Ramus. GitHub App installation intent is **PENDING OWNER ACTION**; setup URL was returned privately to the owner in chat.
 - APK/artifact: **NOT BUILT / NOT DELIVERED** for the new implementation SHA. Historical APKs are stale and are not used as evidence.
 - Final branch remains isolated; `main` and PR base remain unchanged. PR #20 remains OPEN / DRAFT. Owner acceptance remains PENDING.
+
+- Final source review: the main menu overlay was expanded to 14 grid rows and the inspector menu to 10 rows so the direct 8sp labels are not clipped by the previous 9/7-row containers. This is a source-only correction after the CI blocker; no build/test result is implied.
