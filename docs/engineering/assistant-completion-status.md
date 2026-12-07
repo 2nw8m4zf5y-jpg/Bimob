@@ -902,14 +902,15 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Current roadmap v2.1 remains PARTIALLY UPDATED / NOT FINAL; candidate registry authority and Function-ID conflicts remain unresolved. No official Function IDs or A–Z status transitions are assigned by this task checkpoint.
 - PR #20 remains OPEN / DRAFT; `main` and the PR base branch are unchanged. Owner acceptance remains pending.
 
-- CI trigger checkpoint: `.github/workflows/build-apk.yml` has a verified `push` filter for `feature/nagaplas-foundation-001` and a `pull_request` filter matching PR #20's base. The prior Git-ref update produced no run; this ledger-only contents-API commit is the authorized push-trigger event. Exact-head CI is pending.
+- CI trigger checkpoint: `.github/workflows/build-apk.yml` has matching `push` and `pull_request` filters and includes `workflow_dispatch`. Git Data/Contents API commits are not an owner-authorized push event and did not trigger Actions. No workflow-dispatch action is exposed in this chat; exact-head CI requires an owner-triggered workflow dispatch or real authorized push.
 
 
 ### Post-commit execution evidence (2026-12-07)
 
-- Implementation commit: `7c1056297ae63fc4e6a61128cb25aad853bf453c`; 21 changed files relative to the preceding implementation HEAD. The subsequent commit `8ac548c4c665be0109198ae7252dcd718dccb8e4` changed only this ledger (2 lines) to request an authorized push-trigger event.
-- Workflow source was read at the exact implementation SHA. `.github/workflows/build-apk.yml` includes push branch `feature/nagaplas-foundation-001` and PR base `feature/d1-wall-topology-adapter`, matching the current branch/PR.
-- GitHub Actions run query for exact ledger head `8ac548c4c665be0109198ae7252dcd718dccb8e4`: **0 runs** for push and pull_request; combined commit statuses are empty. CI is **NOT EXECUTED / BLOCKED**, not PASS. Current-chat GitHub tools expose no workflow-dispatch action; Git Data/Contents API commits did not produce an Actions run.
+- Implementation commit: `7c1056297ae63fc4e6a61128cb25aad853bf453c`; 21 changed files relative to the preceding implementation HEAD. Commits `8ac548c4c665be0109198ae7252dcd718dccb8e4`, `02e798084c49e06306e27a7398debe62a3194a3b`, and `e689c3a770ff0817e5f646c6425eae6e65da20d1` contain only ledger/UI-fit corrections; no application code changed after the final workspace menu-bound patch.
+- Workflow source was read at the exact implementation SHA. `.github/workflows/build-apk.yml` includes push branch `feature/nagaplas-foundation-001`, PR base `feature/d1-wall-topology-adapter`, and `workflow_dispatch`.
+- Historical Run #1149 (ID `47868308294`) completed **SUCCESS** on SHA `a2715351c15d07299d7894510655360a8ed8739e`; APK artifact ID `16080858595` and test reports belong to that historical SHA and are stale for this implementation.
+- Exact application implementation/final workspace SHA `e689c3a770ff0817e5f646c6425eae6e65da20d1`: **0 Actions runs** for push and pull_request; combined statuses empty. CI is **NOT EXECUTED / BLOCKED**, not PASS. Current-chat GitHub tools expose no workflow-dispatch action; Git Data/Contents API commits did not produce an Actions run. Owner can dispatch the existing workflow from the Actions page on the feature branch.
 - Local checkout attempt: **NOT EXECUTED** because the container could not resolve `github.com` (DNS/network unavailable). No local build or tests are claimed.
 - Ramus availability: no active device sessions. PR preview start returned `pr_not_found` because this repository is not connected to Ramus. GitHub App installation intent is **PENDING OWNER ACTION**; setup URL was returned privately to the owner in chat.
 - APK/artifact: **NOT BUILT / NOT DELIVERED** for the new implementation SHA. Historical APKs are stale and are not used as evidence.
