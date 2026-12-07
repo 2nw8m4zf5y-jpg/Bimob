@@ -134,7 +134,7 @@ class ModelSessionTest {
     }
 
 
-}
+
     @Test fun deleteWallPublishesOnlyUiSafeCanvasSnapshot() {
         val session = ModelSession.importedProject(project())
         assertEquals(listOf("w1"), session.snapshot().walls.map { it.id })
@@ -143,3 +143,4 @@ class ModelSessionTest {
         assertEquals(1L, session.snapshot().revisionNumber)
     }
 
+}
