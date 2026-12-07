@@ -107,6 +107,7 @@ Result<WallJoinGeometry> solveWallJoinGeometry(const Project&project,const WallJ
  auto find=[&](const ModelId&id)->const Wall*{auto i=std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id==id;});return i==project.walls.end()?nullptr:&*i;};
  const Wall*a=find(join.wallA),*b=find(join.wallB);
  if(!a||!b||!join.joint.finite()||!a->axis.valid()||!b->axis.valid())return Result<WallJoinGeometry>::failure({ErrorCode::InvalidArgument,"Invalid WallJoin geometry input",join.id.value,{},0,0});
+ if(a->levelId!=b->levelId)return Result<WallJoinGeometry>::failure({ErrorCode::InvalidArgument,"WallJoin cannot connect walls on different levels",join.id.value,{},0,0});
  auto outward=[&](const Wall&w,bool atEnd){double dx=w.axis.end.x.value-w.axis.start.x.value,dy=w.axis.end.y.value-w.axis.start.y.value,len=std::hypot(dx,dy);return std::array<double,4>{atEnd?-dx/len:dx/len,atEnd?-dy/len:dy/len,-(atEnd?-dy/len:dy/len),(atEnd?-dx/len:dx/len)};};
  auto projection=[&](const Wall&w){double dx=w.axis.end.x.value-w.axis.start.x.value,dy=w.axis.end.y.value-w.axis.start.y.value,len2=dx*dx+dy*dy;return ((join.joint.x.value-w.axis.start.x.value)*dx+(join.joint.y.value-w.axis.start.y.value)*dy)/len2;};
  const double pa=projection(*a),pb=projection(*b);constexpr double tol=1e-6;
@@ -175,7 +176,7 @@ Result<Project> solveWallJoin(const Project&source,const ModelId&movedWall,bool 
  Project candidate=source;auto moved=std::find_if(candidate.walls.begin(),candidate.walls.end(),[&](const Wall&w){return w.id==movedWall;});
  if(moved==candidate.walls.end())return Result<Project>::failure({ErrorCode::InvalidArgument,"Moved wall not found",movedWall.value,{},0,0});
  (movedStart?moved->axis.start:moved->axis.end)=newJoint;
- for(auto&join:candidate.joins){bool isA=join.wallA==movedWall&&join.endA==!movedStart;bool isB=join.wallB==movedWall&&join.endB==!movedStart;if(!isA&&!isB)continue;join.joint=newJoint;ModelId otherId=isA?join.wallB:join.wallA;bool otherStart=isA?!join.endB:!join.endA;auto other=std::find_if(candidate.walls.begin(),candidate.walls.end(),[&](const Wall&w){return w.id==otherId;});if(other==candidate.walls.end())return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin references missing adjacent wall",otherId.value,{},0,0});(otherStart?other->axis.start:other->axis.end)=newJoint;}
+ for(auto&join:candidate.joins){bool isA=join.wallA==movedWall&&join.endA==!movedStart;bool isB=join.wallB==movedWall&&join.endB==!movedStart;if(!isA&&!isB)continue;ModelId otherId=isA?join.wallB:join.wallA;bool otherStart=isA?!join.endB:!join.endA;auto other=std::find_if(candidate.walls.begin(),candidate.walls.end(),[&](const Wall&w){return w.id==otherId;});if(other==candidate.walls.end())return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin references missing adjacent wall",otherId.value,{},0,0});if(moved->levelId!=other->levelId)return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin cannot propagate an endpoint across levels",join.id.value,{},0,0});join.joint=newJoint;(otherStart?other->axis.start:other->axis.end)=newJoint;}
  auto issues=validate(candidate);if(!issues.empty())return Result<Project>::failure({ErrorCode::ValidationFailed,issues.front().message,issues.front().elementId,{},0,0});return Result<Project>::success(std::move(candidate));
 }
 
