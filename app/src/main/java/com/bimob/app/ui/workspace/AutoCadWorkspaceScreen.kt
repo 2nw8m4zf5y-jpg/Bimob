@@ -99,7 +99,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
  var gridOn by remember{mutableStateOf(true)};var ortho by remember{mutableStateOf(true)};var snap by remember{mutableStateOf(true)}
  var pendingPoint by remember{mutableStateOf<Vec2?>(null)};var catalogChoice by remember{mutableStateOf("TABLE")};var layer by remember{mutableStateOf("A-WALL-MAIN")}
  var status by remember{mutableStateOf("ГОТОВ")};var showThemes by remember{mutableStateOf(false)}
- var moveGesture by remember{mutableStateOf<Pair<String,String>?>(null)};var selectedNodeId by remember{mutableStateOf<String?>(null)}
+ var moveGesture by remember{mutableStateOf<Pair<String,String>?>(null)};var selectedNodeId by remember{mutableStateOf<String?>(null)};var cursorMarkerVisible by remember{mutableStateOf(false)}
  BoxWithConstraints(Modifier.fillMaxSize().background(c.canvas)){
   val cw=maxWidth/104;val ch=maxHeight/48
   fun at(col:Int,row:Int,w:Int,h:Int)=Modifier.offset(cw*col,ch*row).size(cw*w,ch*h)
@@ -141,10 +141,10 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   }
   // Main viewport is M7:CN45. It is not inset by old side-panel padding.
   Box(at(12,6,80,39).background(c.canvas).border(.5.dp,c.grid)){
-   VectorCanvas(Modifier.fillMaxSize(),c,g,state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,snap,ortho,selectedNodeId?.takeIf{id->state.topology?.nodes?.any{it.id==id}==true},{cursor=it},{centroid,pan,zoomFactor,width,height->val v=transformViewport(camera.zoom,camera.panX,camera.panY,centroid.x,centroid.y,pan.x,pan.y,zoomFactor,width,height);editor.setCamera(v.zoom,v.panX,v.panY)},{p->
+   VectorCanvas(Modifier.fillMaxSize(),c,g,state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,snap,ortho,selectedNodeId?.takeIf{id->state.topology?.nodes?.any{it.id==id}==true},cursorMarkerVisible,{cursor=it;cursorMarkerVisible=true},{centroid,pan,zoomFactor,width,height->val v=transformViewport(camera.zoom,camera.panX,camera.panY,centroid.x,centroid.y,pan.x,pan.y,zoomFactor,width,height);editor.setCamera(v.zoom,v.panX,v.panY)},{p->
     when(activeTool){
-     "WALL","LINE"->{val first=pendingPoint;if(first==null){pendingPoint=p;status="УКАЖИТЕ КОНЕЧНУЮ ТОЧКУ"}else{val q=resolveWallEndpoint(first,p,ortho);editor.createWall(first.x,first.y,q.x,q.y,.2, "ОСЬ");pendingPoint=null;status="СТЕНА СОЗДАНА"}}
-     "ROOM","RECT"->{val first=pendingPoint;if(first==null){pendingPoint=p;status="УКАЖИТЕ ПРОТИВОПОЛОЖНЫЙ УГОЛ"}else{val x=min(first.x,p.x);val y=min(first.y,p.y);editor.createRoom(x,y,abs(p.x-first.x),abs(p.y-first.y),.2,"ОСЬ");pendingPoint=null;status="КОМНАТА СОЗДАНА"}}
+     "WALL","LINE"->{val first=pendingPoint;if(first==null){pendingPoint=p;status="УКАЖИТЕ КОНЕЧНУЮ ТОЧКУ"}else{val q=resolveWallEndpoint(first,p,ortho);editor.createWall(first.x,first.y,q.x,q.y,.2, "ОСЬ");pendingPoint=null;cursorMarkerVisible=false;status="СТЕНА СОЗДАНА"}}
+     "ROOM","RECT"->{val first=pendingPoint;if(first==null){pendingPoint=p;status="УКАЖИТЕ ПРОТИВОПОЛОЖНЫЙ УГОЛ"}else{val x=min(first.x,p.x);val y=min(first.y,p.y);editor.createRoom(x,y,abs(p.x-first.x),abs(p.y-first.y),.2,"ОСЬ");pendingPoint=null;cursorMarkerVisible=false;status="КОМНАТА СОЗДАНА"}}
      "DOOR"->{if(editor.createOpening("DOOR",p.x,p.y))status="ДВЕРЬ РАЗМЕЩЕНА" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ДВЕРИ"}
      "WINDOW"->{if(editor.createOpening("WINDOW",p.x,p.y))status="ОКНО РАЗМЕЩЕНО" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ОКНА"}
      "CATALOG"->{val preset=nagaplasCatalog[catalogChoice]?:CatalogPreset.TABLE;editor.createCatalog(preset,p.x,p.y,0.0);status="ОБЪЕКТ ДОБАВЛЕН"}
@@ -203,7 +203,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   if(infoMenu)Box(at(92,6,12,7).background(c.panel).border(1.dp,c.accent).padding(2.dp)){Column{listOf("Инспектор","Настройки","Скрыть панель").forEach{Box(Modifier.fillMaxWidth().height(22.dp).clickable{infoMenu=false;when(it){"Настройки"->onSettings();"Скрыть панель"->status="СВОРАЧИВАНИЕ ПАНЕЛИ: ПОСЛЕДУЮЩИЙ ЭТАП"}},Alignment.CenterStart){Txt(it,c.ink,5.sp,Modifier.padding(2.dp))}}}}
  }
 }
-@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,nodes:List<NativeTopologyNode>,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,snapEnabled:Boolean,ortho:Boolean,selectedNodeId:String?,onCursor:(Vec2)->Unit,onViewportTransform:(Offset,Offset,Float,Float,Float)->Unit,onWorldTap:(Vec2)->Unit,onWorldDragStart:(Vec2)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
+@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,nodes:List<NativeTopologyNode>,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,snapEnabled:Boolean,ortho:Boolean,selectedNodeId:String?,cursorMarkerVisible:Boolean,onCursor:(Vec2)->Unit,onViewportTransform:(Offset,Offset,Float,Float,Float)->Unit,onWorldTap:(Vec2)->Unit,onWorldDragStart:(Vec2)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
  val latestWorldTap by rememberUpdatedState(onWorldTap)
  val latestViewportTransform by rememberUpdatedState(onViewportTransform)
  val latestGeometry by rememberUpdatedState(g)
@@ -237,7 +237,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   g?.openings?.forEach{o->val wall=g.walls.firstOrNull{it.id==o.hostWallId}?:return@forEach;val dx=wall.axisEnd.x-wall.axisStart.x;val dy=wall.axisEnd.y-wall.axisStart.y;val len=hypot(dx,dy);if(len>1e-6){val ux=dx/len;val uy=dy/len;val a=s(Vec2(o.center.x-ux*o.width/2,o.center.y-uy*o.width/2));val b=s(Vec2(o.center.x+ux*o.width/2,o.center.y+uy*o.width/2));drawLine(c.canvas,a,b,5f);drawLine(c.dim,a,b,.8f);if(o.kind=="WINDOW"){val n=Offset(-(b.y-a.y)*.07f,(b.x-a.x)*.07f);drawLine(c.dim,a+n,b+n,.8f);drawLine(c.dim,a-n,b-n,.8f)}else drawArc(c.dim,0f,90f,false,Offset(a.x-(o.width*zoom).toFloat(),a.y-(o.width*zoom).toFloat()),Size((o.width*zoom*2).toFloat(),(o.width*zoom*2).toFloat()),style=Stroke(.7f))}}
   g?.catalog?.forEach{o->val q=s(o.center);drawRect(c.dim,Offset(q.x-(o.width*zoom/2).toFloat(),q.y-(o.depth*zoom/2).toFloat()),Size((o.width*zoom).toFloat(),(o.depth*zoom).toFloat()),style=Stroke(1f))}
   nodes.forEach{node->val point=s(Vec2(node.xMeters,node.yMeters));val chosen=node.id==selectedNodeId;drawCircle(if(chosen)c.accent else c.snap,if(node.degree>=3)8f else 6.5f,point,style=Stroke(if(chosen)2f else 1.6f));drawCircle(if(chosen)c.accent else c.snap,if(node.degree>=3)3f else 2.2f,point);if(chosen)drawCircle(c.accent,12f,point,style=Stroke(1.3f))}
-  val q=s(cursor);val previewEnd=pendingStart?.let{resolveWallEndpoint(it,cursor,ortho)}?:cursor;val previewScreen=s(previewEnd);pendingStart?.let{start->val p=s(start);drawLine(c.snap,p,previewScreen,1f,pathEffect=PathEffect.dashPathEffect(floatArrayOf(5f,4f)));drawCircle(c.snap,5f,p,style=Stroke(1.4f))};drawCircle(c.snap,if(pendingStart!=null)5f else 4f,previewScreen,style=Stroke(1.4f));val u=Offset(22f,size.height-22f);drawLine(c.accent,u,u+Offset(22f,0f),1.4f);drawLine(c.snap,u,u+Offset(0f,-22f),1.4f)
+  val q=s(cursor);val previewEnd=pendingStart?.let{resolveWallEndpoint(it,cursor,ortho)}?:cursor;val previewScreen=s(previewEnd);pendingStart?.let{start->val p=s(start);drawLine(c.snap,p,previewScreen,1f,pathEffect=PathEffect.dashPathEffect(floatArrayOf(5f,4f)));drawCircle(c.snap,5f,p,style=Stroke(1.4f))};if(cursorMarkerVisible||pendingStart!=null)drawCircle(c.snap,if(pendingStart!=null)5f else 4f,previewScreen,style=Stroke(1.4f));val u=Offset(22f,size.height-22f);drawLine(c.accent,u,u+Offset(22f,0f),1.4f);drawLine(c.snap,u,u+Offset(0f,-22f),1.4f)
  }
 }
 @Composable private fun Properties(modifier:Modifier,c:WC,g:TypedGeometry?,sel:EditorSelection?,degree:Map<String,Int>,vm:NativeEditorViewModel,layer:String,layers:List<String>,choose:(String)->Unit,debug:()->Unit,onThickness:(Double)->Unit){
