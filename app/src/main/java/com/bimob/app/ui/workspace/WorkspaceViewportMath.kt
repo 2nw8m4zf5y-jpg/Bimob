@@ -1,5 +1,6 @@
 package com.bimob.app.ui.workspace
 
+import com.bimob.app.editor.NativeTopologyNode
 import com.bimob.app.editor.TypedGeometry
 import com.bimob.app.editor.Vec2
 import kotlin.math.hypot
@@ -49,4 +50,18 @@ internal fun transformViewport(
     val nextPanX = centroidX + panDeltaX - viewportWidth / 2f - worldX * nextZoom
     val nextPanY = centroidY + panDeltaY - viewportHeight / 2f + worldY * nextZoom
     return ViewportTransform(nextZoom, nextPanX, nextPanY)
+}
+
+
+/** UI hit testing only: this radius never changes geometric snap tolerance or coordinates. */
+internal fun nearestTopologyNodeHit(point: Vec2, nodes: List<NativeTopologyNode>, zoomPxPerMeter: Float, hitRadiusPx: Float): NativeTopologyNode? {
+    if (!zoomPxPerMeter.isFinite() || zoomPxPerMeter <= 0f || !hitRadiusPx.isFinite() || hitRadiusPx <= 0f) return null
+    val radiusMeters = hitRadiusPx / zoomPxPerMeter
+    val limitSquared = radiusMeters * radiusMeters
+    return nodes.asSequence().map { node ->
+        val dx = point.x - node.xMeters
+        val dy = point.y - node.yMeters
+        Triple(node, dx * dx + dy * dy, node.id)
+    }.filter { it.second <= limitSquared }
+        .minWithOrNull(compareBy<Triple<NativeTopologyNode, Double, String>> { it.second }.thenBy { it.third })?.first
 }
