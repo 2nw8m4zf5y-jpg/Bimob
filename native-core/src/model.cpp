@@ -20,8 +20,9 @@ bool inBounds(Meters value,const DimensionBounds&b){return validBounds(b)&&value
   const double len=axis.length().value;
   if(!std::isfinite(len)||len<=0.0)return false;
   const double along=((p.x.value-axis.start.x.value)*dx+(p.y.value-axis.start.y.value)*dy)/len;
-  if(!std::isfinite(along)||along < -tol||along > len+tol)return false;
+  if(!std::isfinite(along))return false;
   const double t=along/len;
+  if(!std::isfinite(t)||t < -tol||t > 1.0+tol)return false;
   const double qx=axis.start.x.value+t*dx;
   const double qy=axis.start.y.value+t*dy;
   return std::hypot(p.x.value-qx,p.y.value-qy)<=tol;

@@ -11,8 +11,9 @@ private fun pointOnFiniteAxis(point: Point2, axis: WallAxis): Boolean {
     val length = hypot(dx, dy)
     if (!point.xMeters.isFinite() || !point.yMeters.isFinite() || !length.isFinite() || length <= 0.0) return false
     val along = ((point.xMeters - axis.start.xMeters) * dx + (point.yMeters - axis.start.yMeters) * dy) / length
-    if (!along.isFinite() || along < -PERSISTENT_JOIN_POINT_TOLERANCE_METERS || along > length + PERSISTENT_JOIN_POINT_TOLERANCE_METERS) return false
+    if (!along.isFinite()) return false
     val t = along / length
+    if (!t.isFinite() || t < -PERSISTENT_JOIN_POINT_TOLERANCE_METERS || t > 1.0 + PERSISTENT_JOIN_POINT_TOLERANCE_METERS) return false
     val projectedX = axis.start.xMeters + t * dx
     val projectedY = axis.start.yMeters + t * dy
     return hypot(point.xMeters - projectedX, point.yMeters - projectedY) <= PERSISTENT_JOIN_POINT_TOLERANCE_METERS
