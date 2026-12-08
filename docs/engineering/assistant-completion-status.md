@@ -1030,3 +1030,12 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 ### REC-1156-07 test source check
 
 - Static source review found the newly added zero/sub-epsilon delta regression used `assertFalse` without importing it in `WorkspaceViewportMathTest.kt`. Added the explicit JUnit import before exact-head CI completion. No production behavior changed in this correction.
+
+
+### REC-1156-08 — Clear MOVE snap state and verify neighboring wall axes (2026-12-08)
+
+- SOURCE VERIFIED: active `AutoCadWorkspaceScreen` MOVE end/cancel reset the Native gesture but left `cursorMarkerVisible` and `cursorSnap` unchanged; a stale snap reticle/target could survive commit or cancel.
+- IMPLEMENTED: one `clearEndpointPreview()` resets pending wall/room endpoint state, snap target and reticle; called for wall/room commit, MOVE commit/cancel, and tool cancellation. Added `clearedWorkspaceSnap()` production helper and regression.
+- TEST GAP CLOSED: Native room MOVE regression now reads BGR2 canonical axes before/after translating one wall, asserts the moved 4m wall length remains 4m, and verifies the other three wall axes are bit-exact. Undo, redo, and save/reopen compare all four canonical axes.
+- A–Z scope mapping only (no status transition before acceptance): L13, L14, L15, M02, M04, M07, M09, M10, M12, O03, O10, O14, V02, V06, V07, X03–X07. Existing item states are preserved until their individual acceptance evidence is complete.
+- TESTS: WRITTEN / NOT EXECUTED on this new commit until exact-head CI finishes. DEVICE VALIDATION: BLOCKED pending owner completion of the Ramus GitHub App setup; no device result claimed.

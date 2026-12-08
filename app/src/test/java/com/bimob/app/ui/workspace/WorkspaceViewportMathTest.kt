@@ -186,5 +186,11 @@ class WorkspaceViewportMathTest {
   assertTrue(shouldApplyWorldDragDelta(Vec2(1e-8,0.0)))
  }
 
+ @Test fun clearedWorkspaceSnapDropsStaleTarget(){
+  val cleared=clearedWorkspaceSnap()
+  assertEquals(WorkspaceSnapKind.NONE,cleared.kind)
+  assertNull(cleared.wallId)
+  assertEquals(Vec2(0.0,0.0),cleared.point)
+ }
 }
 

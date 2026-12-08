@@ -8,6 +8,9 @@ import kotlin.math.hypot
 
 internal enum class WorkspaceSnapKind { NONE, ENDPOINT, EDGE }
 internal data class WorkspaceSnapResult(val point: Vec2, val kind: WorkspaceSnapKind, val wallId: String? = null)
+
+internal fun clearedWorkspaceSnap(): WorkspaceSnapResult =
+    WorkspaceSnapResult(Vec2(0.0, 0.0), WorkspaceSnapKind.NONE)
 private data class SnapCandidate(val point: Vec2, val kind: WorkspaceSnapKind, val wallId: String, val parameter: Double, val distancePx: Double)
 
 /**
