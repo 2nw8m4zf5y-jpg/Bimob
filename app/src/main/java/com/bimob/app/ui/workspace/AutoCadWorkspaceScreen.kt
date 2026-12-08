@@ -31,6 +31,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -281,35 +282,80 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
  Canvas(modifier.clipToBounds()
   .pointerInput(Unit){awaitEachGesture{awaitFirstDown(requireUnconsumed=false);var event=awaitPointerEvent();while(event.changes.count{it.pressed}<2){if(event.changes.none{it.pressed})return@awaitEachGesture;event=awaitPointerEvent()};do{if(event.changes.count{it.pressed}>=2){val active=event.changes.filter{it.pressed};val cx=active.map{it.position.x}.average().toFloat();val cy=active.map{it.position.y}.average().toFloat();val px0=active.map{it.previousPosition.x}.average().toFloat();val py0=active.map{it.previousPosition.y}.average().toFloat();val currentSpan=active.map{hypot(it.position.x-cx,it.position.y-cy)}.average().toFloat();val previousSpan=active.map{hypot(it.previousPosition.x-px0,it.previousPosition.y-py0)}.average().toFloat();val factor=if(previousSpan>0f)currentSpan/previousSpan else 1f;latestViewportTransform(Offset(cx,cy),Offset(cx-px0,cy-py0),factor,size.width.toFloat(),size.height.toFloat());active.forEach{it.consume()}};event=awaitPointerEvent()}while(event.changes.any{it.pressed})}}
     // Keep the drag detector stable while MOVE changes selection and geometry; mutable pointerInput keys cancel the gesture before commit.
-  .pointerInput(Unit){
-   var activeDragSnap=clearedWorkspaceSnap()
-   var activeDragExcludeWallId:String?=null
-   var previousResolvedDragPoint:Vec2?=null
-   detectDragGestures(
-    onDragStart={position->
-     val raw=workspaceScreenToWorld(position.x.toDouble(),position.y.toDouble(),size.width.toDouble(),size.height.toDouble(),latestZoom.toDouble(),latestPanX.toDouble(),latestPanY.toDouble())
-     val hitForMove=latestGeometry?.let{hitTestTypedGeometry(position,it,IntSize(size.width,size.height),latestZoom,Offset(latestPanX,latestPanY),24f)}
-     activeDragExcludeWallId=if(latestWallMoveMode)hitForMove?.takeIf{it.kind==EditorElementKind.WALL}?.id else null
-     val snapResult=if(latestSnapEnabled)snapWorkspaceCandidate(raw,latestGeometry,latestZoom,latestSnapThresholdPx,latestEndpointPriorityRadiusPx,excludeWallId=activeDragExcludeWallId)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE)
-     activeDragSnap=snapResult
-     previousResolvedDragPoint=snapResult.point
-     latestOnCursor(snapResult)
-     latestWorldDragStart(snapResult.point,position,IntSize(size.width,size.height))
-    },
-    onDragEnd={activeDragSnap=clearedWorkspaceSnap();activeDragExcludeWallId=null;previousResolvedDragPoint=null;latestWorldDragEnd()},
-    onDragCancel={activeDragSnap=clearedWorkspaceSnap();activeDragExcludeWallId=null;previousResolvedDragPoint=null;latestWorldDragCancel()},
-    onDrag={change,dragAmount->
-     val position=change.position
-     val raw=workspaceScreenToWorld(position.x.toDouble(),position.y.toDouble(),size.width.toDouble(),size.height.toDouble(),latestZoom.toDouble(),latestPanX.toDouble(),latestPanY.toDouble())
-     val snapResult=if(latestSnapEnabled)snapWorkspaceCandidate(raw,latestGeometry,latestZoom,latestSnapThresholdPx,latestEndpointPriorityRadiusPx,activeDragSnap,latestSnapHysteresisPx,activeDragExcludeWallId)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE)
-     activeDragSnap=snapResult
-     latestOnCursor(snapResult)
-     val previous=previousResolvedDragPoint?:snapResult.point
-     val delta=resolvedWorldDragDelta(previous,snapResult.point)
-     previousResolvedDragPoint=snapResult.point
-     if(shouldApplyWorldDragDelta(delta))latestWorldDrag(delta.x,delta.y)
+  .pointerInput(Unit) {
+   awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false)
+    val slopChange = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+    if (slopChange == null) {
+     latestWorldDragCancel()
+    } else {
+     val startPosition = down.position
+     val startRaw = workspaceScreenToWorld(
+      startPosition.x.toDouble(), startPosition.y.toDouble(),
+      size.width.toDouble(), size.height.toDouble(),
+      latestZoom.toDouble(), latestPanX.toDouble(), latestPanY.toDouble()
+     )
+     val hitForMove = latestGeometry?.let {
+      hitTestTypedGeometry(
+       startPosition, it, IntSize(size.width, size.height), latestZoom,
+       Offset(latestPanX, latestPanY), 24f
+      )
+     }
+     val excludeWallId = if (latestWallMoveMode) {
+      hitForMove?.takeIf { it.kind == EditorElementKind.WALL }?.id
+     } else null
+     val startSnap = if (latestSnapEnabled) {
+      snapWorkspaceCandidate(
+       startRaw, latestGeometry, latestZoom, latestSnapThresholdPx,
+       latestEndpointPriorityRadiusPx, excludeWallId = excludeWallId
+      )
+     } else WorkspaceSnapResult(startRaw, WorkspaceSnapKind.NONE)
+     var dragState: WorkspaceDragSnapState? =
+      WorkspaceDragSnapState(startSnap.point, startSnap, excludeWallId)
+     latestOnCursor(startSnap)
+     latestWorldDragStart(startSnap.point, startPosition, IntSize(size.width, size.height))
+
+     fun applyResolvedPosition(position: Offset) {
+      val raw = workspaceScreenToWorld(
+       position.x.toDouble(), position.y.toDouble(),
+       size.width.toDouble(), size.height.toDouble(),
+       latestZoom.toDouble(), latestPanX.toDouble(), latestPanY.toDouble()
+      )
+      val current = dragState ?: return
+      val update = updateWorkspaceDragSnap(
+       current, raw, latestGeometry, latestZoom, latestSnapThresholdPx,
+       latestEndpointPriorityRadiusPx, latestSnapHysteresisPx, latestSnapEnabled
+      )
+      dragState = update.state
+      latestOnCursor(update.resolved)
+      if (shouldApplyWorldDragDelta(update.delta)) {
+       latestWorldDrag(update.delta.x, update.delta.y)
+      }
+     }
+
+     // Include touch-slop movement, then resolve every event including the final pointer-up.
+     applyResolvedPosition(slopChange.position)
+     slopChange.consume()
+     var finished = false
+     while (!finished) {
+      val event = awaitPointerEvent()
+      val pressed = event.changes.count { it.pressed }
+      val change = event.changes.firstOrNull { it.id == down.id }
+      if (pressed > 1 || change == null) {
+       latestWorldDragCancel()
+       finished = true
+      } else {
+       applyResolvedPosition(change.position)
+       change.consume()
+       if (!change.pressed) {
+        latestWorldDragEnd()
+        finished = true
+       }
+      }
+     }
+     dragState = null
     }
-   )
+   }
   }
    .pointerInput(g,selected,zoom,px,py,snapEnabled,snapThresholdPx,endpointPriorityRadiusPx,snapHysteresisPx){detectTapGestures{t->val raw=workspaceScreenToWorld(t.x.toDouble(),t.y.toDouble(),size.width.toDouble(),size.height.toDouble(),zoom.toDouble(),px.toDouble(),py.toDouble());val snapResult=if(snapEnabled)snapWorkspaceCandidate(raw,g,zoom,snapThresholdPx,endpointPriorityRadiusPx)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE);onCursor(snapResult);latestWorldTap(snapResult,t,IntSize(size.width,size.height))}}){
   val center=Offset(size.width/2+px,size.height/2+py);fun s(v:Vec2):Offset{val screen=workspaceWorldToScreen(v,size.width.toDouble(),size.height.toDouble(),zoom.toDouble(),px.toDouble(),py.toDouble());return Offset(screen.x.toFloat(),screen.y.toFloat())}
