@@ -22,6 +22,13 @@ class WorkspaceViewportMathTest {
   walls=listOf(WallItem("w1",listOf(Vec2(0.0,0.0),Vec2(4.0,0.0),Vec2(4.0,.2),Vec2(0.0,.2)),0.0,2.7,Vec2(0.0,0.1),Vec2(4.0,0.1))),
   joins=emptyList(),openings=emptyList(),catalog=emptyList()
  )
+ private fun longCornerGeometry()=TypedGeometry(
+  revision=1,
+  walls=listOf(
+   WallItem("horizontal",listOf(Vec2(0.0,-.1),Vec2(1000.0,-.1),Vec2(1000.0,.1),Vec2(0.0,.1)),0.0,2.7,Vec2(0.0,0.0),Vec2(1000.0,0.0)),
+   WallItem("vertical",listOf(Vec2(-.1,0.0),Vec2(.1,0.0),Vec2(.1,1000.0),Vec2(-.1,1000.0)),0.0,2.7,Vec2(0.0,0.0),Vec2(0.0,1000.0))
+  ),joins=emptyList(),openings=emptyList(),catalog=emptyList()
+ )
  @Test fun cursorSnapsToEndpointWithinPixelTolerance(){
   val result=snapWorkspaceEndpoint(Vec2(.08,.02),geometry(),100f,12f)
   assertEquals(Vec2(0.0,0.1),result)
@@ -42,7 +49,7 @@ class WorkspaceViewportMathTest {
    val raw=workspaceScreenToWorld(215.0,200.0,400.0,400.0,zoom.toDouble(),0.0,0.0)
    assertEquals(15.0/zoom.toDouble(),kotlin.math.hypot(raw.x-cornerWorld.x,raw.y-cornerWorld.y),0.0)
    assertEquals(24.0/zoom.toDouble(),snapRadiusWorldMeters(24f,zoom)!!,0.0)
-   val snap=snapWorkspaceCandidate(raw,geometry(),zoom,24f,24f)
+   val snap=snapWorkspaceCandidate(raw,longCornerGeometry(),zoom,24f,24f)
    assertEquals(WorkspaceSnapKind.ENDPOINT,snap.kind);assertEquals(corner,snap.point)
    val operation=beginWallEndpointOperation(Vec2(-1.0,0.0),snap,false)
    val preview=updateWallEndpointOperation(operation,snap,false).resolvedEndpoint
