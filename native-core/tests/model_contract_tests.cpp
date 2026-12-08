@@ -10,7 +10,7 @@
 #include <limits>
 #include <stdexcept>
 using namespace bimob;
-Project fixture(){return Project{ModelId{"p"},"Project",{Wall{ModelId{"w1"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.2},ModelId{}}}, {}, {}, {}, {}};}
+Project fixture(){return Project{ModelId{"p"},"Project",{Wall{ModelId{"w1"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.2},ModelId{}}}, {}, {}, {}, {}, {}};}
 Mutation addWall(){return [](const Project&p){auto c=p;c.walls.push_back(Wall{ModelId{"w2"},WallAxis{Point2{Meters{0},Meters{1}},Point2{Meters{1},Meters{1}}},Meters{2.7},Meters{.2},ModelId{}});return Result<Project>::success(std::move(c));};}
 Mutation removeWall(){return [](const Project&p){auto c=p;c.walls.erase(std::remove_if(c.walls.begin(),c.walls.end(),[](const Wall&w){return w.id.value=="w2";}),c.walls.end());return Result<Project>::success(std::move(c));};}
 void g1Contracts(){assert(ModelId{"project-1"}.valid());assert(!ModelId{"bad\nname"}.valid());auto p=fixture();assert(validate(p).empty());assert(p.walls[0].axis.length().value==2.0);assert(kCoordinateEpsilon==1e-9&&kMinWallLength==1e-6);p.walls[0].axis.end=p.walls[0].axis.start;assert(validate(p).front().code==ValidationCode::ZeroLengthWall);}
@@ -185,7 +185,7 @@ void wallJoinCommandBusDependencyIntegration(){
 }
 
 void explicitDetachPreservesNeighborAxes(){
- Project p{ModelId{"room-project"},"Room",{},{},{},{},{}};
+ Project p{ModelId{"room-project"},"Room",{},{},{},{},{} ,{}};
  const ModelId level{"L"};
  auto wall=[&](const char*id,Point2 a,Point2 b){return Wall{ModelId{id},WallAxis{a,b},Meters{2.7},Meters{.2},level};};
  p.levels.push_back(Level{level,"Ground",Meters{0},Meters{3}});
@@ -231,7 +231,7 @@ void explicitDetachPreservesNeighborAxes(){
  for(const char*id:{"right","top","left"}){assert(find(*redone,id).axis.start==find(*before,id).axis.start);assert(find(*redone,id).axis.end==find(*before,id).axis.end);}
 }
 void connectedWallMovePreservesSquareNodeIdsAndAxisLengths(){
- Project p{ModelId{"connected-room"},"Connected room",{},{},{},{},{}};
+ Project p{ModelId{"connected-room"},"Connected room",{},{},{},{},{} ,{}};
  const ModelId level{"L"};p.levels.push_back(Level{level,"Ground",Meters{0},Meters{3}});
  auto wall=[&](const char*id,Point2 a,Point2 b){return Wall{ModelId{id},WallAxis{a,b},Meters{2.7},Meters{.2},level};};
  p.walls.push_back(wall("bottom",Point2{Meters{0},Meters{0}},Point2{Meters{4},Meters{0}}));
@@ -263,7 +263,7 @@ void connectedWallMovePreservesSquareNodeIdsAndAxisLengths(){
 }
 
 void wallAxisLengthIsIndependentFromJoinThickness(){
- Project p{ModelId{"length-project"},"Length",{},{},{},{},{}};
+ Project p{ModelId{"length-project"},"Length",{},{},{},{},{} ,{}};
  p.walls.push_back(Wall{ModelId{"main"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{3},Meters{0}}},Meters{2.7},Meters{.3},ModelId{}});
  p.walls.push_back(Wall{ModelId{"branch"},WallAxis{Point2{Meters{1.5},Meters{0}},Point2{Meters{1.5},Meters{1}}},Meters{2.7},Meters{.2},ModelId{}});
  WallJoin t{ModelId{"t-join"},ModelId{"main"},false,ModelId{"branch"},true,Point2{Meters{1.5},Meters{0}}};
@@ -271,9 +271,9 @@ void wallAxisLengthIsIndependentFromJoinThickness(){
  assert(p.walls[0].axis.length().value==3.0&&p.walls[1].axis.length().value==1.0);
  assert(p.walls[0].thickness.value==.3&&p.walls[1].thickness.value==.2);
 }
-void canonicalJsonContracts(){Project p{ModelId{"p"},"P",{},{},{},{},{}};p.walls.push_back(Wall{ModelId{"z-wall"},WallAxis{Point2{Meters{-0.0},Meters{1.2345675}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.200000},ModelId{}});p.walls.push_back(Wall{ModelId{"a-wall"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{1},Meters{0}}},Meters{2.7},Meters{.1234567},ModelId{}});const auto json=canonicalProjectJson(p);assert(json.find("\"a-wall\"")<json.find("\"z-wall\""));assert(json.find("1.234568")!=std::string::npos);assert(json.find("0.123457")!=std::string::npos);assert(json.find("-0")==std::string::npos);assert(json.find("\n")==std::string::npos);bool threw=false;try{auto invalid=p;invalid.walls[0].height.value=std::numeric_limits<double>::infinity();(void)canonicalProjectJson(invalid);}catch(const std::invalid_argument&){threw=true;}assert(threw);}
+void canonicalJsonContracts(){Project p{ModelId{"p"},"P",{},{},{},{},{} ,{}};p.walls.push_back(Wall{ModelId{"z-wall"},WallAxis{Point2{Meters{-0.0},Meters{1.2345675}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.200000},ModelId{}});p.walls.push_back(Wall{ModelId{"a-wall"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{1},Meters{0}}},Meters{2.7},Meters{.1234567},ModelId{}});const auto json=canonicalProjectJson(p);assert(json.find("\"a-wall\"")<json.find("\"z-wall\""));assert(json.find("1.234568")!=std::string::npos);assert(json.find("0.123457")!=std::string::npos);assert(json.find("-0")==std::string::npos);assert(json.find("\n")==std::string::npos);bool threw=false;try{auto invalid=p;invalid.walls[0].height.value=std::numeric_limits<double>::infinity();(void)canonicalProjectJson(invalid);}catch(const std::invalid_argument&){threw=true;}assert(threw);}
 void persistentInteriorJoinMutationIsRejectedAtomically(){
- Project p{ModelId{"interior-project"},"Interior",{},{},{},{},{}};
+ Project p{ModelId{"interior-project"},"Interior",{},{},{},{},{} ,{}};
  p.levels.push_back(Level{ModelId{"level"},"Ground",Meters{0},Meters{3}});
  p.walls.push_back(Wall{ModelId{"host"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{4},Meters{0}}},Meters{2.7},Meters{.2},ModelId{"level"}});
  p.walls.push_back(Wall{ModelId{"branch"},WallAxis{Point2{Meters{2},Meters{1}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.2},ModelId{"level"}});
@@ -303,7 +303,7 @@ void persistentInteriorJoinMutationIsRejectedAtomically(){
 
 void persistentJoinFiniteAxisToleranceIsMeasuredInMeters(){
  auto makeProject=[](double jointX){
-  Project p{ModelId{"short-axis-project"},"Short axis",{},{},{},{},{}};
+  Project p{ModelId{"short-axis-project"},"Short axis",{},{},{},{},{} ,{}};
   p.levels.push_back(Level{ModelId{"level"},"Ground",Meters{0},Meters{3}});
   p.walls.push_back(Wall{ModelId{"host"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{0.001},Meters{0}}},Meters{2.7},Meters{0.2},ModelId{"level"}});
   p.walls.push_back(Wall{ModelId{"branch"},WallAxis{Point2{Meters{jointX},Meters{0}},Point2{Meters{jointX},Meters{1}}},Meters{2.7},Meters{0.2},ModelId{"level"}});
