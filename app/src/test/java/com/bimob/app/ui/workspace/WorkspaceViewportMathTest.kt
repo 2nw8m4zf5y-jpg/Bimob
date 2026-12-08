@@ -70,11 +70,11 @@ class WorkspaceViewportMathTest {
   assertTrue(result.panX.isFinite()&&result.panY.isFinite())
  }
 
- @Test fun closerSegmentProjectionBeatsEndpointInsidePriorityRadius(){
-  val raw=Vec2(.08,.02)
+ @Test fun muchCloserSegmentProjectionBeatsEndpointInsidePriorityRadius(){
+  val raw=Vec2(.05,.099)
   val result=snapWorkspaceCandidate(raw,geometry(),100f,25f,12f)
   assertEquals(WorkspaceSnapKind.EDGE,result.kind)
-  assertEquals(.08,result.point.x,1e-9)
+  assertEquals(.05,result.point.x,1e-9)
   assertEquals(.1,result.point.y,1e-9)
  }
  @Test fun screenWorldTransformsAreExactInversesAfterPanAndZoom(){
@@ -103,13 +103,22 @@ class WorkspaceViewportMathTest {
   val released=snapWorkspaceCandidate(Vec2(2.0,.39),geometry(),100f,22f,12f,held,6f)
   assertEquals(WorkspaceSnapKind.NONE,released.kind)
  }
- @Test fun endpointPriorityRadiusCannotOverrideCloserSegment(){
+ @Test fun endpointPriorityRadiusStillPrefersNearbyEndpoint(){
   val raw=Vec2(.08,.02)
+  val endpointPriority=snapWorkspaceCandidate(raw,geometry(),100f,22f,12f)
+  val distancePriority=snapWorkspaceCandidate(raw,geometry(),100f,22f,4f)
+  assertEquals(WorkspaceSnapKind.ENDPOINT,endpointPriority.kind)
+  assertEquals(WorkspaceSnapKind.EDGE,distancePriority.kind)
+  assertEquals(Vec2(0.0,.1),endpointPriority.point)
+  assertEquals(Vec2(.08,.1),distancePriority.point)
+ }
+ @Test fun endpointPriorityRadiusCannotOverrideMuchCloserSegment(){
+  val raw=Vec2(.05,.099)
   val widePriorityZone=snapWorkspaceCandidate(raw,geometry(),100f,22f,12f)
   val narrowPriorityZone=snapWorkspaceCandidate(raw,geometry(),100f,22f,4f)
   assertEquals(WorkspaceSnapKind.EDGE,widePriorityZone.kind)
   assertEquals(WorkspaceSnapKind.EDGE,narrowPriorityZone.kind)
-  assertEquals(Vec2(.08,.1),widePriorityZone.point)
+  assertEquals(Vec2(.05,.1),widePriorityZone.point)
   assertEquals(widePriorityZone.point,narrowPriorityZone.point)
  }
  @Test fun snapCandidateTieBreakIsStableByWallId(){
