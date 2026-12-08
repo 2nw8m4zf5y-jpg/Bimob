@@ -944,3 +944,5 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - ACCEPTANCE: IMPLEMENTED PARTIALLY / VERIFICATION PENDING / DEVICE VALIDATION PENDING / OWNER ACCEPTANCE PENDING. PR #20 remains OPEN / DRAFT; main/base unchanged.
 
 - Implementation source commit: `da7c7de5409e67bdd59a89ab977d6019ae6da772` (11 files including regression tests and this ledger). The branch head was re-read after the commit and matched this SHA. Exact-head CI had no run/status at first check; verification remains pending.
+
+- Native/Kotlin behavior parity follow-up commit: `e08925795a340d566ec912174e1ea54de315bc33`. Kotlin `MoveWallCommand` now detaches incident joins without mutating neighboring wall axes, matching Native `MoveWall`; `CreateWallJoinMutation` provides the same validated endpoint-corner operation in Kotlin Core. Regression tests cover detach/Undo/Redo and join creation/rejection. These tests are WRITTEN / NOT EXECUTED until exact-head CI.
