@@ -176,7 +176,7 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
    cancelActiveGesture();activeGestureId=null
    if(handle!=0L)engine.destroySession(handle)
    handle=engine.createSession();levelId=""
-   val flags=synchronized(snapshotRequestLock){pendingSnapshotImports>0 to pendingSnapshotExports>0}
+   val flags=synchronized(snapshotRequestLock){Pair(pendingSnapshotImports>0,pendingSnapshotExports>0)}
    mutableState.value=NativeEditorState(isImporting=flags.first,isExporting=flags.second)
   }
  }
