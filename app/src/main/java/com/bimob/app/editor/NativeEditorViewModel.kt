@@ -139,9 +139,25 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   if(!listOf(x,y,width,depth,thicknessMeters).all{it.isFinite()}||width<0.05||depth<0.05||thicknessMeters<=0.01||thicknessMeters>5.0){publishError("Параметры комнаты недопустимы.");return false}
   val points=listOf(Vec2(x,y),Vec2(x+width,y),Vec2(x+width,y+depth),Vec2(x,y+depth),Vec2(x,y))
   val offset=when(anchor.uppercase()){"НАРУЖ"->thicknessMeters/2.0;"ВНУТР"->-thicknessMeters/2.0;else->0.0}
-  val walls=(0 until 4).map{idx->val a=points[idx];val b=points[idx+1];val len=hypot(b.x-a.x,b.y-a.y);val nx=-(b.y-a.y)/len;val ny=(b.x-a.x)/len;val ax=a.x+nx*offset;val ay=a.y+ny*offset;val bx=b.x+nx*offset;val by=b.y+ny*offset;"""{"type":"CreateWall","id":"wall-${UUID.randomUUID()}","levelId":"$levelId","startX":$ax,"startY":$ay,"endX":$bx,"endY":$by,"heightMeters":2.7,"thicknessMeters":$thicknessMeters}"""}.joinToString(",")
+  val wallIds=ArrayList<String>(4);val axisStarts=ArrayList<Vec2>(4);val axisEnds=ArrayList<Vec2>(4);val commands=ArrayList<String>(8)
+  for(idx in 0 until 4){
+   val a=points[idx];val b=points[idx+1];val len=hypot(b.x-a.x,b.y-a.y);val nx=-(b.y-a.y)/len;val ny=(b.x-a.x)/len
+   val start=Vec2(a.x+nx*offset,a.y+ny*offset);val end=Vec2(b.x+nx*offset,b.y+ny*offset);val id="wall-${UUID.randomUUID()}"
+   wallIds+=id;axisStarts+=start;axisEnds+=end
+   commands+="""{"type":"CreateWall","id":"$id","levelId":"$levelId","startX":${start.x},"startY":${start.y},"endX":${end.x},"endY":${end.y},"heightMeters":2.7,"thicknessMeters":$thicknessMeters}"""
+  }
+  // Axis-anchored room corners are durable endpoint joins in the same native Batch.
+  // Non-axis offsets intentionally remain unjoined until a dedicated room-anchor contract exists.
+  if(anchor.uppercase()=="ОСЬ"){
+   for(idx in 0 until 4){
+    val next=(idx+1)%4;val point=axisEnds[idx];val nextStart=axisStarts[next]
+    if(hypot(point.x-nextStart.x,point.y-nextStart.y)<=1e-9){
+     commands+="""{"type":"CreateWallJoin","id":"join-${UUID.randomUUID()}","wallA":"${wallIds[idx]}","endA":true,"wallB":"${wallIds[next]}","endB":false,"x":${point.x},"y":${point.y}}"""
+    }
+   }
+  }
   mutableState.value=mutableState.value.copy(error=null)
-  mutate("""{"type":"Batch","commands":[$walls]}""")
+  mutate("""{"type":"Batch","commands":[${commands.joinToString(",")}]}""")
   return mutableState.value.error==null
  }
  fun createOpening(kind:String,x:Double,y:Double,widthOverride:Double?=null,heightOverride:Double?=null,sillOverride:Double?=null):Boolean{

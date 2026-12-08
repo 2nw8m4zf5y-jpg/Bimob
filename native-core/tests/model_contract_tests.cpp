@@ -182,5 +182,53 @@ void wallJoinCommandBusDependencyIntegration(){
  assert(!rejected.ok()&&bus.snapshot()==before);
 }
 
+void wholeWallMoveDetachesWithoutMutatingNeighborAxes(){
+ Project p{ModelId{"room-project"},"Room",{},{},{},{},{}};
+ const ModelId level{"L"};
+ auto wall=[&](const char*id,Point2 a,Point2 b){return Wall{ModelId{id},WallAxis{a,b},Meters{2.7},Meters{.2},level};};
+ p.levels.push_back(Level{level,"Ground",Meters{0},Meters{3}});
+ p.walls.push_back(wall("bottom",Point2{Meters{0},Meters{0}},Point2{Meters{4},Meters{0}}));
+ p.walls.push_back(wall("right",Point2{Meters{4},Meters{0}},Point2{Meters{4},Meters{3}}));
+ p.walls.push_back(wall("top",Point2{Meters{4},Meters{3}},Point2{Meters{0},Meters{3}}));
+ p.walls.push_back(wall("left",Point2{Meters{0},Meters{3}},Point2{Meters{0},Meters{0}}));
+ const std::vector<WallJoin> corners{
+  WallJoin{ModelId{"j-br"},ModelId{"bottom"},true,ModelId{"right"},false,Point2{Meters{4},Meters{0}}},
+  WallJoin{ModelId{"j-tr"},ModelId{"right"},true,ModelId{"top"},false,Point2{Meters{4},Meters{3}}},
+  WallJoin{ModelId{"j-tl"},ModelId{"top"},true,ModelId{"left"},false,Point2{Meters{0},Meters{3}}},
+  WallJoin{ModelId{"j-bl"},ModelId{"left"},true,ModelId{"bottom"},false,Point2{Meters{0},Meters{0}}}
+ };
+ CommandBus bus(p);
+ for(const auto&join:corners)assert(bus.execute(commands::createWallJoin(join)).ok());
+ const auto before=bus.snapshot()->project;
+ assert(before->joins.size()==4);
+ assert(bus.execute(commands::moveWall(ModelId{"bottom"},Point2{Meters{0},Meters{-1}})).ok());
+ const auto after=bus.snapshot()->project;
+ auto find=[&](const Project&project,const char*id)->const Wall&{auto it=std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id.value==id;});assert(it!=project.walls.end());return *it;};
+ assert(find(*after,"bottom").axis.length().value==4.0);
+ assert((find(*after,"bottom").axis.start==Point2{Meters{0},Meters{-1}}));
+ for(const char*id:{"right","top","left"}){assert(find(*after,id).axis.start==find(*before,id).axis.start);assert(find(*after,id).axis.end==find(*before,id).axis.end);}
+ assert(find(*after,"right").axis.length().value==3.0&&find(*after,"left").axis.length().value==3.0);
+ assert(after->joins.size()==2);
+ assert(std::any_of(after->joins.begin(),after->joins.end(),[](const WallJoin&j){return j.id.value=="j-tr";}));
+ assert(std::any_of(after->joins.begin(),after->joins.end(),[](const WallJoin&j){return j.id.value=="j-tl";}));
+ assert(bus.undo().ok());
+ const auto undone=bus.snapshot()->project;
+ assert(undone->walls.size()==before->walls.size()&&undone->joins.size()==before->joins.size());
+ assert(std::equal(undone->joins.begin(),undone->joins.end(),before->joins.begin(),before->joins.end()));
+ for(std::size_t i=0;i<before->walls.size();++i){assert(undone->walls[i].axis.start==before->walls[i].axis.start);assert(undone->walls[i].axis.end==before->walls[i].axis.end);}
+ assert(bus.redo().ok());
+ const auto redone=bus.snapshot()->project;
+ assert(redone->joins.size()==2&&find(*redone,"bottom").axis.length().value==4.0);
+ for(const char*id:{"right","top","left"}){assert(find(*redone,id).axis.start==find(*before,id).axis.start);assert(find(*redone,id).axis.end==find(*before,id).axis.end);}
+}
+void wallAxisLengthIsIndependentFromJoinThickness(){
+ Project p{ModelId{"length-project"},"Length",{},{},{},{},{}};
+ p.walls.push_back(Wall{ModelId{"main"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{3},Meters{0}}},Meters{2.7},Meters{.3},ModelId{}});
+ p.walls.push_back(Wall{ModelId{"branch"},WallAxis{Point2{Meters{1.5},Meters{0}},Point2{Meters{1.5},Meters{1}}},Meters{2.7},Meters{.2},ModelId{}});
+ WallJoin t{ModelId{"t-join"},ModelId{"main"},false,ModelId{"branch"},true,Point2{Meters{1.5},Meters{0}}};
+ auto geometry=solveWallJoinGeometry(p,t);assert(geometry.ok());
+ assert(p.walls[0].axis.length().value==3.0&&p.walls[1].axis.length().value==1.0);
+ assert(p.walls[0].thickness.value==.3&&p.walls[1].thickness.value==.2);
+}
 void canonicalJsonContracts(){Project p{ModelId{"p"},"P",{},{},{},{},{}};p.walls.push_back(Wall{ModelId{"z-wall"},WallAxis{Point2{Meters{-0.0},Meters{1.2345675}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.200000},ModelId{}});p.walls.push_back(Wall{ModelId{"a-wall"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{1},Meters{0}}},Meters{2.7},Meters{.1234567},ModelId{}});const auto json=canonicalProjectJson(p);assert(json.find("\"a-wall\"")<json.find("\"z-wall\""));assert(json.find("1.234568")!=std::string::npos);assert(json.find("0.123457")!=std::string::npos);assert(json.find("-0")==std::string::npos);assert(json.find("\n")==std::string::npos);bool threw=false;try{auto invalid=p;invalid.walls[0].height.value=std::numeric_limits<double>::infinity();(void)canonicalProjectJson(invalid);}catch(const std::invalid_argument&){threw=true;}assert(threw);}
-int main(){canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
+int main(){wholeWallMoveDetachesWithoutMutatingNeighborAxes();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}

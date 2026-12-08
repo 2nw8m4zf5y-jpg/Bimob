@@ -3,76 +3,127 @@ package com.bimob.app.ui.workspace
 import com.bimob.app.editor.NativeTopologyNode
 import com.bimob.app.editor.TypedGeometry
 import com.bimob.app.editor.Vec2
+import kotlin.math.abs
 import kotlin.math.hypot
 
+internal enum class WorkspaceSnapKind { NONE, ENDPOINT, EDGE }
+internal data class WorkspaceSnapResult(val point: Vec2, val kind: WorkspaceSnapKind, val wallId: String? = null)
+private data class SnapCandidate(val point: Vec2, val kind: WorkspaceSnapKind, val wallId: String, val parameter: Double, val distancePx: Double)
+
 /**
- * Workspace cursor snap preview. It only snaps the viewport cursor to real wall-axis
- * endpoints first, then interior wall-axis projections for T-junction placement.
+ * Snap acquisition is evaluated in screen pixels. Endpoint and segment candidates compete
+ * by distance; endpoints receive priority only inside a 12px endpoint zone. Stable IDs break ties.
+ * This is a UI acquisition policy, not a geometric tolerance or a wall-thickness rule.
  */
-internal fun snapWorkspaceEndpoint(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float): Vec2 {
-    if (geometry == null || !zoomPxPerMeter.isFinite() || zoomPxPerMeter <= 0f || !thresholdPx.isFinite() || thresholdPx <= 0f) return raw
-    val thresholdMeters = thresholdPx / zoomPxPerMeter
-    var bestEndpoint: Vec2? = null
-    var bestEndpointDistance = thresholdMeters.toDouble()
+internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float): WorkspaceSnapResult {
+    if (geometry == null || !zoomPxPerMeter.isFinite() || zoomPxPerMeter <= 0f ||
+        !thresholdPx.isFinite() || thresholdPx <= 0f || !raw.x.isFinite() || !raw.y.isFinite()) {
+        return WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
+    }
+    val limit = thresholdPx.toDouble()
+    val zoom = zoomPxPerMeter.toDouble()
+    val candidates = ArrayList<SnapCandidate>()
     geometry.walls.forEach { wall ->
-        listOf(wall.axisStart, wall.axisEnd).forEach { endpoint ->
-            val distance = hypot(raw.x - endpoint.x, raw.y - endpoint.y)
-            if (distance < bestEndpointDistance) {
-                bestEndpointDistance = distance
-                bestEndpoint = endpoint
+        val a = wall.axisStart
+        val b = wall.axisEnd
+        val dx = b.x - a.x
+        val dy = b.y - a.y
+        val lengthSquared = dx * dx + dy * dy
+        if (!lengthSquared.isFinite() || lengthSquared <= 1e-18) return@forEach
+        listOf(Triple(a, 0.0, "A"), Triple(b, 1.0, "B")).forEach { (endpoint, t, _) ->
+            val distancePx = hypot(raw.x - endpoint.x, raw.y - endpoint.y) * zoom
+            if (distancePx.isFinite() && distancePx <= limit) {
+                candidates += SnapCandidate(endpoint, WorkspaceSnapKind.ENDPOINT, wall.id, t, distancePx)
+            }
+        }
+        val rawT = ((raw.x - a.x) * dx + (raw.y - a.y) * dy) / lengthSquared
+        if (rawT.isFinite() && rawT in 0.0..1.0) {
+            val t = rawT.coerceIn(0.0, 1.0)
+            val projected = Vec2(a.x + t * dx, a.y + t * dy)
+            val distancePx = hypot(raw.x - projected.x, raw.y - projected.y) * zoom
+            if (distancePx.isFinite() && distancePx <= limit) {
+                candidates += SnapCandidate(projected, WorkspaceSnapKind.EDGE, wall.id, t, distancePx)
             }
         }
     }
-    if (bestEndpoint != null) return bestEndpoint
-    var bestProjection: Vec2? = null
-    var bestProjectionDistance = thresholdMeters.toDouble()
-    geometry.walls.forEach { wall ->
-        val dx = wall.axisEnd.x - wall.axisStart.x
-        val dy = wall.axisEnd.y - wall.axisStart.y
-        val lengthSquared = dx * dx + dy * dy
-        if (!lengthSquared.isFinite() || lengthSquared <= 1e-18) return@forEach
-        val t = ((raw.x - wall.axisStart.x) * dx + (raw.y - wall.axisStart.y) * dy) / lengthSquared
-        if (!t.isFinite() || t <= 1e-9 || t >= 1.0 - 1e-9) return@forEach
-        val projection = Vec2(wall.axisStart.x + t * dx, wall.axisStart.y + t * dy)
-        val distance = hypot(raw.x - projection.x, raw.y - projection.y)
-        if (distance < bestProjectionDistance) {
-            bestProjectionDistance = distance
-            bestProjection = projection
-        }
-    }
-    return bestProjection ?: raw
+    val best = candidates.minWithOrNull(
+        compareBy<SnapCandidate> { if (it.kind == WorkspaceSnapKind.ENDPOINT && it.distancePx <= minOf(12.0, limit)) 0 else 1 }
+            .thenBy { it.distancePx }
+            .thenBy { if (it.kind == WorkspaceSnapKind.ENDPOINT) 0 else 1 }
+            .thenBy { it.wallId }
+            .thenBy { it.parameter }
+    ) ?: return WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
+    return WorkspaceSnapResult(best.point, best.kind, best.wallId)
 }
 
+/** Compatibility convenience for callers that only need the resolved cursor point. */
+internal fun snapWorkspaceEndpoint(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float): Vec2 =
+    snapWorkspaceCandidate(raw, geometry, zoomPxPerMeter, thresholdPx).point
 
-internal fun resolveWallEndpoint(start: Vec2, candidate: Vec2, ortho: Boolean): Vec2 {
-    if (!ortho) return candidate
-    return if (kotlin.math.abs(candidate.x - start.x) >= kotlin.math.abs(candidate.y - start.y)) Vec2(candidate.x, start.y)
+/**
+ * One authoritative inverse transform for the active workspace Canvas.
+ * Inputs and outputs are local Canvas pixels and world metres; pan is in pixels.
+ */
+internal fun workspaceScreenToWorld(
+    screenX: Double, screenY: Double, canvasWidthPx: Double, canvasHeightPx: Double,
+    zoomPxPerMeter: Double, panXpx: Double, panYpx: Double
+): Vec2 {
+    if (!listOf(screenX, screenY, canvasWidthPx, canvasHeightPx, zoomPxPerMeter, panXpx, panYpx).all { it.isFinite() } ||
+        canvasWidthPx <= 0.0 || canvasHeightPx <= 0.0 || zoomPxPerMeter <= 0.0) return Vec2(Double.NaN, Double.NaN)
+    return Vec2(
+        (screenX - canvasWidthPx / 2.0 - panXpx) / zoomPxPerMeter,
+        (canvasHeightPx / 2.0 + panYpx - screenY) / zoomPxPerMeter
+    )
+}
+
+internal fun workspaceWorldToScreen(
+    point: Vec2, canvasWidthPx: Double, canvasHeightPx: Double,
+    zoomPxPerMeter: Double, panXpx: Double, panYpx: Double
+): Vec2 {
+    if (!listOf(point.x, point.y, canvasWidthPx, canvasHeightPx, zoomPxPerMeter, panXpx, panYpx).all { it.isFinite() } ||
+        canvasWidthPx <= 0.0 || canvasHeightPx <= 0.0 || zoomPxPerMeter <= 0.0) return Vec2(Double.NaN, Double.NaN)
+    return Vec2(
+        canvasWidthPx / 2.0 + panXpx + point.x * zoomPxPerMeter,
+        canvasHeightPx / 2.0 + panYpx - point.y * zoomPxPerMeter
+    )
+}
+
+internal fun resolveWallEndpoint(start: Vec2, snap: WorkspaceSnapResult, ortho: Boolean): Vec2 {
+    // A selected snap is an authoritative geometric target. Ortho must not move it after
+    // acquisition; doing so made the reticle and committed T-junction disagree.
+    if (snap.kind != WorkspaceSnapKind.NONE || !ortho) return snap.point
+    val candidate = snap.point
+    return if (abs(candidate.x - start.x) >= abs(candidate.y - start.y)) Vec2(candidate.x, start.y)
     else Vec2(start.x, candidate.y)
 }
-
 
 internal data class WallEndpointOperationState(
     val start: Vec2,
     val snapTarget: Vec2,
+    val snapKind: WorkspaceSnapKind,
     val resolvedEndpoint: Vec2
 )
 
-internal fun beginWallEndpointOperation(start: Vec2, snapTarget: Vec2, ortho: Boolean): WallEndpointOperationState =
-    WallEndpointOperationState(start, snapTarget, resolveWallEndpoint(start, snapTarget, ortho))
+internal fun beginWallEndpointOperation(start: Vec2, snap: WorkspaceSnapResult, ortho: Boolean): WallEndpointOperationState =
+    WallEndpointOperationState(start, snap.point, snap.kind, resolveWallEndpoint(start, snap, ortho))
 
 internal fun updateWallEndpointOperation(
     operation: WallEndpointOperationState,
-    snapTarget: Vec2,
+    snap: WorkspaceSnapResult,
     ortho: Boolean
 ): WallEndpointOperationState =
-    operation.copy(snapTarget = snapTarget, resolvedEndpoint = resolveWallEndpoint(operation.start, snapTarget, ortho))
+    operation.copy(snapTarget = snap.point, snapKind = snap.kind, resolvedEndpoint = resolveWallEndpoint(operation.start, snap, ortho))
 
 /** Commit consumes the exact endpoint retained by preview state; it never re-reads raw pointer coordinates. */
 internal fun commitWallEndpointOperation(operation: WallEndpointOperationState): Vec2 = operation.resolvedEndpoint
 
 data class ViewportTransform(val zoom: Float, val panX: Float, val panY: Float)
 
-/** Applies a two-pointer transform while preserving the world point under the gesture centroid. */
+/**
+ * Applies a two-pointer transform. centroid is the current centroid and panDelta is
+ * current-minus-previous centroid. Preserve the world point under the previous centroid
+ * at the current centroid after zoom; do not add panDelta a second time.
+ */
 internal fun transformViewport(
     zoom: Float, panX: Float, panY: Float,
     centroidX: Float, centroidY: Float,
@@ -82,13 +133,14 @@ internal fun transformViewport(
     require(listOf(zoom, panX, panY, centroidX, centroidY, panDeltaX, panDeltaY, zoomFactor, viewportWidth, viewportHeight).all { it.isFinite() })
     require(zoom > 0f && zoomFactor > 0f && viewportWidth > 0f && viewportHeight > 0f)
     val nextZoom = (zoom * zoomFactor).coerceIn(12f, 240f)
-    val worldX = (centroidX - viewportWidth / 2f - panX) / zoom
-    val worldY = (viewportHeight / 2f - centroidY + panY) / zoom
-    val nextPanX = centroidX + panDeltaX - viewportWidth / 2f - worldX * nextZoom
-    val nextPanY = centroidY + panDeltaY - viewportHeight / 2f + worldY * nextZoom
+    val previousCentroidX = centroidX - panDeltaX
+    val previousCentroidY = centroidY - panDeltaY
+    val worldX = (previousCentroidX - viewportWidth / 2f - panX) / zoom
+    val worldY = (viewportHeight / 2f + panY - previousCentroidY) / zoom
+    val nextPanX = centroidX - viewportWidth / 2f - worldX * nextZoom
+    val nextPanY = centroidY - viewportHeight / 2f + worldY * nextZoom
     return ViewportTransform(nextZoom, nextPanX, nextPanY)
 }
-
 
 /** UI hit testing only: this radius never changes geometric snap tolerance or coordinates. */
 internal fun nearestTopologyNodeHit(point: Vec2, nodes: List<NativeTopologyNode>, zoomPxPerMeter: Float, hitRadiusPx: Float): NativeTopologyNode? {

@@ -59,17 +59,18 @@ class NativeEditorViewModelTest {
   override fun dispatch(handle:Long,json:String):String {
    commands+=json
    if(failWallDispatchWithLinkageError&&json.contains("CreateWall"))throw UnsatisfiedLinkError("simulated missing JNI symbol")
-   when {
-    json.contains("CreateLevel")->{undo+=copy(model);model.levels+=id(json);redo.clear();revision++}
-    json.contains("CreateWall")->{undo+=copy(model);model.walls+=id(json);redo.clear();revision++}
-    json.contains("CreateOpening")->{undo+=copy(model);model.openings[id(json)]=field(json,"hostWallId") to field(json,"openingKind");redo.clear();revision++}
-    json.contains("CreateCatalogInstance")->{undo+=copy(model);model.catalogs+=id(json);redo.clear();revision++}
-    json.contains("DeleteWall")->{undo+=copy(model);val wall=id(json);model.walls.remove(wall);model.openings.entries.removeAll{it.value.first==wall};redo.clear();revision++}
-    json.contains("DeleteOpening")->{undo+=copy(model);model.openings.remove(id(json));redo.clear();revision++}
-    json.contains("DeleteCatalogInstance")->{undo+=copy(model);model.catalogs.remove(id(json));redo.clear();revision++}
-    json.contains("\"Undo\"")&&undo.isNotEmpty()->{redo+=copy(model);model=undo.removeAt(undo.lastIndex);revision++}
-    json.contains("\"Redo\"")&&redo.isNotEmpty()->{undo+=copy(model);model=redo.removeAt(redo.lastIndex);revision++}
-   }
+    when {
+     json.contains("\"type\":\"Batch\"")->{undo+=copy(model);val batch=JSONObject(json).getJSONArray("commands");for(i in 0 until batch.length()){val command=batch.getJSONObject(i);when(command.optString("type")){"CreateLevel"->model.levels+=command.optString("id");"CreateWall"->model.walls+=command.optString("id");"CreateOpening"->model.openings[command.optString("id")]=command.optString("hostWallId") to command.optString("openingKind");"CreateCatalogInstance"->model.catalogs+=command.optString("id")}};redo.clear();revision++}
+     json.contains("CreateLevel")-> {undo+=copy(model);model.levels+=id(json);redo.clear();revision++}
+     json.contains("CreateWall")-> {undo+=copy(model);model.walls+=id(json);redo.clear();revision++}
+     json.contains("CreateOpening")-> {undo+=copy(model);model.openings[id(json)]=field(json,"hostWallId") to field(json,"openingKind");redo.clear();revision++}
+     json.contains("CreateCatalogInstance")-> {undo+=copy(model);model.catalogs+=id(json);redo.clear();revision++}
+     json.contains("DeleteWall")-> {undo+=copy(model);val wall=id(json);model.walls.remove(wall);model.openings.entries.removeAll{it.value.first==wall};redo.clear();revision++}
+     json.contains("DeleteOpening")-> {undo+=copy(model);model.openings.remove(id(json));redo.clear();revision++}
+     json.contains("DeleteCatalogInstance")-> {undo+=copy(model);model.catalogs.remove(id(json));redo.clear();revision++}
+     json.contains("\"Undo\"")&&undo.isNotEmpty()-> {redo+=copy(model);model=undo.removeAt(undo.lastIndex);revision++}
+     json.contains("\"Redo\"")&&redo.isNotEmpty()-> {undo+=copy(model);model=redo.removeAt(redo.lastIndex);revision++}
+    }
    return """{"ok":true,"canUndo":${undo.isNotEmpty()},"canRedo":${redo.isNotEmpty()}}"""
   }
   override fun export(handle:Long):RenderGeometryBuffer {
@@ -112,6 +113,17 @@ class NativeEditorViewModelTest {
   override fun beginGesture(handle:Long,id:String):Boolean{gesture=id;return true}
   override fun commitGesture(handle:Long,id:String):Boolean{val ok=gesture==id;gesture=null;return ok}
   override fun cancelGesture(handle:Long,id:String):Boolean{gesture=null;return true}
+ }
+ @Test fun roomCreationIsOneAtomicBatchWithFourPersistentCornerJoinCommands(){
+  val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("room-atomic","Room")
+  assertTrue(vm.createRoom(0.0,0.0,4.0,3.0,.2,"ОСЬ"))
+  assertEquals(4,engine.model.walls.size)
+  val batch=JSONObject(engine.commands.last()).getJSONArray("commands")
+  assertEquals(8,batch.length())
+  assertEquals(4,(0 until batch.length()).count{batch.getJSONObject(it).optString("type")=="CreateWall"})
+  assertEquals(4,(0 until batch.length()).count{batch.getJSONObject(it).optString("type")=="CreateWallJoin"})
+  assertTrue(vm.undo());assertTrue(engine.model.walls.isEmpty())
+  assertTrue(vm.redo());assertEquals(4,engine.model.walls.size)
  }
  @Test fun resetProjectInitializesNativeIdentityBeforeLevelAndIdentityIsNotUndoable(){
   val e=FakeEngine();val vm=NativeEditorViewModel(e);vm.resetProject("nas-project-001","HOUSE \"A\"")

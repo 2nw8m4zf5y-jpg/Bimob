@@ -919,3 +919,26 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Final source review: the main menu overlay was expanded to 14 grid rows and the inspector menu to 10 rows so the direct 8sp labels are not clipped by the previous 9/7-row containers. This is a source-only correction after the CI blocker; no build/test result is implied.
 
 - T-junction operation-state hardening: introduced `WallEndpointOperationState(start, snapTarget, resolvedEndpoint)` and wired workspace preview/reticle and commit through the same begin/update/commit functions. The regression test now exercises those production helpers and proves a raw release point would resolve differently. CI remains NOT EXECUTED; this source patch has no run evidence.
+
+
+### REC-1156-01 — Touch, snap, room-corner and whole-wall move recovery (owner-directed, 2026-12-08)
+
+- Build 1156 was independently rechecked at source SHA `19ab60e2f1f6f7a75224bdbd8fd1017aa307ddf7`; Run #1156 (ID `47904728564`) is **SUCCESS** for that prior SHA. The owner’s rejection is valid: successful compilation did not verify touch/snap/room-edit behavior.
+- ROOT CAUSE / SOURCE VERIFIED:
+  - `transformViewport()` derived the world anchor from the current centroid but also added centroid pan delta to the new pan, double-applying part of translation during combined pinch-pan.
+  - Active `AutoCadWorkspaceScreen` selection called `NativeEditorViewModel.selectAt()`, whose wall target used a fixed 0.3m world-space radius; the effective screen hit radius varied with zoom and could select nearby geometry away from the visible tap.
+  - Workspace snap chose any endpoint ahead of a closer segment projection; after acquiring an endpoint/interior target, `resolveWallEndpoint()` applied Ortho again and could move the target off the snapped wall. Preview cursor/reticle and resolved endpoint could therefore disagree.
+  - Native `MoveWall` propagated both translated endpoints through persistent joins. Whole-wall translation could consequently change neighboring wall endpoints/lengths. `createRoom()` made four walls in a Batch but did not persist endpoint-to-endpoint corner joins; render corners were inferred from currently intersecting wall axes and could disappear when a wall was moved away.
+- IMPLEMENTED in this feature-branch patch (local task IDs only; no official Function IDs):
+  - Single forward/inverse workspace screen↔world transform helper used by active Canvas drawing and pointer input.
+  - Corrected two-pointer transform: preserve the world point under the previous centroid at the current centroid, without adding pan delta twice.
+  - Active workspace object hit-test now uses the actual local Canvas screen point and fixed screen-pixel radius, not the broad 0.3m world-space selection helper. MOVE drag-start selection uses the same screen hit-test.
+  - Snap candidates compete by screen distance; endpoint preference is limited to a 12px endpoint zone, with stable wall-ID tie-breaking. Acquired snap targets bypass subsequent Ortho displacement and are retained through preview/commit state.
+  - Added Native `CreateWallJoin` command for validated endpoint-to-endpoint persistent corner relations. Axis-anchored room creation submits four walls and four corner joins in one Native Batch. Whole-wall `MoveWall` now removes joins incident to the translated wall and leaves neighboring wall axes unchanged; endpoint editing remains the explicit join-propagation operation.
+  - Added regression coverage for repeated centroid pan+zoom, screen/world inverse transforms, screen-radius hit-testing after camera transform, snap candidate priority/tie determinism, preview/commit endpoint identity, atomic room creation, persistent room joins, whole-wall detach preserving neighboring axes, and Undo/Redo/save-load room snapshot round-trip.
+- CONTRACT LIMITS:
+  - The endpoint join command intentionally accepts only endpoint-to-endpoint relations. It does not invent an interior attachment schema. T/X canonical topology contract remains separate.
+  - X-junction remains **BLOCKED / NOT IMPLEMENTED** pending owner-approved interior station/branch contract. Existing SelfIntersection validation is not disabled.
+  - Non-axis room anchors do not create persistent endpoint joins because the current anchor-offset semantics produce noncoincident wall endpoints and no approved miter/room-boundary contract exists.
+- TESTS: WRITTEN / NOT EXECUTED at this ledger append. New exact-head CI is required to establish compilation and test results. Device validation remains NOT TESTED.
+- ACCEPTANCE: IMPLEMENTED PARTIALLY / VERIFICATION PENDING / DEVICE VALIDATION PENDING / OWNER ACCEPTANCE PENDING. PR #20 remains OPEN / DRAFT; main/base unchanged.

@@ -1,11 +1,17 @@
 package com.bimob.app.ui.workspace
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import com.bimob.app.editor.EditorElementKind
+import com.bimob.app.editor.EditorSelection
+import com.bimob.app.editor.hitTestTypedGeometry
 import com.bimob.app.editor.NativeTopologyNode
 import com.bimob.app.editor.TypedGeometry
 import com.bimob.app.editor.Vec2
 import com.bimob.app.editor.WallItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,18 +38,21 @@ class WorkspaceViewportMathTest {
   val raw=Vec2(.01,.0)
   assertEquals(raw,snapWorkspaceEndpoint(raw,geometry(),0f,12f))
  }
- @Test fun orthogonalPreviewAndCommitUseTheSameStoredEndpoint(){
+ @Test fun acquiredSnapTargetIsNotMovedByOrthoAndCommitUsesPreviewEndpoint(){
   val start=Vec2(2.03,0.0);val rawRelease=Vec2(2.04,.13)
-  val snapTarget=snapWorkspaceEndpoint(rawRelease,geometry(),100f,12f)
-  assertEquals(2.04,snapTarget.x,1e-9);assertEquals(.1,snapTarget.y,1e-9)
-  val operation=beginWallEndpointOperation(start,snapTarget,true)
+  val snap=snapWorkspaceCandidate(rawRelease,geometry(),100f,12f)
+  assertEquals(WorkspaceSnapKind.EDGE,snap.kind)
+  assertEquals(2.04,snap.point.x,1e-9);assertEquals(.1,snap.point.y,1e-9)
+  val operation=beginWallEndpointOperation(start,snap,true)
   val previewResolved=operation.resolvedEndpoint
-  val updated=updateWallEndpointOperation(operation,snapTarget,true)
+  val updated=updateWallEndpointOperation(operation,snap,true)
   val committedEndpoint=commitWallEndpointOperation(updated)
-  assertEquals(snapTarget,updated.snapTarget)
-  assertEquals(2.03,previewResolved.x,1e-9);assertEquals(.1,previewResolved.y,1e-9)
+  assertEquals(snap.point,updated.snapTarget)
+  assertEquals(snap.kind,updated.snapKind)
+  assertEquals(snap.point,previewResolved)
   assertEquals(previewResolved,committedEndpoint)
-  assertNotEquals(resolveWallEndpoint(start,rawRelease,true),committedEndpoint)
+  val unsnapped=WorkspaceSnapResult(rawRelease,WorkspaceSnapKind.NONE)
+  assertNotEquals(resolveWallEndpoint(start,unsnapped,true),committedEndpoint)
  }
  @Test fun pinchZoomKeepsTheWorldPointUnderCentroid(){
   val before=ViewportTransform(100f,20f,-10f)
@@ -60,6 +69,59 @@ class WorkspaceViewportMathTest {
   assertTrue(result.panX.isFinite()&&result.panY.isFinite())
  }
 
+ @Test fun closerSegmentProjectionBeatsFartherEndpointCandidate(){
+  val raw=Vec2(.18,.12)
+  val result=snapWorkspaceCandidate(raw,geometry(),100f,25f)
+  assertEquals(WorkspaceSnapKind.EDGE,result.kind)
+  assertEquals(.18,result.point.x,1e-9)
+  assertEquals(.1,result.point.y,1e-9)
+ }
+ @Test fun screenWorldTransformsAreExactInversesAfterPanAndZoom(){
+  val points=listOf(Vec2(0.0,0.0),Vec2(-3.125,7.75),Vec2(12.0,-4.5))
+  for(point in points){
+   val screen=workspaceWorldToScreen(point,812.0,604.0,173.0,41.25,-27.5)
+   val world=workspaceScreenToWorld(screen.x,screen.y,812.0,604.0,173.0,41.25,-27.5)
+   assertEquals(point.x,world.x,1e-12);assertEquals(point.y,world.y,1e-12)
+  }
+ }
+ @Test fun pinchPanAndZoomKeepsPreviousWorldCentroidUnderCurrentCentroid(){
+  val before=ViewportTransform(100f,20f,-10f)
+  val currentX=360f;val currentY=250f;val deltaX=15f;val deltaY=-8f
+  val previousX=currentX-deltaX;val previousY=currentY-deltaY
+  val worldX=(previousX-400f-before.panX)/before.zoom
+  val worldY=(300f+before.panY-previousY)/before.zoom
+  val after=transformViewport(before.zoom,before.panX,before.panY,currentX,currentY,deltaX,deltaY,1.5f,800f,600f)
+  assertEquals(currentX,400f+after.panX+worldX*after.zoom,.001f)
+  assertEquals(currentY,300f+after.panY-worldY*after.zoom,.001f)
+ }
+ @Test fun snapCandidateTieBreakIsStableByWallId(){
+  val base=geometry();val duplicate=base.walls.single().copy(id="w0")
+  val first=snapWorkspaceCandidate(Vec2(0.0,.1),base.copy(walls=base.walls+duplicate),100f,22f)
+  val second=snapWorkspaceCandidate(Vec2(0.0,.1),base.copy(walls=listOf(duplicate)+base.walls),100f,22f)
+  assertEquals(WorkspaceSnapKind.ENDPOINT,first.kind)
+  assertEquals("w0",first.wallId);assertEquals(first,second)
+ }
+ @Test fun activeWorkspaceHitTestUsesScreenRadiusAfterCameraTransform(){
+  val g=geometry();val size=IntSize(800,600);val zoom=100f;val pan=Offset(20f,-15f)
+  val screen=workspaceWorldToScreen(Vec2(2.0,.1),800.0,600.0,zoom.toDouble(),pan.x.toDouble(),pan.y.toDouble())
+  val hit=hitTestTypedGeometry(Offset(screen.x.toFloat(),screen.y.toFloat()),g,size,zoom,pan,24f)
+  assertEquals(EditorSelection(EditorElementKind.WALL,"w1"),hit)
+  assertNull(hitTestTypedGeometry(Offset(screen.x.toFloat(),screen.y.toFloat()+40f),g,size,zoom,pan,24f))
+ }
+ @Test fun repeatedPinchPanZoomDoesNotAccumulateCentroidDrift(){
+  var camera=ViewportTransform(90f,12f,-18f)
+  repeat(6){index->
+   val currentX=310f+index*17f;val currentY=225f-index*9f
+   val deltaX=7f-index*2f;val deltaY=-5f+index
+   val previousX=currentX-deltaX;val previousY=currentY-deltaY
+   val worldX=(previousX-400f-camera.panX)/camera.zoom
+   val worldY=(300f+camera.panY-previousY)/camera.zoom
+   val next=transformViewport(camera.zoom,camera.panX,camera.panY,currentX,currentY,deltaX,deltaY,1.12f,800f,600f)
+   assertEquals(currentX,400f+next.panX+worldX*next.zoom,.002f)
+   assertEquals(currentY,300f+next.panY-worldY*next.zoom,.002f)
+   camera=next
+  }
+ }
  @Test fun endpointAAndBHitTestingSelectsNearestNodeWithoutCrossSelection(){
   val a=NativeTopologyNode("endpoint-A",0.0,0.0,1,listOf("wall-a"));val b=NativeTopologyNode("endpoint-B",4.0,0.0,1,listOf("wall-a"))
   assertEquals(a,nearestTopologyNodeHit(Vec2(.2,0.0),listOf(a,b),100f,32f))

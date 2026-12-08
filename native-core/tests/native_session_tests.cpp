@@ -131,7 +131,30 @@ int main(){using namespace bimob::bridge;
  std::thread t2([&]{if(importCanonicalSnapshot(h,concurrentJson).find("\"ok\":true")!=std::string::npos)++successfulImports;});t1.join();t2.join();assert(successfulImports==1);assert(exportCanonicalSnapshot(h)==concurrentJson);
  auto removedDuringImport=createSession();std::thread t3([&]{assert(importCanonicalSnapshot(removedDuringImport,concurrentJson).find("\"ok\":true")==std::string::npos);});assert(destroySession(removedDuringImport));t3.join();
  assert(destroySession(restored));
- auto topologySession=createSession();assert(topologySession);
+  auto roomSession=createSession();assert(roomSession);auto roomCall=[&](const char*j){return dispatchCommandJson(roomSession,j);};
+ assert(roomCall(R"({"type":"CreateLevel","id":"RL","name":"Room","elevationMeters":0,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
+ const char*roomBatch=R"({"type":"Batch","commands":[
+  {"type":"CreateWall","id":"RB","levelId":"RL","startX":0,"startY":0,"endX":4,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2},
+  {"type":"CreateWall","id":"RR","levelId":"RL","startX":4,"startY":0,"endX":4,"endY":3,"heightMeters":2.7,"thicknessMeters":0.2},
+  {"type":"CreateWall","id":"RT","levelId":"RL","startX":4,"startY":3,"endX":0,"endY":3,"heightMeters":2.7,"thicknessMeters":0.2},
+  {"type":"CreateWall","id":"RLW","levelId":"RL","startX":0,"startY":3,"endX":0,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2},
+  {"type":"CreateWallJoin","id":"RJ0","wallA":"RB","endA":true,"wallB":"RR","endB":false,"x":4,"y":0},
+  {"type":"CreateWallJoin","id":"RJ1","wallA":"RR","endA":true,"wallB":"RT","endB":false,"x":4,"y":3},
+  {"type":"CreateWallJoin","id":"RJ2","wallA":"RT","endA":true,"wallB":"RLW","endB":false,"x":0,"y":3},
+  {"type":"CreateWallJoin","id":"RJ3","wallA":"RLW","endA":true,"wallB":"RB","endB":false,"x":0,"y":0}
+ ]})";
+ assert(roomCall(roomBatch).find("\"ok\":true")!=std::string::npos);
+ const auto roomBefore=exportCanonicalSnapshot(roomSession);assert(roomBefore.find("\"id\":\"RJ0\"")!=std::string::npos&&roomBefore.find("\"id\":\"RJ3\"")!=std::string::npos);
+ assert(roomCall(R"({"type":"MoveWall","id":"RB","deltaX":0,"deltaY":-1})").find("\"ok\":true")!=std::string::npos);
+ const auto roomMoved=exportCanonicalSnapshot(roomSession);assert(roomMoved.find("\"id\":\"RJ0\"")==std::string::npos&&roomMoved.find("\"id\":\"RJ3\"")==std::string::npos);
+ assert(roomMoved.find("\"id\":\"RJ1\"")!=std::string::npos&&roomMoved.find("\"id\":\"RJ2\"")!=std::string::npos);
+ auto roomGeometry=exportRenderGeometry(roomSession);auto roomU32=[&](std::size_t o){std::uint32_t v=0;for(int i=0;i<4;i++)v|=static_cast<std::uint32_t>(roomGeometry[o+i])<<(8*i);return v;};
+ assert(roomU32(16)==4&&roomU32(20)==2);
+ assert(roomCall(R"({"type":"Undo"})").find("\"ok\":true")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomBefore);
+ assert(roomCall(R"({"type":"Redo"})").find("\"ok\":true")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomMoved);
+ auto roomRestored=createSession();assert(roomRestored);assert(importCanonicalSnapshot(roomRestored,roomMoved).find("\"ok\":true")!=std::string::npos);assert(exportCanonicalSnapshot(roomRestored)==roomMoved);
+ assert(destroySession(roomRestored));assert(destroySession(roomSession));
+auto topologySession=createSession();assert(topologySession);
  auto topologyCall=[&](const char*j){return dispatchCommandJson(topologySession,j);};
  assert(topologyCall(R"({"type":"CreateLevel","id":"NL","name":"Nodes","elevationMeters":0,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
  assert(topologyCall(R"({"type":"CreateWall","id":"NW1","levelId":"NL","startX":0,"startY":0,"endX":3,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
