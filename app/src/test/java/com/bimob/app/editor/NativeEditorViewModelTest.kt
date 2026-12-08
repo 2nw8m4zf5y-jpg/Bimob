@@ -141,7 +141,7 @@ class NativeEditorViewModelTest {
    runCurrent()
    withContext(Dispatchers.IO){assertTrue(entered.await(3,TimeUnit.SECONDS))}
    val json="""{"schemaVersion":1,"projectId":"restored-project","name":"Restored","levels":[{"id":"level-a","name":"Ground","elevationMeters":0,"heightMeters":3}],"joins":[],"elements":[{"kind":"wall","id":"wall-a","levelId":"level-a","axis":{"start":{"xMeters":0,"yMeters":0},"end":{"xMeters":4,"yMeters":0}},"heightMeters":3,"thicknessMeters":0.2},{"kind":"opening","id":"opening-a","hostWallId":"wall-a","openingKind":"DOOR"},{"kind":"catalogInstance","id":"catalog-a"}]}"""
-   vm.openProjectSnapshotAsync{importResult=it}
+   vm.openProjectSnapshotAsync(json){importResult=it}
    runCurrent()
    assertTrue(vm.state.value.isExporting);assertTrue(vm.state.value.isImporting)
    release.countDown()
