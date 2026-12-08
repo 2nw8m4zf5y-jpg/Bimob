@@ -238,5 +238,19 @@ class WorkspaceViewportMathTest {
   assertEquals(update.resolved.point,update.state.lastResolvedPoint)
  }
 
+ @Test fun snapCandidatesAndPreviousSnapAreRestrictedToActiveLevel(){
+  val base=geometry().walls.single()
+  val otherLevel=base.copy(id="a-other-level",levelId="level-2")
+  val activeLevel=base.copy(id="z-active-level",levelId="level-1")
+  val multiLevel=geometry().copy(walls=listOf(otherLevel,activeLevel))
+  val staleOtherLevel=WorkspaceSnapResult(Vec2(0.0,.1),WorkspaceSnapKind.ENDPOINT,"a-other-level")
+  val result=snapWorkspaceCandidate(
+   Vec2(0.0,.1),multiLevel,100f,22f,12f,
+   previousSnap=staleOtherLevel,currentLevelId="level-1"
+  )
+  assertEquals(WorkspaceSnapKind.ENDPOINT,result.kind)
+  assertEquals("z-active-level",result.wallId)
+ }
+
 }
 
