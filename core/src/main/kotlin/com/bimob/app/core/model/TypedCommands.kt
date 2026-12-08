@@ -38,7 +38,11 @@ data class ResizeWallMutation(val wallId: ModelId,val targetLengthMeters:Double)
   require(old.isFinite()&&old>0.0){"Wall axis must have positive finite length."}
   val scale=targetLengthMeters/old
   val axis=WallAxis(w.axis.start,Point2(w.axis.start.xMeters+dx*scale,w.axis.start.yMeters+dy*scale))
-  return before.copy(elements=before.elements.map{if(it.id==wallId)w.copy(axis=axis)else it})
+  val movedEnd=w.axis.end
+  val endpointChanged=kotlin.math.hypot(axis.end.xMeters-movedEnd.xMeters,axis.end.yMeters-movedEnd.yMeters)>1e-12
+  fun atMovedEnd(p:Point2)=kotlin.math.hypot(p.xMeters-movedEnd.xMeters,p.yMeters-movedEnd.yMeters)<=1e-6
+  val joins=if(endpointChanged)before.joins.filterNot{(it.wallA==wallId&&it.endA&&atMovedEnd(it.point))||(it.wallB==wallId&&it.endB&&atMovedEnd(it.point))}else before.joins
+  return before.copy(elements=before.elements.map{if(it.id==wallId)w.copy(axis=axis)else it},joins=joins)
  }
 }
 data class CreateOpeningMutation(val opening:Opening):ModelMutation {

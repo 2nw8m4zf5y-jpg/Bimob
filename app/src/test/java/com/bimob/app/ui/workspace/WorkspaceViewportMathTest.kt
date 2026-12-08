@@ -192,5 +192,19 @@ class WorkspaceViewportMathTest {
   assertNull(cleared.wallId)
   assertEquals(Vec2(0.0,0.0),cleared.point)
  }
+ @Test fun pointerUpSnapIsAuthoritativeOverStaleLastMovePreview(){
+  val start=Vec2(0.0,0.0);val oldPreview=WorkspaceSnapResult(Vec2(2.0,.1),WorkspaceSnapKind.EDGE,"host-a")
+  val operation=beginWallEndpointOperation(start,oldPreview,false);val tapTarget=WorkspaceSnapResult(Vec2(3.0,.1),WorkspaceSnapKind.EDGE,"host-b")
+  assertEquals(tapTarget.point,commitWallEndpointOperation(operation,tapTarget,true))
+ }
+ @Test fun hitTestingUsesSameWorldPointAfterRepeatedPanZoom(){
+  var camera=ViewportTransform(90f,12f,-18f)
+  repeat(4){i->camera=transformViewport(camera.zoom,camera.panX,camera.panY,350f+i*8,245f-i*5,6f,-4f,1.1f,800f,600f)}
+  val world=Vec2(2.0,0.0);val screen=workspaceWorldToScreen(world,800.0,600.0,camera.zoom.toDouble(),camera.panX.toDouble(),camera.panY.toDouble())
+  val inverse=workspaceScreenToWorld(screen.x.toDouble(),screen.y.toDouble(),800.0,600.0,camera.zoom.toDouble(),camera.panX.toDouble(),camera.panY.toDouble())
+  assertEquals(world.x,inverse.x,1e-10);assertEquals(world.y,inverse.y,1e-10)
+  assertEquals(EditorSelection(EditorElementKind.WALL,"w1"),hitTestTypedGeometry(screen,geometry(),IntSize(800,600),camera.zoom,Offset(camera.panX,camera.panY),24f))
+ }
+
 }
 

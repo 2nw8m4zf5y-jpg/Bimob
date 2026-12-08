@@ -247,7 +247,24 @@ Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const
 Mutation moveWallEndpoint(ModelId id,bool movedStart,Point2 joint){return [id=std::move(id),movedStart,joint](const Project&p){return solveWallJoin(p,id,movedStart,joint);};}
 Mutation setWallHeight(ModelId id,Meters height){return [id=std::move(id),height](const Project&p){if(!std::isfinite(height.value)||height.value<=0.0)return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall height must be positive and finite",id.value,{},0,0});auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));it->height=height;return Result<Project>::success(std::move(c));};}
 Mutation setWallThickness(ModelId id,Meters thickness){return [id=std::move(id),thickness](const Project&p){if(!std::isfinite(thickness.value)||thickness.value<=0.01||thickness.value>5.0)return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall thickness must be finite, > 0.01 m and <= 5.0 m",id.value,{},0,0});auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));it->thickness=thickness;return Result<Project>::success(std::move(c));};}
-Mutation resizeWall(ModelId id,Meters length){return [id=std::move(id),length](const Project&p){if(!std::isfinite(length.value)||length.value<kMinWallLength)return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall length must be finite and >= kMinWallLength",id.value,{},0,0});auto it=std::find_if(p.walls.begin(),p.walls.end(),[&](const Wall&w){return w.id==id;});if(it==p.walls.end())return Result<Project>::failure(missing(id,"Wall"));const auto dx=it->axis.end.x.value-it->axis.start.x.value,dy=it->axis.end.y.value-it->axis.start.y.value;const auto current=it->axis.length().value;if(current<kMinWallLength)return Result<Project>::failure({ErrorCode::ValidationFailed,"Cannot resize invalid wall",id.value,{},0,0});Point2 end{Meters{it->axis.start.x.value+dx/current*length.value},Meters{it->axis.start.y.value+dy/current*length.value}};return solveWallJoin(p,id,false,end);};}
+Mutation resizeWall(ModelId id,Meters length){return [id=std::move(id),length](const Project&p){
+  if(!std::isfinite(length.value)||length.value<kMinWallLength)return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall length must be finite and >= kMinWallLength",id.value,{},0,0});
+  auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));
+  const auto dx=it->axis.end.x.value-it->axis.start.x.value,dy=it->axis.end.y.value-it->axis.start.y.value;const auto current=it->axis.length().value;
+  if(current<kMinWallLength)return Result<Project>::failure({ErrorCode::ValidationFailed,"Cannot resize invalid wall",id.value,{},0,0});
+  const Point2 oldEnd=it->axis.end;Point2 end{Meters{it->axis.start.x.value+dx/current*length.value},Meters{it->axis.start.y.value+dy/current*length.value}};
+  if(std::hypot(end.x.value-oldEnd.x.value,end.y.value-oldEnd.y.value)>1e-12){
+   // Resize is wall-local: detach the moved endpoint relation; never propagate the
+   // dimension change into a neighboring wall's canonical axis.
+   c.joins.erase(std::remove_if(c.joins.begin(),c.joins.end(),[&](const WallJoin&j){
+    const bool ownsEnd=(j.wallA==id&&j.endA)||(j.wallB==id&&j.endB);
+    return ownsEnd&&std::hypot(j.joint.x.value-oldEnd.x.value,j.joint.y.value-oldEnd.y.value)<=1e-6;
+   }),c.joins.end());
+  }
+  it->axis.end=end;
+  for(const auto&join:c.joins){auto solved=solveWallJoinGeometry(c,join);if(!solved.ok())return Result<Project>::failure(*solved.error());}
+  return Result<Project>::success(std::move(c));
+ };}
 Mutation deleteWall(ModelId id){return [id=std::move(id)](const Project&p){return deleteWallCascade(p,id);};}
 Mutation createOpening(Opening value){return [value=std::move(value)](const Project&p){auto c=p;if(std::any_of(c.openings.begin(),c.openings.end(),[&](const Opening&x){return x.id==value.id;}))return Result<Project>::failure({ErrorCode::InvalidArgument,"Opening already exists",value.id.value,{},0,0});c.openings.push_back(value);return Result<Project>::success(std::move(c));};}
 Mutation moveOpening(ModelId id,Meters offset,Meters sill){return [id=std::move(id),offset,sill](const Project&p){auto c=p;auto it=std::find_if(c.openings.begin(),c.openings.end(),[&](const Opening&o){return o.id==id;});if(it==c.openings.end())return Result<Project>::failure(missing(id,"Opening"));it->offsetAlongWall=offset;it->sillHeight=sill;return Result<Project>::success(std::move(c));};}

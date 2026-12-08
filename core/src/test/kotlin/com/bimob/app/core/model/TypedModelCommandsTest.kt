@@ -84,4 +84,16 @@ class TypedModelCommandsTest {
  @Test fun gestureCoalescesAndTypedViewsStayDerived(){val b=CommandBus(project());repeat(8){i->assertTrue(b.execute(UpdateWallMutation(wall(4.0+i)),gestureId="g") is CommandResult.Committed)};assertEquals(1,b.undoDepth());assertTrue(b.undo() is CommandResult.Committed);assertEquals(4.0,b.snapshot().project.walls.single().axis.lengthMeters,0.0);val p=project().copy(elements=project().elements+OpeningElement(opening()));assertEquals(1,p.openings.size);assertEquals(0,p.copy(elements=p.elements.filterNot{it is OpeningElement}).openings.size)}
  @Test fun hostAndDimensionValidation(){val b=CommandBus(project());assertTrue(b.execute(CreateOpeningMutation(opening().copy(hostWallId=ModelId("no")))) is CommandResult.Rejected);assertTrue(b.execute(CreateOpeningMutation(opening(4.0))) is CommandResult.Rejected);assertEquals(0,b.snapshot().project.openings.size)}
  @Test fun dependencyCycleBatchRejectedAtomically(){val b=CommandBus(project());val a=EntityProperty(ModelId("a"),PropertyAspect.PARAMETERS);val c=EntityProperty(ModelId("b"),PropertyAspect.PARAMETERS);val cmds=listOf(object:ModelMutation{override val label="e1";override fun apply(p:Project)=p;override fun stage(p:Project,x:TransactionContext):Project{x.admitDependency(DependencyEdge(a,c));return p}},object:ModelMutation{override val label="e2";override fun apply(p:Project)=p;override fun stage(p:Project,x:TransactionContext):Project{x.admitDependency(DependencyEdge(c,a));return p}});assertTrue(b.execute(BatchCommand("cycle",cmds)) is CommandResult.Rejected);assertEquals(0,b.snapshot().dependencyGraph.edgeCount);assertEquals(0L,b.snapshot().number)}
+ @Test fun resizeWallDetachesMovedEndWithoutChangingNeighborAndUndoRedo(){
+  val neighbor=WallElement(ModelId("w2"),levelId=lvl,axis=WallAxis(Point2(4.0,0.0),Point2(4.0,3.0)),heightMeters=2.7,thicknessMeters=.2)
+  val join=WallJoin(ModelId("j"),ModelId("w"),true,ModelId("w2"),false,Point2(4.0,0.0))
+  val initial=project().copy(elements=project().elements+neighbor,joins=listOf(join));val bus=CommandBus(initial)
+  assertTrue(bus.execute(ResizeWallMutation(ModelId("w"),5.0)) is CommandResult.Committed)
+  val resized=bus.snapshot().project
+  assertEquals(5.0,resized.walls.first{it.id==ModelId("w")}.axis.lengthMeters,1e-9)
+  assertEquals(Point2(4.0,0.0),resized.walls.first{it.id==ModelId("w2")}.axis.start);assertTrue(resized.joins.isEmpty())
+  assertTrue(bus.undo() is CommandResult.Committed);assertEquals(initial,bus.snapshot().project)
+  assertTrue(bus.redo() is CommandResult.Committed);assertEquals(resized,bus.snapshot().project)
+ }
+
 }

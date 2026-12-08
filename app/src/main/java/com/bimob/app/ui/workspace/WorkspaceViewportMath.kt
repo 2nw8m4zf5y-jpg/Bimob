@@ -149,6 +149,10 @@ internal fun updateWallEndpointOperation(
 /** Commit consumes the exact endpoint retained by preview state; it never re-reads raw pointer coordinates. */
 internal fun commitWallEndpointOperation(operation: WallEndpointOperationState): Vec2 = operation.resolvedEndpoint
 
+/** Resolve pointer-up's final snap before commit; it may differ from the last move event. */
+internal fun commitWallEndpointOperation(operation: WallEndpointOperationState, tapSnap: WorkspaceSnapResult, ortho: Boolean): Vec2 =
+    commitWallEndpointOperation(updateWallEndpointOperation(operation, tapSnap, ortho))
+
 /** Delta between consecutive resolved world-space pointer targets; independent of raw MotionEvent delta. */
 internal fun resolvedWorldDragDelta(previous: Vec2, current: Vec2): Vec2 =
     if (previous.x.isFinite() && previous.y.isFinite() && current.x.isFinite() && current.y.isFinite())
