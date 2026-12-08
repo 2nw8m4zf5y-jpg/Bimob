@@ -1061,3 +1061,13 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - ROOM: room creation status now reflects the command result. Native session regression adds wall reattach, derived join restoration, exact BGR2 wall-record/axis preservation, thickness, delete/restore, Undo/Redo and save/reopen checks.
 - A–Z scope mapping only: L13, L14, L15, M02, M04, M07, M09, M10, M12, O03, O10, O14, V02, V06, V07, X03–X07. No completion state transition is claimed before exact-head CI/device evidence.
 - CI on the corrective commit: NOT EXECUTED yet. Device validation: BLOCKED pending Ramus GitHub App installation by owner.
+
+
+### REC-1156-11 — Exact-SHA CI and APK provenance (2026-12-08)
+
+- SOURCE: Build 1156 is Actions run #1156 / run ID `47904728564`, source SHA `19ab60e2f1f6f7a75224bdbd8fd1017aa307ddf7`; CI passed but the owner rejected the tested build. This recovery is a later bounded feature-branch change.
+- FINAL AUTOMATED VERIFICATION AT THIS CHECKPOINT: PR run #1216 / run ID `48009172632` SUCCESS on `dbd15c72ff52109d6681d8195851b3ae946c60b1`; push run #1215 SUCCESS on the same SHA. CMake/native build, CTest 7/7, native/Kotlin parity, Kotlin core 69/69, Android unit tests 144/144, and `assembleDebug` passed; no failures or skips in the JUnit reports.
+- ARTIFACT: PR artifact `Nagaplas-debug-apk`, artifact ID `16144068298`, source SHA matches run `head_sha`. APK SHA-256 `ef36bb909422f4197932b1200b308c6832bddbcbdec3b35bc3034305bdc9cadb`; actual bytes match the CI `app-debug.apk.sha256`. Manifest verified: `com.nagaplas.app`, versionName `0.00747`, versionCode `1`, debug build. APK size 22,351,509 bytes.
+- DEVICE: NOT EXECUTED. Ramus GitHub App installation remains pending; direct APK upload attempt was blocked by container DNS/network access. No device result claimed.
+- ROADMAP/CONTRACT: current roadmap artifact remains v2.1 partial; canonical Function Registry mapping is not verified. X-junction contract proposal remains PROPOSED / not owner-approved; no persistent X-junction behavior was added. No roadmap or registry mutation.
+- A–Z: no item state transition is claimed by this task; this entry records evidence only. Existing ledger state totals remain unchanged by this checkpoint.
