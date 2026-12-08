@@ -78,9 +78,12 @@ class ModelValidatorTest {
 
     @Test fun reportsInteriorJoinOffAxisAfterEndpointMove() {
         val project = interiorTProject()
-        val host = project.walls.single { it.id == ModelId("host") }
+        val host = project.elements.filterIsInstance<WallElement>().single { it.id == ModelId("host") }
         val movedHost = host.copy(axis = WallAxis(Point2(0.0, 0.5), Point2(4.0, 0.0)))
-        val candidate = project.copy(elements = project.elements.map { if (it.id == host.id) movedHost else it })
+        val elements: List<BimElement> = project.elements.map { element ->
+            if (element.id == host.id) movedHost else element
+        }
+        val candidate = project.copy(elements = elements)
         assertTrue(ModelValidator.validate(candidate).any { it.code == "wall.join.point.off_axis" })
     }
 
