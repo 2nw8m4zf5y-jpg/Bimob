@@ -2,11 +2,11 @@ package com.bimob.app.persistence
 
 import kotlinx.coroutines.sync.Mutex
 
-/** Serializes project archive replacements so an older asynchronous snapshot cannot win a write race. */
-internal class ProjectSaveCoordinator {
+/** Serializes save/load/delete operations on project archives to prevent stale writes and file resurrection. */
+internal class ProjectPersistenceCoordinator {
     private val mutex = Mutex()
 
-    suspend fun <T> withExclusiveSave(block: suspend () -> T): T {
+    suspend fun <T> withExclusiveOperation(block: suspend () -> T): T {
         mutex.lock()
         try {
             return block()
