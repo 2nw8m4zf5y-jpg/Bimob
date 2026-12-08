@@ -272,26 +272,44 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
  val latestWorldDrag by rememberUpdatedState(onWorldDrag)
  val latestWorldDragEnd by rememberUpdatedState(onWorldDragEnd)
  val latestWorldDragCancel by rememberUpdatedState(onWorldDragCancel)
+ val latestOnCursor by rememberUpdatedState(onCursor)
+ val latestSnapEnabled by rememberUpdatedState(snapEnabled)
+ val latestSnapThresholdPx by rememberUpdatedState(snapThresholdPx)
+ val latestEndpointPriorityRadiusPx by rememberUpdatedState(endpointPriorityRadiusPx)
+ val latestSnapHysteresisPx by rememberUpdatedState(snapHysteresisPx)
+ val latestWallMoveMode by rememberUpdatedState(wallMoveMode)
  Canvas(modifier.clipToBounds()
   .pointerInput(Unit){awaitEachGesture{awaitFirstDown(requireUnconsumed=false);var event=awaitPointerEvent();while(event.changes.count{it.pressed}<2){if(event.changes.none{it.pressed})return@awaitEachGesture;event=awaitPointerEvent()};do{if(event.changes.count{it.pressed}>=2){val active=event.changes.filter{it.pressed};val cx=active.map{it.position.x}.average().toFloat();val cy=active.map{it.position.y}.average().toFloat();val px0=active.map{it.previousPosition.x}.average().toFloat();val py0=active.map{it.previousPosition.y}.average().toFloat();val currentSpan=active.map{hypot(it.position.x-cx,it.position.y-cy)}.average().toFloat();val previousSpan=active.map{hypot(it.previousPosition.x-px0,it.previousPosition.y-py0)}.average().toFloat();val factor=if(previousSpan>0f)currentSpan/previousSpan else 1f;latestViewportTransform(Offset(cx,cy),Offset(cx-px0,cy-py0),factor,size.width.toFloat(),size.height.toFloat());active.forEach{it.consume()}};event=awaitPointerEvent()}while(event.changes.any{it.pressed})}}
-  .pointerInput(zoom,px,py,snapEnabled,snapThresholdPx,endpointPriorityRadiusPx,snapHysteresisPx,wallMoveMode,selectedWallId){
+    // Keep the drag detector stable while MOVE changes selection and geometry; mutable pointerInput keys cancel the gesture before commit.
+  .pointerInput(Unit){
    var activeDragSnap=clearedWorkspaceSnap()
    var activeDragExcludeWallId:String?=null
    var previousResolvedDragPoint:Vec2?=null
-   detectDragGestures(onDragStart={position->
-    val raw=workspaceScreenToWorld(position.x.toDouble(),position.y.toDouble(),size.width.toDouble(),size.height.toDouble(),latestZoom.toDouble(),latestPanX.toDouble(),latestPanY.toDouble())
-    activeDragExcludeWallId=if(wallMoveMode)selectedWallId?:latestGeometry?.let{hitTestTypedGeometry(position,it,IntSize(size.width,size.height),latestZoom,Offset(latestPanX,latestPanY),24f)}?.takeIf{it.kind==EditorElementKind.WALL}?.id else null
-    val snapResult=if(snapEnabled)snapWorkspaceCandidate(raw,latestGeometry,latestZoom,snapThresholdPx,endpointPriorityRadiusPx,excludeWallId=activeDragExcludeWallId)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE)
-    activeDragSnap=snapResult;previousResolvedDragPoint=snapResult.point
-    onCursor(snapResult)
-    latestWorldDragStart(snapResult.point,position,IntSize(size.width,size.height))
-   },onDragEnd={activeDragSnap=clearedWorkspaceSnap();activeDragExcludeWallId=null;previousResolvedDragPoint=null;latestWorldDragEnd()},onDragCancel={activeDragSnap=clearedWorkspaceSnap();activeDragExcludeWallId=null;previousResolvedDragPoint=null;latestWorldDragCancel()},onDrag={change,dragAmount->
-    val position=change.position
-    val raw=workspaceScreenToWorld(position.x.toDouble(),position.y.toDouble(),size.width.toDouble(),size.height.toDouble(),latestZoom.toDouble(),latestPanX.toDouble(),latestPanY.toDouble())
-    val snapResult=if(snapEnabled)snapWorkspaceCandidate(raw,latestGeometry,latestZoom,snapThresholdPx,endpointPriorityRadiusPx,activeDragSnap,snapHysteresisPx,activeDragExcludeWallId)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE);activeDragSnap=snapResult;onCursor(snapResult)
-    val previous=previousResolvedDragPoint?:snapResult.point;val delta=resolvedWorldDragDelta(previous,snapResult.point);previousResolvedDragPoint=snapResult.point
-    if(shouldApplyWorldDragDelta(delta))latestWorldDrag(delta.x,delta.y)
-   })
+   detectDragGestures(
+    onDragStart={position->
+     val raw=workspaceScreenToWorld(position.x.toDouble(),position.y.toDouble(),size.width.toDouble(),size.height.toDouble(),latestZoom.toDouble(),latestPanX.toDouble(),latestPanY.toDouble())
+     val hitForMove=latestGeometry?.let{hitTestTypedGeometry(position,it,IntSize(size.width,size.height),latestZoom,Offset(latestPanX,latestPanY),24f)}
+     activeDragExcludeWallId=if(latestWallMoveMode)hitForMove?.takeIf{it.kind==EditorElementKind.WALL}?.id else null
+     val snapResult=if(latestSnapEnabled)snapWorkspaceCandidate(raw,latestGeometry,latestZoom,latestSnapThresholdPx,latestEndpointPriorityRadiusPx,excludeWallId=activeDragExcludeWallId)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE)
+     activeDragSnap=snapResult
+     previousResolvedDragPoint=snapResult.point
+     latestOnCursor(snapResult)
+     latestWorldDragStart(snapResult.point,position,IntSize(size.width,size.height))
+    },
+    onDragEnd={activeDragSnap=clearedWorkspaceSnap();activeDragExcludeWallId=null;previousResolvedDragPoint=null;latestWorldDragEnd()},
+    onDragCancel={activeDragSnap=clearedWorkspaceSnap();activeDragExcludeWallId=null;previousResolvedDragPoint=null;latestWorldDragCancel()},
+    onDrag={change,dragAmount->
+     val position=change.position
+     val raw=workspaceScreenToWorld(position.x.toDouble(),position.y.toDouble(),size.width.toDouble(),size.height.toDouble(),latestZoom.toDouble(),latestPanX.toDouble(),latestPanY.toDouble())
+     val snapResult=if(latestSnapEnabled)snapWorkspaceCandidate(raw,latestGeometry,latestZoom,latestSnapThresholdPx,latestEndpointPriorityRadiusPx,activeDragSnap,latestSnapHysteresisPx,activeDragExcludeWallId)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE)
+     activeDragSnap=snapResult
+     latestOnCursor(snapResult)
+     val previous=previousResolvedDragPoint?:snapResult.point
+     val delta=resolvedWorldDragDelta(previous,snapResult.point)
+     previousResolvedDragPoint=snapResult.point
+     if(shouldApplyWorldDragDelta(delta))latestWorldDrag(delta.x,delta.y)
+    }
+   )
   }
    .pointerInput(g,selected,zoom,px,py,snapEnabled,snapThresholdPx,endpointPriorityRadiusPx,snapHysteresisPx){detectTapGestures{t->val raw=workspaceScreenToWorld(t.x.toDouble(),t.y.toDouble(),size.width.toDouble(),size.height.toDouble(),zoom.toDouble(),px.toDouble(),py.toDouble());val snapResult=if(snapEnabled)snapWorkspaceCandidate(raw,g,zoom,snapThresholdPx,endpointPriorityRadiusPx)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE);onCursor(snapResult);latestWorldTap(snapResult,t,IntSize(size.width,size.height))}}){
   val center=Offset(size.width/2+px,size.height/2+py);fun s(v:Vec2):Offset{val screen=workspaceWorldToScreen(v,size.width.toDouble(),size.height.toDouble(),zoom.toDouble(),px.toDouble(),py.toDouble());return Offset(screen.x.toFloat(),screen.y.toFloat())}
