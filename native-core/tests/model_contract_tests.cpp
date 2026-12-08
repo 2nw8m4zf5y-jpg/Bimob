@@ -250,4 +250,19 @@ void persistentInteriorJoinMutationIsRejectedAtomically(){
 }
 
 
-int main(){persistentInteriorJoinMutationIsRejectedAtomically();wholeWallMoveDetachesWithoutMutatingNeighborAxes();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
+void persistentJoinFiniteAxisToleranceIsMeasuredInMeters(){
+ auto makeProject=[](double jointX){
+  Project p{ModelId{"short-axis-project"},"Short axis",{},{},{},{},{}};
+  p.levels.push_back(Level{ModelId{"level"},"Ground",Meters{0},Meters{3}});
+  p.walls.push_back(Wall{ModelId{"host"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{0.001},Meters{0}}},Meters{2.7},Meters{0.2},ModelId{"level"}});
+  p.walls.push_back(Wall{ModelId{"branch"},WallAxis{Point2{Meters{jointX},Meters{0}},Point2{Meters{jointX},Meters{1}}},Meters{2.7},Meters{0.2},ModelId{"level"}});
+  p.joins.push_back(WallJoin{ModelId{"join"},ModelId{"host"},false,ModelId{"branch"},false,Point2{Meters{jointX},Meters{0}}});
+  return p;
+ };
+ const auto within=makeProject(-0.5e-6);
+ assert(validate(within).empty());
+ const auto outside=makeProject(-2.0e-6);
+ const auto issues=validate(outside);
+ assert(std::any_of(issues.begin(),issues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;}));
+}
+int main(){persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();wholeWallMoveDetachesWithoutMutatingNeighborAxes();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
