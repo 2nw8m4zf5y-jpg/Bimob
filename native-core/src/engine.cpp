@@ -1,6 +1,12 @@
 #include "bimob/engine.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <iomanip>
+#include <sstream>
+#if defined(__ANDROID__) && !defined(NDEBUG)
+#include <android/log.h>
+#endif
 #include <exception>
 #include <limits>
 #include <queue>
@@ -32,6 +38,36 @@ std::vector<NodeId> deterministicCycle(const IndexedGraph&x){
  return {};
 }
 std::string cycleText(const std::vector<NodeId>&path){std::string text;for(const auto&node:path){if(!text.empty())text+=" -> ";text+=node;}return text;}
+#ifndef NDEBUG
+std::string debugJsonEscape(const std::string& value){
+ std::string out="\"";for(unsigned char ch:value){switch(ch){case '\\':out+="\\\\";break;case '\"':out+="\\\"";break;case '\n':out+="\\n";break;case '\r':out+="\\r";break;case '\t':out+="\\t";break;default:if(ch<0x20U){char b[7];std::snprintf(b,sizeof(b),"\\u%04x",static_cast<unsigned>(ch));out+=b;}else out+=static_cast<char>(ch);}}out+='\"';return out;
+}
+void debugWallMoveState(const Project& project,const ModelId& wallId,Point2 delta,const char* phase){
+ auto selected=std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id==wallId;});
+ if(selected==project.walls.end())return;
+ std::ostringstream out;out<<std::setprecision(17);
+ auto point=[&](Point2 p){out<<"{\"x\":"<<p.x.value<<",\"y\":"<<p.y.value<<"}";};
+ auto footprint=[&](const Wall&w){
+  const double dx=w.axis.end.x.value-w.axis.start.x.value,dy=w.axis.end.y.value-w.axis.start.y.value,len=std::hypot(dx,dy);
+  out<<"[";
+  if(std::isfinite(len)&&len>0.0){const double nx=-dy/len*w.thickness.value/2.0,ny=dx/len*w.thickness.value/2.0;
+   point({Meters{w.axis.start.x.value+nx},Meters{w.axis.start.y.value+ny}});out<<",";point({Meters{w.axis.end.x.value+nx},Meters{w.axis.end.y.value+ny}});out<<",";point({Meters{w.axis.end.x.value-nx},Meters{w.axis.end.y.value-ny}});out<<",";point({Meters{w.axis.start.x.value-nx},Meters{w.axis.start.y.value-ny}});
+  }out<<"]";
+ };
+ out<<"{\"tag\":\"NGPS_NATIVE_MOVEWALL\",\"phase\":"<<debugJsonEscape(phase)<<",\"wallId\":"<<debugJsonEscape(wallId.value)<<",\"delta\":";point(delta);
+ out<<",\"levelId\":"<<debugJsonEscape(selected->levelId.value)<<",\"axisStart\":";point(selected->axis.start);out<<",\"axisEnd\":";point(selected->axis.end);out<<",\"footprintCorners\":";footprint(*selected);
+ out<<",\"neighbors\":[";
+ bool first=true;for(const auto&join:project.joins){const bool a=join.wallA==wallId,b=join.wallB==wallId;if(!a&&!b)continue;const auto&otherId=a?join.wallB:join.wallA;auto other=std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id==otherId;});if(other==project.walls.end())continue;if(!first)out<<",";first=false;
+ out<<"{\"joinId\":"<<debugJsonEscape(join.id.value)<<",\"wallId\":"<<debugJsonEscape(otherId.value)<<",\"levelId\":"<<debugJsonEscape(other->levelId.value)<<",\"axisStart\":";point(other->axis.start);out<<",\"axisEnd\":";point(other->axis.end);out<<",\"footprintCorners\":";footprint(*other);out<<",\"joint\":";point(join.joint);out<<"}";
+ }out<<"]}";
+ const auto line=out.str();
+ #if defined(__ANDROID__)
+ __android_log_print(ANDROID_LOG_DEBUG,"NGPS_NATIVE","%s",line.c_str());
+ #else
+ std::fprintf(stderr,"%s\\n",line.c_str());
+ #endif
+}
+#endif
 }
 bool DependencyGraph::hasNode(const NodeId&n)const{return std::binary_search(nodes.begin(),nodes.end(),n);}
 bool DependencyGraph::hasEdge(const DependencyEdge&e)const{return std::binary_search(edges.begin(),edges.end(),e,[](const auto&a,const auto&b){return std::tie(a.source,a.dependent)<std::tie(b.source,b.dependent);});}
@@ -265,6 +301,9 @@ Mutation detachWall(ModelId id){return [id=std::move(id)](const Project&p){
  return Result<Project>::success(std::move(c));
 };}
 Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const Project&p){
+#ifndef NDEBUG
+ debugWallMoveState(p,id,delta,"before");
+#endif
  if(!delta.finite())return Result<Project>::failure({ErrorCode::InvalidArgument,"Move delta must be finite",id.value,{},0,0});
  auto c=p;auto movedIt=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});
  if(movedIt==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));
@@ -313,6 +352,9 @@ Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const
  const auto issues=validate(c);
  const auto invalid=std::find_if(issues.begin(),issues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;});
  if(invalid!=issues.end())return Result<Project>::failure({ErrorCode::ValidationFailed,invalid->message,invalid->elementId,{},0,0});
+#ifndef NDEBUG
+ debugWallMoveState(c,id,delta,"after");
+#endif
  return Result<Project>::success(std::move(c));
 };}
 Mutation moveWallEndpoint(ModelId id,bool movedStart,Point2 joint){return [id=std::move(id),movedStart,joint](const Project&p){return solveWallJoin(p,id,movedStart,joint);};}
