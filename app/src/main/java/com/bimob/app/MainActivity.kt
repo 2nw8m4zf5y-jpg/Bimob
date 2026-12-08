@@ -86,7 +86,13 @@ class MainActivity:ComponentActivity(){
     when(route){
      "launcher"->ProgramLauncherScreen(onCad={dialog=true},onSettings={route="settings"},onProjects={route="projects"})
      "settings"->GridSettingsScreen(onBack={route="launcher"})
-     "projects"->key(savedProjectsRevision){val saved=readSavedProjects();SavedProjectsScreen(projects=saved.projects,unreadableCount=saved.unreadableCount,onBack={route="launcher"},onOpen={id->loadSavedProject(id){json,loadedId,loadedName->projectName=loadedName;importJson=json;projectId=loadedId;route="workspace"}})}
+     "projects"->key(savedProjectsRevision){val saved=readSavedProjects();SavedProjectsScreen(
+       projects=saved.projects,
+       unreadableCount=saved.unreadableCount,
+       onBack={route="launcher"},
+       onOpen={id->loadSavedProject(id){json,loadedId,loadedName->projectName=loadedName;importJson=json;projectId=loadedId;route="workspace"}},
+       onDelete={id->deleteSavedProject(id){savedProjectsRevision++}}
+      )}
      "workspace"->WorkspaceRoute(projectId,projectName,importJson,onBack={route="launcher"},onSaved={name,json->saveSnapshot(name,json){savedProjectsRevision++}},onExport={json->lifecycleScope.launch{val result=runCatching{withContext(Dispatchers.IO){BimobArchiveWriter().write(CanonicalProjectJson.decode(json.toByteArray(Charsets.UTF_8)))}};result.onSuccess{pendingNasBytes=it;exporter.launch("${projectName}.nas")}.onFailure{toast(it.message?: "Не удалось экспортировать NAS")}}},onImport={opener.launch(arrayOf("application/json","text/plain","application/octet-stream","application/zip","application/vnd.nagaplas.project"))},onSettings={route="settings"},onProjects={route="projects"},onNewProject={dialog=true},onProjectLoadFailed={route="projects"},onExportVector={format,text->pendingVector=text;if(format=="SVG")svgExporter.launch("drawing.svg")else dxfExporter.launch("drawing.dxf")})
     }
      if(dialog){
@@ -152,7 +158,11 @@ class MainActivity:ComponentActivity(){
   // Recover valid NAS files whose helper index was interrupted after the atomic file write.
   val knownIds=projects.keys
   prefs.all.keys.filter{it.startsWith("project::")}.map{it.removePrefix("project::")}.filter{it !in knownIds}.forEach{id->
-   if(!File(dir,projectFileName(id)).isFile)unreadable++
+   if(!File(dir,projectFileName(id)).isFile){
+    val editor=prefs.edit().remove(projectIndexKey(id))
+    if(prefs.getString("active_project_id",null)==id)editor.remove("active_project_id")
+    if(!editor.commit())unreadable++
+   }
   }
   // Remove only atomic-write temporary files after a process crash; preserve all project files.
   dir.listFiles()?.filter{it.isFile&&it.name.matches(Regex("[a-f0-9]{64}\\.nas\\.tmp-\\d+"))}?.forEach{it.delete()}
@@ -170,6 +180,25 @@ class MainActivity:ComponentActivity(){
   val result=runCatching{withContext(Dispatchers.IO){val file=File(dir,projectFileName(projectId));require(file.isFile){ "Файл NAS-проекта не найден." };val project=projectRepository.load(file.name);require(project.id.value==projectId&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "NAS project identity or structure is invalid." };Triple(CanonicalProjectJson.encode(project).toString(Charsets.UTF_8),project.id.value,project.name)}}
   result.onSuccess{done(it.first,it.second,it.third)}.onFailure{toast(it.message?: "Не удалось открыть проект")}
  }}
+ private fun deleteSavedProject(projectId:String,onRefresh:()->Unit){
+  lifecycleScope.launch{
+   val result=runCatching{withContext(Dispatchers.IO){
+    require(projectId.isNotBlank()){ "Project ID must not be blank." }
+    val path=projectFileName(projectId)
+    val file=File(dir,path)
+    require(file.isFile){ "NAS project file does not exist." }
+    val stored=projectRepository.load(path)
+    require(stored.id.value==projectId){ "Project ID does not match the archive identity." }
+    check(NasProjectFileIdentity.deleteProjectFile(dir,projectId)){ "Project archive was not deleted." }
+    check(!file.exists()){ "Project archive still exists after deletion." }
+    val editor=prefs.edit().remove(projectIndexKey(projectId))
+    if(prefs.getString("active_project_id",null)==projectId)editor.remove("active_project_id")
+    check(editor.commit()){ "Project index deletion could not be persisted." }
+   }}
+   result.onSuccess{toast("Проект удалён")}.onFailure{toast(it.message?: "Не удалось удалить проект")}
+   onRefresh()
+  }
+ }
  private fun readImport(uri:Uri,done:(String,String)->Unit){lifecycleScope.launch{val result=runCatching{withContext(Dispatchers.IO){val bytes=contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("Файл пуст");val isZip=bytes.size>=2&&bytes[0]==0x50.toByte()&&bytes[1]==0x4b.toByte();val json=if(isZip)CanonicalProjectJson.encode(BimobArchiveReader().read(bytes)).toString(Charsets.UTF_8)else bytes.toString(Charsets.UTF_8);val project=CanonicalProjectJson.decode(json.toByteArray(Charsets.UTF_8));require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Импортируемый проект повреждён или не содержит уровня." };json to project.name}};result.onSuccess{done(it.first,it.second)}.onFailure{toast(it.message?: "Не удалось прочитать файл")}}}
  private fun writeBytes(uri:Uri,bytes:ByteArray){runCatching{contentResolver.openOutputStream(uri,"wt")?.use{it.write(bytes)}?:error("Не удалось записать файл")}.onSuccess{toast("Экспорт готов")}.onFailure{toast(it.message?: "Ошибка экспорта")}}
  private fun writeJson(uri:Uri,json:String){runCatching{contentResolver.openOutputStream(uri,"wt")?.bufferedWriter()?.use{it.write(json)}?:error("Не удалось записать файл")}.onSuccess{toast("Экспорт готов")}.onFailure{toast(it.message?: "Ошибка экспорта")}}
