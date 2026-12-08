@@ -1100,3 +1100,12 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - CI #1223 push and #1224 PR failed at the L scenario because `CreateRoom` is not a supported Native session mutation. The actual production room path is an atomic `Batch` of `CreateWall` and `CreateWallJoin` operations.
 - CORRECTION: replaced the unsupported test command with the same production wall/join batch shape used by the existing room session test, using four 1.0 m walls and four endpoint joins. All length, topology, Undo/Redo and snapshot-reopen assertions remain.
 - Corrective exact-head CI: NOT EXECUTED yet. No A–Z completion state transition is claimed.
+
+
+### REC-1156-16 — Final automated verification and APK provenance (2026-12-08)
+
+- FINAL CODE/TEST SHA `e20d1b644fe33daf63619dc7761dbe7354b7f56b`: push run #1225 / ID `48011761546` SUCCESS and PR run #1226 / ID `48011772932` SUCCESS, both exact `head_sha`.
+- VERIFIED WORKFLOW: AI contract JSON, shared parity fixture validation, CMake/native build, CTest 7/7, native parity snapshots, Kotlin core 69/69, Android unit tests 144/144, Kotlin parity snapshots/comparison, `assembleDebug`, fixed debug signing identity, APK checksum and artifact upload all passed. JUnit reports show 0 failures, 0 errors, 0 skipped.
+- APK artifact from PR run #1226: artifact ID `16146382099`, size 22,351,509 bytes; manifest `com.nagaplas.app`, versionName `0.00747`, versionCode `1`, debug. Actual APK SHA-256 `ef36bb909422f4197932b1200b308c6832bddbcbdec3b35bc3034305bdc9cadb` matches CI checksum; push and PR APK bytes are identical.
+- DEVICE VALIDATION: NOT EXECUTED. Ramus repository connection not established; direct upload failed due container DNS. Fresh GitHub App install intent was issued; owner action required.
+- X-junction persistent contract remains PROPOSED / NOT APPROVED; only derived degree-4 intersection graph is tested. No roadmap or Function Registry change, no A–Z state transition, no merge or release.
