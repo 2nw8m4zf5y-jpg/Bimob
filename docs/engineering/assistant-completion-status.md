@@ -1013,3 +1013,9 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Build-1156 `commands::moveWall()` translated the wall and then called `solveWallJoin()` on both endpoints, which propagated moved joints into adjacent wall endpoints. Current whole-wall MOVE detaches the moved wall's joins and preserves neighbor axes; endpoint editing remains the explicit connected-joint propagation path. Native room test checks neighbor endpoints/lengths and Undo/Redo.
 - `ZoomFocusMath.kt` also had a world-Y-up mismatch, but `NativeEditorViewport` is not the active MainActivity workspace route. Its focus math was corrected as an additional independent safeguard; the primary build-1156 touch root cause is the active `WorkspaceViewportMath.transformViewport` pan-delta duplication.
 - Status: source causes VERIFIED; corrections IMPLEMENTED; latest exact-head build/CTest/Android tests still awaiting terminal workflow result; device validation NOT EXECUTED.
+
+
+### REC-1156-06 — Wall length and room boundary semantics proposal
+
+- Added `wall-length-room-boundary-contract-proposal.md` as local proposal only. It recommends canonical axis length as primary wall length, wall faces as derived geometry, room boundary as a derived finished-face loop, rigid whole-wall move with join detachment, and explicit owner decision for connected endpoint edits. No official Function ID or normative contract was assigned.
+- Remaining contract blocker: owner must decide axis vs visible/clear length display, T face termination, L miter/bevel limits, room boundary persistence, and connected endpoint edit behavior. X remains blocked by its separate interior-station/shared-node proposal.
