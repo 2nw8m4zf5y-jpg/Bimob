@@ -95,11 +95,21 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
         .filter { it.kind == WorkspaceSnapKind.EDGE }
         .minOfOrNull { it.distancePx } ?: Double.POSITIVE_INFINITY
     val endpointPriorityTieThresholdPx = 4.0
+    val endpointTieBoundaryPx = nearestEdgeDistancePx + endpointPriorityTieThresholdPx
+    val endpointTieBoundaryUlp = if (endpointTieBoundaryPx.isFinite()) {
+        maxOf(java.lang.Math.ulp(endpointTieBoundaryPx), java.lang.Math.ulp(endpointPriorityTieThresholdPx)) * 2.0
+    } else {
+        0.0
+    }
+    val endpointPriorityWins = { candidate: SnapCandidate ->
+        candidate.kind == WorkspaceSnapKind.ENDPOINT &&
+            candidate.distancePx <= endpointPriorityLimitPx &&
+            (!nearestEdgeDistancePx.isFinite() ||
+                candidate.distancePx < endpointTieBoundaryPx - endpointTieBoundaryUlp)
+    }
     val best = candidates.minWithOrNull(
         compareBy<SnapCandidate> {
-            if (it.kind == WorkspaceSnapKind.ENDPOINT &&
-                it.distancePx <= endpointPriorityLimitPx &&
-                it.distancePx < nearestEdgeDistancePx + endpointPriorityTieThresholdPx) 0 else 1
+            if (endpointPriorityWins(it)) 0 else 1
         }
             .thenBy { it.distancePx }
             .thenBy { if (it.kind == WorkspaceSnapKind.ENDPOINT) 0 else 1 }
