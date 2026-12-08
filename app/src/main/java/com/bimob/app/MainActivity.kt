@@ -37,7 +37,7 @@ import com.bimob.app.core.persistence.BimobArchiveWriter
 import com.bimob.app.core.persistence.BimobArchiveReader
 import com.bimob.app.core.model.ModelId
 import com.bimob.app.persistence.PrivateFileAtomicStorage
-import com.bimob.app.persistence.ProjectSaveCoordinator
+import com.bimob.app.persistence.ProjectPersistenceCoordinator
 import com.bimob.app.persistence.NasProjectFileIdentity
 import com.bimob.app.ui.launcher.SavedProjectEntry
 import com.bimob.app.ui.workspace.AutoCadWorkspaceScreen
@@ -58,7 +58,7 @@ class MainActivity:ComponentActivity(){
  private val dir by lazy{File(filesDir,"native_projects").apply{mkdirs()}}
  private val projectStorage by lazy{PrivateFileAtomicStorage(dir)}
  private val projectRepository by lazy{ProjectRepository(projectStorage)}
- private val projectSaveCoordinator by lazy{ProjectSaveCoordinator()}
+ private val projectPersistenceCoordinator by lazy{ProjectPersistenceCoordinator()}
  private var pendingNasBytes=ByteArray(0)
  private var pendingName="Импортированный проект"
  private var routeState="launcher"
@@ -172,7 +172,7 @@ class MainActivity:ComponentActivity(){
  }
  private fun saveSnapshot(name:String,json:String,onPersisted:()->Unit={}){
   lifecycleScope.launch{
-   val saved=projectSaveCoordinator.withExclusiveSave{runCatching{withContext(Dispatchers.IO){
+   val saved=projectPersistenceCoordinator.withExclusiveOperation{runCatching{withContext(Dispatchers.IO){
     val bytes=json.toByteArray(Charsets.UTF_8);val project=CanonicalProjectJson.decode(bytes)
     require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid canonical project snapshot." }
     require(name.trim()==project.name){ "Project name and canonical snapshot name differ." }
@@ -184,12 +184,12 @@ class MainActivity:ComponentActivity(){
   }
  }
  private fun loadSavedProject(projectId:String,done:(String,String,String)->Unit){lifecycleScope.launch{
-  val result=runCatching{withContext(Dispatchers.IO){val file=File(dir,projectFileName(projectId));require(file.isFile){ "Файл NAS-проекта не найден." };val project=projectRepository.load(file.name);require(project.id.value==projectId&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "NAS project identity or structure is invalid." };Triple(CanonicalProjectJson.encode(project).toString(Charsets.UTF_8),project.id.value,project.name)}}
+  val result=projectPersistenceCoordinator.withExclusiveOperation{runCatching{withContext(Dispatchers.IO){val file=File(dir,projectFileName(projectId));require(file.isFile){ "Файл NAS-проекта не найден." };val project=projectRepository.load(file.name);require(project.id.value==projectId&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "NAS project identity or structure is invalid." };Triple(CanonicalProjectJson.encode(project).toString(Charsets.UTF_8),project.id.value,project.name)}}}
   result.onSuccess{done(it.first,it.second,it.third)}.onFailure{toast(it.message?: "Не удалось открыть проект")}
  }}
  private fun deleteSavedProject(projectId:String,onRefresh:()->Unit){
   lifecycleScope.launch{
-   val result=runCatching{withContext(Dispatchers.IO){
+   val result=projectPersistenceCoordinator.withExclusiveOperation{runCatching{withContext(Dispatchers.IO){
     require(projectId.isNotBlank()){ "Project ID must not be blank." }
     val path=projectFileName(projectId)
     val file=File(dir,path)
@@ -201,7 +201,7 @@ class MainActivity:ComponentActivity(){
     val editor=prefs.edit().remove(projectIndexKey(projectId))
     if(prefs.getString("active_project_id",null)==projectId)editor.remove("active_project_id")
     check(editor.commit()){ "Project index deletion could not be persisted." }
-   }}
+   }}}
    result.onSuccess{toast("Проект удалён")}.onFailure{toast(it.message?: "Не удалось удалить проект")}
    onRefresh()
   }
