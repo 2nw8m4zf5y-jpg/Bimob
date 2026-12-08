@@ -15,8 +15,9 @@ private data class SnapCandidate(val point: Vec2, val kind: WorkspaceSnapKind, v
 
 /**
  * Snap acquisition is evaluated in screen pixels. Endpoint bias is limited to the priority zone
- * (12px by default) and at most 2x the nearest segment distance; stable IDs break ties.
- * This is a UI acquisition policy, not a geometric tolerance or a wall-thickness rule.
+ * (12px by default) and a 4px distance tie threshold; stable IDs break ties.
+ * A farther endpoint cannot win when its distance exceeds the nearest segment projection by
+ * more than the tie threshold. This is a UI acquisition policy, not geometric tolerance.
  */
 internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f, previousSnap: WorkspaceSnapResult? = null, hysteresisPx: Float = 6f, excludeWallId: String? = null): WorkspaceSnapResult {
     if (geometry == null || !zoomPxPerMeter.isFinite() || zoomPxPerMeter <= 0f ||
@@ -82,13 +83,14 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
         .filter { it.kind == WorkspaceSnapKind.EDGE }
         .minOfOrNull { it.distancePx } ?: Double.POSITIVE_INFINITY
     val endpointPriorityLimit = minOf(endpointPriorityRadiusPx.toDouble(), limit)
+    val endpointPriorityTieThresholdPx = 4.0
     val best = candidates.minWithOrNull(
-        // Preserve endpoint magnetism, but bound its bias: an endpoint inside
-        // the priority zone may win only when it is at most 2x the nearest edge distance.
+        // Endpoint bias is allowed only within a fixed pixel-distance tie threshold.
+        // This prevents a farther endpoint from defeating a clearly closer projection.
         compareBy<SnapCandidate> {
             if (it.kind == WorkspaceSnapKind.ENDPOINT &&
                 it.distancePx <= endpointPriorityLimit &&
-                it.distancePx <= nearestEdgeDistance * 2.0) 0 else 1
+                it.distancePx <= nearestEdgeDistance + endpointPriorityTieThresholdPx) 0 else 1
         }
             .thenBy { it.distancePx }
             .thenBy { if (it.kind == WorkspaceSnapKind.ENDPOINT) 0 else 1 }
