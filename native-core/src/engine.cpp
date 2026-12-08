@@ -177,8 +177,23 @@ Result<Project> solveWallJoin(const Project&source,const ModelId&movedWall,bool 
  if(moved==candidate.walls.end())return Result<Project>::failure({ErrorCode::InvalidArgument,"Moved wall not found",movedWall.value,{},0,0});
  const auto sourceIssues=validate(source);const auto invalidJoin=std::find_if(sourceIssues.begin(),sourceIssues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;});
  if(invalidJoin!=sourceIssues.end())return Result<Project>::failure({ErrorCode::ValidationFailed,invalidJoin->message,invalidJoin->elementId,{},0,0});
+ const Point2 movedEndpointBefore=movedStart?moved->axis.start:moved->axis.end;
  (movedStart?moved->axis.start:moved->axis.end)=newJoint;
- for(auto&join:candidate.joins){bool isA=join.wallA==movedWall&&join.endA==!movedStart;bool isB=join.wallB==movedWall&&join.endB==!movedStart;if(!isA&&!isB)continue;ModelId otherId=isA?join.wallB:join.wallA;bool otherStart=isA?!join.endB:!join.endA;auto other=std::find_if(candidate.walls.begin(),candidate.walls.end(),[&](const Wall&w){return w.id==otherId;});if(other==candidate.walls.end())return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin references missing adjacent wall",otherId.value,{},0,0});if(moved->levelId!=other->levelId)return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin cannot propagate an endpoint across levels",join.id.value,{},0,0});join.joint=newJoint;(otherStart?other->axis.start:other->axis.end)=newJoint;}
+ for(auto&join:candidate.joins){
+  bool isA=join.wallA==movedWall&&join.endA==!movedStart;
+  bool isB=join.wallB==movedWall&&join.endB==!movedStart;
+  if(!isA&&!isB)continue;
+  ModelId otherId=isA?join.wallB:join.wallA;bool otherStart=isA?!join.endB:!join.endA;
+  auto other=std::find_if(candidate.walls.begin(),candidate.walls.end(),[&](const Wall&w){return w.id==otherId;});
+  if(other==candidate.walls.end())return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin references missing adjacent wall",otherId.value,{},0,0});
+  if(moved->levelId!=other->levelId)return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin cannot propagate an endpoint across levels",join.id.value,{},0,0});
+  const Point2 otherEndpointBefore=otherStart?other->axis.start:other->axis.end;
+  const auto matchesJoint=[](Point2 p,Point2 q){return std::hypot(p.x.value-q.x.value,p.y.value-q.y.value)<=1e-6;};
+  // Endpoint flags alone are ambiguous for persistent T/X joins. Propagate only
+  // when both flagged endpoints geometrically coincide with the stored joint.
+  if(!matchesJoint(movedEndpointBefore,join.joint)||!matchesJoint(otherEndpointBefore,join.joint))continue;
+  join.joint=newJoint;(otherStart?other->axis.start:other->axis.end)=newJoint;
+ }
  auto issues=validate(candidate);if(!issues.empty())return Result<Project>::failure({ErrorCode::ValidationFailed,issues.front().message,issues.front().elementId,{},0,0});return Result<Project>::success(std::move(candidate));
 }
 

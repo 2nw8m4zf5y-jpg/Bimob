@@ -75,9 +75,8 @@ data class MoveWallEndpointMutation(val wallId:ModelId,val movedStart:Boolean,va
  override val label="Move wall endpoint"
  override fun apply(before:Project):Project {
   require(point.xMeters.isFinite()&&point.yMeters.isFinite()){"Endpoint coordinates must be finite."}
-  val invalidPersistentJoin=ModelValidator.validate(before).firstOrNull{it.code=="wall.join.endpoint.mismatch"}
-  require(invalidPersistentJoin==null){invalidPersistentJoin?.message?:"Persistent wall join is invalid."}
   val wall=before.elements.filterIsInstance<WallElement>().firstOrNull{it.id==wallId}?:error("Wall does not exist: ${wallId.value}")
+  val selectedEndpointBefore=if(movedStart)wall.axis.start else wall.axis.end
   val affectedAxes=mutableMapOf<ModelId,WallAxis>()
   affectedAxes[wallId]=if(movedStart)wall.axis.copy(start=point)else wall.axis.copy(end=point)
   val updatedJoins=before.joins.map{join->
@@ -89,9 +88,15 @@ data class MoveWallEndpointMutation(val wallId:ModelId,val movedStart:Boolean,va
     val other=before.elements.filterIsInstance<WallElement>().firstOrNull{it.id==otherId}?:error("WallJoin references missing adjacent wall: ${otherId.value}")
     require((wall.levelId?.value.orEmpty())==(other.levelId?.value.orEmpty())){"WallJoin cannot propagate an endpoint across levels."}
     val otherStart=if(isA)!join.endB else !join.endA
-    val currentAxis=affectedAxes[otherId]?:other.axis
-    affectedAxes[otherId]=if(otherStart)currentAxis.copy(start=point)else currentAxis.copy(end=point)
-    join.copy(point=point)
+    val otherEndpointBefore=if(otherStart)other.axis.start else other.axis.end
+    fun close(a:Point2,b:Point2)=kotlin.math.hypot(a.xMeters-b.xMeters,a.yMeters-b.yMeters)<=1e-6
+    // A persistent T/X attachment is not an endpoint pair. Keep the join and
+    // neighboring canonical axis unchanged unless both selected endpoints meet it.
+    if(!close(selectedEndpointBefore,join.point)||!close(otherEndpointBefore,join.point))join else {
+     val currentAxis=affectedAxes[otherId]?:other.axis
+     affectedAxes[otherId]=if(otherStart)currentAxis.copy(start=point)else currentAxis.copy(end=point)
+     join.copy(point=point)
+    }
    }
   }
   val elements=before.elements.map{element->
