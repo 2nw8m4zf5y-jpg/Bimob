@@ -101,11 +101,31 @@ class WorkspaceViewportMathTest {
   assertTrue(result.panX.isFinite()&&result.panY.isFinite())
  }
 
- @Test fun endpointWithinScreenPriorityRadiusWinsOverCloserEdgeProjection(){
-  val raw=Vec2(.05,.099)
-  val result=snapWorkspaceCandidate(raw,geometry(),100f,25f,12f)
+ @Test fun fartherEndpointLosesWhenEdgeProjectionIsMoreThanFourPixelsCloser(){
+  val raw=Vec2(.08,.09)
+  val result=snapWorkspaceCandidate(raw,geometry(),100f,24f,24f)
+  assertEquals(WorkspaceSnapKind.EDGE,result.kind)
+  assertEquals(Vec2(.08,.1),result.point)
+ }
+ @Test fun endpointTieBoundaryIsStrictAtFourPixels(){
+  // Endpoint distance is 5px, nearest edge projection is 1px: exact 4px difference loses.
+  val raw=Vec2(kotlin.math.sqrt(24.0)/100.0,.09)
+  val result=snapWorkspaceCandidate(raw,geometry(),100f,24f,24f)
+  assertEquals(WorkspaceSnapKind.EDGE,result.kind)
+  assertEquals(Vec2(raw.x,.1),result.point)
+ }
+ @Test fun endpointWinsWhenWithinFourPixelTie(){
+  // Endpoint distance is 2px, nearest edge projection is 1px: 1px difference wins.
+  val raw=Vec2(kotlin.math.sqrt(3.0)/100.0,.09)
+  val result=snapWorkspaceCandidate(raw,geometry(),100f,24f,24f)
   assertEquals(WorkspaceSnapKind.ENDPOINT,result.kind)
   assertEquals(Vec2(0.0,.1),result.point)
+ }
+ @Test fun endpointOutsidePriorityRadiusCannotWinEvenWithinTie(){
+  val raw=Vec2(kotlin.math.sqrt(3.0)/100.0,.09)
+  val result=snapWorkspaceCandidate(raw,geometry(),100f,24f,1f)
+  assertEquals(WorkspaceSnapKind.EDGE,result.kind)
+  assertEquals(Vec2(raw.x,.1),result.point)
  }
  @Test fun screenWorldTransformsAreExactInversesAfterPanAndZoom(){
   val points=listOf(Vec2(0.0,0.0),Vec2(-3.125,7.75),Vec2(12.0,-4.5))
@@ -143,16 +163,16 @@ class WorkspaceViewportMathTest {
   assertEquals(Vec2(.08,.1),distancePriority.point)
  }
  @Test fun endpointPriorityRadiusControlsCornerAcquisition(){
-  val raw=Vec2(.05,.099)
+  val raw=Vec2(.02,.099)
   val widePriorityZone=snapWorkspaceCandidate(raw,geometry(),100f,22f,12f)
-  val narrowPriorityZone=snapWorkspaceCandidate(raw,geometry(),100f,22f,4f)
+  val narrowPriorityZone=snapWorkspaceCandidate(raw,geometry(),100f,22f,1f)
   assertEquals(WorkspaceSnapKind.ENDPOINT,widePriorityZone.kind)
   assertEquals(WorkspaceSnapKind.EDGE,narrowPriorityZone.kind)
   assertEquals(Vec2(0.0,.1),widePriorityZone.point)
-  assertEquals(Vec2(.05,.1),narrowPriorityZone.point)
+  assertEquals(Vec2(.02,.1),narrowPriorityZone.point)
  }
- @Test fun cornerPriorityUsesItsScreenRadiusInsteadOfFixedDistanceTie(){
-  val raw=Vec2(.1,.09)
+ @Test fun endpointPriorityStillRequiresFourPixelTie(){
+  val raw=Vec2(.02,.09)
   val result=snapWorkspaceCandidate(raw,geometry(),100f,22f,16f)
   assertEquals(WorkspaceSnapKind.ENDPOINT,result.kind)
   assertEquals(Vec2(0.0,.1),result.point)
