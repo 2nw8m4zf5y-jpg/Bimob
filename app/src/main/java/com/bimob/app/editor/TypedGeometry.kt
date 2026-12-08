@@ -20,8 +20,12 @@ data class TypedGeometry(val revision: Long, val walls: List<WallItem>, val join
 
 object GeometryMapper {
     fun map(buffer: RenderGeometryBuffer, openingInfo: Map<String, OpeningRenderInfo>, catalogInfo: Map<String, CatalogRenderInfo> = emptyMap()): TypedGeometry {
-        require(buffer.formatVersion == 1) { "Unsupported geometry format." }
+        require(buffer.formatVersion in 1..2) { "Unsupported geometry format." }
         require(buffer.walls.size == buffer.wallIds.size * 10) { "Wall section/ID count mismatch." }
+        if (buffer.formatVersion == 2) {
+            require(buffer.wallAxes.size == buffer.wallIds.size * 4) { "Canonical wall axis/ID count mismatch." }
+            require(buffer.wallAxes.all { it.isFinite() }) { "Canonical wall axes contain non-finite data." }
+        }
         require(buffer.wallJoins.size == buffer.wallJoinIds.size * 9) { "Wall join section/ID count mismatch." }
         require(buffer.openings.size == buffer.openingIds.size * 8) { "Opening section/ID count mismatch." }
         require(buffer.catalogInstances.size == buffer.catalogInstanceIds.size * 8) { "Catalog section/ID count mismatch." }
@@ -32,9 +36,13 @@ object GeometryMapper {
                 Vec2(finite(v[o+2], "Wall"), finite(v[o+3], "Wall")),
                 Vec2(finite(v[o+4], "Wall"), finite(v[o+5], "Wall")),
                 Vec2(finite(v[o+6], "Wall"), finite(v[o+7], "Wall")))
-            WallItem(buffer.wallIds[i], p, finite(v[o+8], "Wall"), finite(v[o+9], "Wall"),
-                Vec2((p[0].x+p[3].x)/2,(p[0].y+p[3].y)/2),
+            val axis = if (buffer.formatVersion == 2) {
+                val a = i * 4
+                listOf(Vec2(buffer.wallAxes[a].toDouble(), buffer.wallAxes[a+1].toDouble()),
+                    Vec2(buffer.wallAxes[a+2].toDouble(), buffer.wallAxes[a+3].toDouble()))
+            } else listOf(Vec2((p[0].x+p[3].x)/2,(p[0].y+p[3].y)/2),
                 Vec2((p[1].x+p[2].x)/2,(p[1].y+p[2].y)/2))
+            WallItem(buffer.wallIds[i], p, finite(v[o+8], "Wall"), finite(v[o+9], "Wall"), axis[0], axis[1])
         }
         val joins = buffer.wallJoinIds.indices.map { i ->
             val o=i*9; val v=buffer.wallJoins

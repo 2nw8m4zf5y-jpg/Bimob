@@ -973,3 +973,12 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - NOT CHANGED: Native geometry tolerance, wall thickness, native wall axes, accepted topology contracts, X-junction validation, NAS format, roadmap, official Function Registry, main, PR base, merge state.
 - TESTS: WRITTEN / NOT EXECUTED at commit time. Exact-head CI is pending; Android device validation is NOT EXECUTED. These source corrections do not yet establish build 1156 acceptance or device-level fix.
 - X-junction remains BLOCKED by the non-normative local contract proposal and current endpoint-only persisted join model. Wall-face trimming/room boundary contract is still UNDERSPECIFIED; no centerline geometry is modified to mask render overlap.
+
+
+### REC-1156-03 — Canonical wall axis separated from rendered footprint (2026-12-08)
+
+- SOURCE-VERIFIED architecture defect: Native `wallFootprint()` miter-trims rendered polygon corners at joins, while Kotlin `GeometryMapper.map()` inferred wall axis endpoints by averaging those rendered corners. The BGR1 JNI record did not carry canonical axis endpoints. Thus UI hit-test/snap/axis-length values were reconstructed from presentation geometry instead of Native Project axis.
+- IMPLEMENTED: internal render protocol upgraded to BGR2/version 2. Each wall record preserves the existing 10-float render payload and appends canonical Native axis start/end (4 floats). Kotlin decoder splits render payload from explicit axes and continues decoding legacy BGR1/version 1. `GeometryMapper` uses explicit axes for BGR2 and midpoint fallback only for legacy BGR1. Render footprint remains free to miter without changing canonical axis values.
+- Added Native session regression for a 1.000m T branch and 3.000m host axis in BGR2, plus Kotlin mapper regression where mitered corners would imply a different endpoint but explicit canonical axis remains 1.000m. Native session parser expectations updated for BGR2 14-float wall records.
+- This fixes canonical axis propagation to UI selection/snap/dimensions; it does not implement interior-attachment persistence or X-junction topology. X remains blocked by owner contract. Room corner render/face trimming and whole-wall detach behavior remain governed by existing Native join code and its tests.
+- TESTS: WRITTEN / NOT EXECUTED at source commit. Exact-head CI is required to verify C++/Kotlin protocol and compilation. Device validation remains NOT EXECUTED.

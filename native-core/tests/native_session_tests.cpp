@@ -29,10 +29,10 @@ int main(){using namespace bimob::bridge;
  assert(freshCall(R"({"type":"CreateWall","id":"Wnan","levelId":"LF","startX":1e999,"startY":0,"endX":2,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":false")!=std::string::npos);
  assert(freshCall(R"({"type":"CreateWall","id":"Wshort","levelId":"LF","startX":0,"startY":0,"endX":0.01,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":false")!=std::string::npos);
  assert(freshCall(R"({"type":"CreateWall","id":"Wfirst","levelId":"LF","startX":0,"startY":0,"endX":3,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
- auto firstGeometry=exportRenderGeometry(fresh);assert(firstGeometry.size()>=72&&std::memcmp(firstGeometry.data(),"BGR1",4)==0);
+ auto firstGeometry=exportRenderGeometry(fresh);assert(firstGeometry.size()>=88&&std::memcmp(firstGeometry.data(),"BGR2",4)==0);
  auto firstU32=[&](std::size_t o){std::uint32_t v=0;for(int i=0;i<4;i++)v|=static_cast<std::uint32_t>(firstGeometry[o+i])<<(8*i);return v;};
  assert(firstU32(16)==1&&firstU32(20)==0&&firstU32(24)==0&&firstU32(28)==0);
- for(std::size_t i=32;i<72;i+=4){auto bits=firstU32(i);float value;std::memcpy(&value,&bits,sizeof(value));assert(std::isfinite(value));}
+ for(std::size_t i=32;i<88;i+=4){auto bits=firstU32(i);float value;std::memcpy(&value,&bits,sizeof(value));assert(std::isfinite(value));}
  assert(destroySession(fresh));
  auto nodeSession=createSession();assert(nodeSession);
  auto nodeCall=[&](const char*j){return dispatchCommandJson(nodeSession,j);};
@@ -40,11 +40,11 @@ int main(){using namespace bimob::bridge;
  assert(nodeCall(R"({"type":"CreateWall","id":"N0","levelId":"NL","startX":10,"startY":10,"endX":12,"endY":10,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
  assert(nodeCall(R"({"type":"CreateWall","id":"N1","levelId":"NL","startX":10,"startY":10,"endX":11.8126156,"endY":10.8452365,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
  assert(nodeCall(R"({"type":"CreateWall","id":"N2","levelId":"NL","startX":10,"startY":10,"endX":11.4142136,"endY":11.4142136,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
- auto nodeGeometry=exportRenderGeometry(nodeSession);assert(nodeGeometry.size()>=32&&std::memcmp(nodeGeometry.data(),"BGR1",4)==0);
+ auto nodeGeometry=exportRenderGeometry(nodeSession);assert(nodeGeometry.size()>=32&&std::memcmp(nodeGeometry.data(),"BGR2",4)==0);
  auto nodeU32=[&](std::size_t o){std::uint32_t v=0;for(int i=0;i<4;i++)v|=static_cast<std::uint32_t>(nodeGeometry[o+i])<<(8*i);return v;};
  auto nodeF=[&](std::size_t o){auto bits=nodeU32(o);float value;std::memcpy(&value,&bits,sizeof(value));return value;};
  assert(nodeU32(16)==3&&nodeU32(20)==3);
- for(std::size_t record=0;record<3;record++){const std::size_t off=32+record*40;for(std::size_t corner:{0ULL,3ULL})assert(std::hypot(nodeF(off+corner*8)-10.0,nodeF(off+corner*8+4)-10.0)<=.35+1e-5);}
+ for(std::size_t record=0;record<3;record++){const std::size_t off=32+record*56;for(std::size_t corner:{0ULL,3ULL})assert(std::hypot(nodeF(off+corner*8)-10.0,nodeF(off+corner*8+4)-10.0)<=.35+1e-5);}
  assert(destroySession(nodeSession));
   auto levelRender=createSession();assert(levelRender);auto levelCall=[&](const char*j){return dispatchCommandJson(levelRender,j);};
   assert(levelCall(R"({"type":"CreateLevel","id":"RA","name":"Lower","elevationMeters":0,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
@@ -57,6 +57,24 @@ int main(){using namespace bimob::bridge;
   assert(levelCall(R"({"type":"CreateWall","id":"RB-cross","levelId":"RB","startX":0,"startY":0.5,"endX":2,"endY":0.5,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
   levelGeometry=exportRenderGeometry(levelRender);assert(levelU32(16)==4&&levelU32(20)==2);
   assert(destroySession(levelRender));
+
+ auto tSession=createSession();assert(tSession);
+ auto tCall=[&](const char*j){return dispatchCommandJson(tSession,j);};
+ assert(tCall(R"({"type":"CreateLevel","id":"TL","name":"Ground","elevationMeters":0,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
+ assert(tCall(R"({"type":"CreateWall","id":"T-main","levelId":"TL","startX":0,"startY":0,"endX":3,"endY":0,"heightMeters":2.7,"thicknessMeters":0.3})").find("\"ok\":true")!=std::string::npos);
+ assert(tCall(R"({"type":"CreateWall","id":"T-branch","levelId":"TL","startX":1.5,"startY":0,"endX":1.5,"endY":1,"heightMeters":2.7,"thicknessMeters":0.2})").find("\"ok\":true")!=std::string::npos);
+ auto tGeometry=exportRenderGeometry(tSession);assert(std::memcmp(tGeometry.data(),"BGR2",4)==0);
+ auto tU32=[&](std::size_t o){std::uint32_t v=0;for(int i=0;i<4;i++)v|=static_cast<std::uint32_t>(tGeometry[o+i])<<(8*i);return v;};
+ auto tF=[&](std::size_t o){auto bits=tU32(o);float value;std::memcpy(&value,&bits,sizeof(value));return value;};
+ assert(tU32(16)==2&&tU32(20)==1);
+ const std::size_t branchAxis=32+10*4;
+ assert(std::abs(tF(branchAxis)-1.5f)<1e-6f&&std::abs(tF(branchAxis+4)-0.0f)<1e-6f);
+ assert(std::abs(tF(branchAxis+8)-1.5f)<1e-6f&&std::abs(tF(branchAxis+12)-1.0f)<1e-6f);
+ assert(std::abs(std::hypot(tF(branchAxis+8)-tF(branchAxis),tF(branchAxis+12)-tF(branchAxis+4))-1.0f)<1e-6f);
+ const std::size_t mainAxis=32+56+10*4;
+ assert(std::abs(std::hypot(tF(mainAxis+8)-tF(mainAxis),tF(mainAxis+12)-tF(mainAxis+4))-3.0f)<1e-6f);
+ assert(destroySession(tSession));
+
  auto h=createSession();assert(h);assert(exportCanonicalSnapshot(h).find("Native Engine Session")!=std::string::npos);
  auto call=[&](const char*j){return dispatchCommandJson(h,j);};
  assert(call(R"({"type":"CreateLevel","id":"L1","name":"Ground","elevationMeters":0,"heightMeters":3})").find("\"ok\":true")!=std::string::npos);
@@ -64,10 +82,10 @@ int main(){using namespace bimob::bridge;
  assert(call(R"({"type":"CreateOpening","id":"O1","hostWallId":"W1","openingKind":"DOOR","offsetAlongWallMeters":0.5,"widthMeters":0.9,"heightMeters":2.1,"sillHeightMeters":0})").find("\"ok\":true")!=std::string::npos);
  assert(call(R"({"type":"CreateWall","id":"W2","levelId":"L1","startX":4,"startY":0,"endX":4,"endY":3,"heightMeters":3,"thicknessMeters":0.2})") .find("ok")!=std::string::npos);
  assert(call(R"({"type":"CreateCatalogInstance","id":"C1","assetId":"asset","levelId":"L1","x":2,"y":1,"widthMeters":1,"depthMeters":0.5,"heightMeters":1.2})") .find("ok")!=std::string::npos);
- auto geometry=exportRenderGeometry(h);assert(geometry.size()>=32);assert(std::memcmp(geometry.data(),"BGR1",4)==0);
+ auto geometry=exportRenderGeometry(h);assert(geometry.size()>=32);assert(std::memcmp(geometry.data(),"BGR2",4)==0);
  auto readU32=[&](std::size_t offset){std::uint32_t v=0;for(int i=0;i<4;i++)v|=static_cast<std::uint32_t>(geometry[offset+i])<<(8*i);return v;};
  auto readU64=[&](std::size_t offset){std::uint64_t v=0;for(int i=0;i<8;i++)v|=static_cast<std::uint64_t>(geometry[offset+i])<<(8*i);return v;};
- assert(readU32(4)==1);assert(readU64(8)>=3);
+ assert(readU32(4)==2);assert(readU64(8)>=3);
  const auto exportRevision=readU64(8);assert(exportRenderGeometry(h)==geometry);
  auto wc=readU32(16),jc=readU32(20),oc=readU32(24),cc=readU32(28);assert(wc==2&&jc==1&&oc==1&&cc==1);
  assert(geometry.size()>=32ULL+wc*40ULL+jc*36ULL+oc*32ULL+cc*32ULL);
@@ -85,7 +103,7 @@ int main(){using namespace bimob::bridge;
  const std::size_t catalogOff=openingOff+oc*32;assert(readF(catalogOff)==2.0f&&readF(catalogOff+12)==1.0f);
  
  assert(call(R"({"type":"UpdateOpening","id":"O1","offsetAlongWallMeters":1,"widthMeters":1,"heightMeters":2.2,"sillHeightMeters":0})").find("\"ok\":true")!=std::string::npos);
- auto changedGeometry=exportRenderGeometry(h);assert(changedGeometry.size()>=32&&std::memcmp(changedGeometry.data(),"BGR1",4)==0);
+ auto changedGeometry=exportRenderGeometry(h);assert(changedGeometry.size()>=32&&std::memcmp(changedGeometry.data(),"BGR2",4)==0);
  std::uint64_t changedRevision=0;for(int i=0;i<8;i++)changedRevision|=static_cast<std::uint64_t>(changedGeometry[8+i])<<(8*i);assert(changedRevision>exportRevision);
  assert(call(R"({"type":"MoveWall","id":"W1","deltaX":1,"deltaY":0})").find("\"ok\":true")!=std::string::npos);
  assert(call(R"({"type":"ResizeWall","id":"W1","lengthMeters":5})").find("\"ok\":true")!=std::string::npos);
