@@ -10,7 +10,7 @@ import org.junit.Test
 class ProjectPersistenceCoordinatorTest {
     @Test
     fun concurrentSnapshotsCannotOverlapOrWriteOutOfOrder() = runBlocking {
-        val coordinator = ProjectSaveCoordinator()
+        val coordinator = ProjectPersistenceCoordinator()
         val firstEntered = CompletableDeferred<Unit>()
         val releaseFirst = CompletableDeferred<Unit>()
         val writeOrder = mutableListOf<String>()
@@ -26,7 +26,7 @@ class ProjectPersistenceCoordinatorTest {
         firstEntered.await()
 
         val newerSave = async {
-            coordinator.withExclusiveSave {
+            coordinator.withExclusiveOperation {
                 writeOrder += "newer-save"
             }
         }
