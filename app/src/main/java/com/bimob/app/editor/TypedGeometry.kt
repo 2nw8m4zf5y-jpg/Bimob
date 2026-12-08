@@ -5,7 +5,7 @@ import com.bimob.app.core.nativebridge.RenderGeometryBuffer
 /** Validated, immutable projection of native BGR1 geometry for UI/render/hit-test. */
 data class Vec2(val x: Double, val y: Double)
 data class WallJoinItem(val id: String, val corners: List<Vec2>, val maxHeight: Double)
-data class WallItem(val id: String, val corners: List<Vec2>, val baseElevation: Double, val height: Double, val axisStart: Vec2, val axisEnd: Vec2)
+data class WallItem(val id: String, val corners: List<Vec2>, val baseElevation: Double, val height: Double, val axisStart: Vec2, val axisEnd: Vec2, val levelId: String = "")
 data class OpeningItem(
     val id: String, val center: Vec2, val offsetAlongWall: Double, val width: Double, val height: Double,
     val sill: Double, val elevation: Double, val hostAxisLength: Double, val hostWallId: String, val kind: String
@@ -19,7 +19,7 @@ data class CatalogRenderInfo(val hostWallId: String = "", val assetId: String = 
 data class TypedGeometry(val revision: Long, val walls: List<WallItem>, val joins: List<WallJoinItem>, val openings: List<OpeningItem>, val catalog: List<CatalogItem>)
 
 object GeometryMapper {
-    fun map(buffer: RenderGeometryBuffer, openingInfo: Map<String, OpeningRenderInfo>, catalogInfo: Map<String, CatalogRenderInfo> = emptyMap()): TypedGeometry {
+    fun map(buffer: RenderGeometryBuffer, openingInfo: Map<String, OpeningRenderInfo>, catalogInfo: Map<String, CatalogRenderInfo> = emptyMap(), wallLevelIds: Map<String, String> = emptyMap()): TypedGeometry {
         require(buffer.formatVersion in 1..2) { "Unsupported geometry format." }
         require(buffer.walls.size == buffer.wallIds.size * 10) { "Wall section/ID count mismatch." }
         if (buffer.formatVersion == 2) {
@@ -42,7 +42,7 @@ object GeometryMapper {
                     Vec2(buffer.wallAxes[a+2].toDouble(), buffer.wallAxes[a+3].toDouble()))
             } else listOf(Vec2((p[0].x+p[3].x)/2,(p[0].y+p[3].y)/2),
                 Vec2((p[1].x+p[2].x)/2,(p[1].y+p[2].y)/2))
-            WallItem(buffer.wallIds[i], p, finite(v[o+8], "Wall"), finite(v[o+9], "Wall"), axis[0], axis[1])
+            WallItem(buffer.wallIds[i], p, finite(v[o+8], "Wall"), finite(v[o+9], "Wall"), axis[0], axis[1], wallLevelIds[buffer.wallIds[i]].orEmpty())
         }
         val joins = buffer.wallJoinIds.indices.map { i ->
             val o=i*9; val v=buffer.wallJoins
