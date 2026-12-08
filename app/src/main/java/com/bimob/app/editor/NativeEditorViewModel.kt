@@ -229,7 +229,7 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
  }
  fun selectElement(s:EditorSelection?){select(s)}
  private fun select(s:EditorSelection?){mutableState.value=mutableState.value.copy(selection=s)}
- fun moveWall(id:String,dx:Double,dy:Double){if(dx!=0.0||dy!=0.0)mutate("""{"type":"MoveWall","id":"$id","deltaX":$dx,"deltaY":$dy}""")}
+ fun moveWall(id:String,dx:Double,dy:Double):Boolean{if(!dx.isFinite()||!dy.isFinite()){publishError("Move delta must be finite.");return false};if(dx==0.0&&dy==0.0)return true;return mutateResult("""{"type":"MoveWall","id":"$id","deltaX":$dx,"deltaY":$dy}""")}
  fun moveElement(kind:EditorElementKind,id:String,dx:Double,dy:Double){
   if(!dx.isFinite()||!dy.isFinite()||(dx==0.0&&dy==0.0))return
   val g=mutableState.value.typedGeometry?:return
@@ -319,12 +319,23 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   }
  }
  fun beginGesture():String?=synchronized(nativeSessionLock){if(activeGestureId!=null)return@synchronized null;val id="gesture-"+UUID.randomUUID().toString();if(handle!=0L&&engine.beginGesture(handle,id)){activeGestureId=id;id}else null}
- fun commitGesture(id:String)=synchronized(nativeSessionLock){if(activeGestureId!=id)return@synchronized;try{if(engine.commitGesture(handle,id))refresh(mutableState.value.projectId)else publishError("Native gesture commit failed.")}finally{activeGestureId=null}}
- fun cancelGesture(id:String)=synchronized(nativeSessionLock){if(activeGestureId!=id)return@synchronized;try{if(engine.cancelGesture(handle,id))refresh(mutableState.value.projectId)else publishError("Native gesture cancellation failed.")}finally{activeGestureId=null}}
- fun cancelActiveGesture(){activeGestureId?.let(::cancelGesture)}
+ fun commitGesture(id:String):Boolean=synchronized(nativeSessionLock){
+  if(activeGestureId!=id)return@synchronized false
+  try{val committed=engine.commitGesture(handle,id);if(committed){activeGestureId=null;refresh(mutableState.value.projectId);true}else{publishError("Native gesture commit failed.");false}}
+  catch(e:Exception){publishError(e.message?:"Native gesture commit failed safely.");false}
+  catch(e:LinkageError){publishError(e.message?:"Native gesture commit linkage failed safely.");false}
+ }
+ fun cancelGesture(id:String):Boolean=synchronized(nativeSessionLock){
+  if(activeGestureId!=id)return@synchronized false
+  try{val cancelled=engine.cancelGesture(handle,id);if(cancelled){activeGestureId=null;refresh(mutableState.value.projectId);true}else{publishError("Native gesture cancellation failed.");false}}
+  catch(e:Exception){publishError(e.message?:"Native gesture cancellation failed safely.");false}
+  catch(e:LinkageError){publishError(e.message?:"Native gesture cancellation linkage failed safely.");false}
+ }
+ fun cancelActiveGesture():Boolean=activeGestureId?.let(::cancelGesture)?:true
  fun undo():Boolean=history("Undo");fun redo():Boolean=history("Redo")
  private fun history(t:String):Boolean=synchronized(nativeSessionLock){if(handle==0L)return@synchronized false;mutableState.value=mutableState.value.copy(error=null);val r=engine.dispatch(handle,"""{"type":"$t"}""");if(isOk(r)){refresh(mutableState.value.projectId);mutableState.value.error==null}else{publishError(errorFrom(r));false}}
- private fun mutate(c:String){synchronized(nativeSessionLock){try{if(handle==0L){publishError("Native session is closed.");return@synchronized};val r=engine.dispatch(handle,c);if(isOk(r))refresh(mutableState.value.projectId)else publishError(errorFrom(r))}catch(e:Exception){publishError(e.message?:"Native command failed safely.")}catch(e:LinkageError){publishError(e.message?:"Native engine linkage failed safely.")}}}
+ private fun mutate(c:String){mutateResult(c)}
+ private fun mutateResult(c:String):Boolean=synchronized(nativeSessionLock){try{if(handle==0L){publishError("Native session is closed.");return@synchronized false};mutableState.value=mutableState.value.copy(error=null);val r=engine.dispatch(handle,c);if(isOk(r)){refresh(mutableState.value.projectId);mutableState.value.error==null}else{publishError(errorFrom(r));false}}catch(e:Exception){publishError(e.message?:"Native command failed safely.");false}catch(e:LinkageError){publishError(e.message?:"Native command linkage failed safely.");false}}
  private fun refresh(projectId:String){try{
   val g=engine.export(handle);val topology=NativeTopologyGraph.decode(engine.topology(handle));check(g.revision==topology.revision){"Native render/topology revision mismatch: ${g.revision} vs ${topology.revision}."};val snap=engine.snapshot(handle);val h=engine.dispatch(handle,"""{"type":"HistoryState"}""")
   val info=mutableMapOf<String,OpeningRenderInfo>()

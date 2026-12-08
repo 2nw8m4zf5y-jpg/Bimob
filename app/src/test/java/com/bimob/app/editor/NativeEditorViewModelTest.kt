@@ -49,7 +49,7 @@ class NativeEditorViewModelTest {
  private class FakeEngine:NativeEditorEngine {
   var next=1L;var destroyed=0;var revision=1L;var gesture:String?=null
   var model=Model();val undo=mutableListOf<Model>();val redo=mutableListOf<Model>();val commands=mutableListOf<String>()
-  var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var topologyRevisionOffset=0L;val initialIdentities=mutableListOf<Pair<String,String>>()
+  var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var failMoveWallDispatch=false;var failGestureCommit=false;var failGestureCancel=false;var topologyRevisionOffset=0L;val initialIdentities=mutableListOf<Pair<String,String>>()
   private fun copy(m:Model)=Model(m.levels.toMutableList(),m.walls.toMutableList(),m.openings.toMutableMap(),m.catalogs.toMutableList())
   private fun id(j:String)=JSONObject(j).optString("id")
   private fun field(j:String,k:String)=JSONObject(j).optString(k)
@@ -59,6 +59,7 @@ class NativeEditorViewModelTest {
   override fun dispatch(handle:Long,json:String):String {
    commands+=json
    if(failWallDispatchWithLinkageError&&json.contains("CreateWall"))throw UnsatisfiedLinkError("simulated missing JNI symbol")
+   if(failMoveWallDispatch&&json.contains("\"type\":\"MoveWall\""))return """{"ok":false,"error":"simulated MoveWall rejection"}"""
     when {
      json.contains("\"type\":\"Batch\"")->{undo+=copy(model);val batch=JSONObject(json).getJSONArray("commands");for(i in 0 until batch.length()){val command=batch.getJSONObject(i);when(command.optString("type")){"CreateLevel"->model.levels+=command.optString("id");"CreateWall"->model.walls+=command.optString("id");"CreateOpening"->model.openings[command.optString("id")]=command.optString("hostWallId") to command.optString("openingKind");"CreateCatalogInstance"->model.catalogs+=command.optString("id")}};redo.clear();revision++}
      json.contains("CreateLevel")-> {undo+=copy(model);model.levels+=id(json);redo.clear();revision++}
@@ -111,8 +112,8 @@ class NativeEditorViewModelTest {
    return """{"elements":[$elements]}"""
   }
   override fun beginGesture(handle:Long,id:String):Boolean{gesture=id;return true}
-  override fun commitGesture(handle:Long,id:String):Boolean{val ok=gesture==id;gesture=null;return ok}
-  override fun cancelGesture(handle:Long,id:String):Boolean{gesture=null;return true}
+  override fun commitGesture(handle:Long,id:String):Boolean{if(failGestureCommit)return false;val ok=gesture==id;if(ok)gesture=null;return ok}
+  override fun cancelGesture(handle:Long,id:String):Boolean{if(failGestureCancel)return false;val ok=gesture==id;if(ok)gesture=null;return ok}
  }
  @Test fun snappedWallEndpointCreatesPersistentLJoinInSameNativeBatch(){
   val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("wall-l-atomic","L")
@@ -398,13 +399,21 @@ class NativeEditorViewModelTest {
  }
 
 
+ @Test fun failedMoveCommandCanRollbackWholeGesture(){
+  val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("move-failure","Move failure");assertTrue(vm.createWall(0.0,0.0,3.0,0.0));val wallId=vm.state.value.geometry!!.wallIds.single();val gesture=vm.beginGesture();assertNotNull(gesture);engine.failMoveWallDispatch=true
+  assertFalse(vm.moveWall(wallId,1.0,0.0));assertEquals("simulated MoveWall rejection",vm.state.value.error);assertTrue(vm.cancelGesture(gesture!!));assertNull(engine.gesture);vm.close()
+ }
+ @Test fun failedGestureCommitAndCancelRemainRecoverable(){
+  val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("gesture-failure","Gesture failure");val gesture=vm.beginGesture();assertNotNull(gesture);engine.failGestureCommit=true
+  assertFalse(vm.commitGesture(gesture!!));assertEquals(gesture,engine.gesture);engine.failGestureCancel=true;assertFalse(vm.cancelGesture(gesture));assertEquals(gesture,engine.gesture);engine.failGestureCancel=false;assertTrue(vm.cancelGesture(gesture));assertNull(engine.gesture);vm.close()
+ }
  @Test fun completedGestureAlwaysReleasesHistoryAndNextDragCanBegin(){
   val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("gesture-cycle","Project");vm.createWall(0.0,0.0,3.0,0.0)
-  val first=vm.beginGesture();assertNotNull(first);vm.commitGesture(first!!);assertNull(engine.gesture)
+  val first=vm.beginGesture();assertNotNull(first);assertTrue(vm.commitGesture(first!!));assertNull(engine.gesture)
   vm.undo();assertTrue(vm.state.value.geometry!!.wallIds.isEmpty());assertTrue(vm.state.value.canRedo)
   vm.redo();assertEquals(1,vm.state.value.geometry!!.wallIds.size)
-  val second=vm.beginGesture();assertNotNull(second);vm.cancelGesture(second!!);assertNull(engine.gesture)
-  assertNotNull(vm.beginGesture());vm.cancelActiveGesture();assertNull(engine.gesture);vm.close()
+  val second=vm.beginGesture();assertNotNull(second);assertTrue(vm.cancelGesture(second!!));assertNull(engine.gesture)
+  assertNotNull(vm.beginGesture());assertTrue(vm.cancelActiveGesture());assertNull(engine.gesture);vm.close()
  }
  @Test fun typedGeometryIterationUsesStableEntityIdsAndRejectsMismatches(){
   val oneWall=RenderGeometryBuffer(1,1L,listOf("wall-a"),floatArrayOf(0f,0f,2f,0f,2f,.2f,0f,.2f,0f,2.7f),emptyList(),FloatArray(0),emptyList(),FloatArray(0),emptyList(),FloatArray(0))

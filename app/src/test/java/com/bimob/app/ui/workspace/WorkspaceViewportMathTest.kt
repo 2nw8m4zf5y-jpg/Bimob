@@ -203,7 +203,8 @@ class WorkspaceViewportMathTest {
   val world=Vec2(2.0,0.0);val screen=workspaceWorldToScreen(world,800.0,600.0,camera.zoom.toDouble(),camera.panX.toDouble(),camera.panY.toDouble())
   val inverse=workspaceScreenToWorld(screen.x.toDouble(),screen.y.toDouble(),800.0,600.0,camera.zoom.toDouble(),camera.panX.toDouble(),camera.panY.toDouble())
   assertEquals(world.x,inverse.x,1e-10);assertEquals(world.y,inverse.y,1e-10)
-  assertEquals(EditorSelection(EditorElementKind.WALL,"w1"),hitTestTypedGeometry(screen,geometry(),IntSize(800,600),camera.zoom,Offset(camera.panX,camera.panY),24f))
+  val screenOffset=Offset(screen.x.toFloat(),screen.y.toFloat())
+  assertEquals(EditorSelection(EditorElementKind.WALL,"w1"),hitTestTypedGeometry(screenOffset,geometry(),IntSize(800,600),camera.zoom,Offset(camera.panX,camera.panY),24f))
  }
 
 }

@@ -1051,3 +1051,13 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Baseline CI: push Run #1210 `48006733192` SUCCESS on `6a19d80e67a3e5fd12af55c87bdd77e584e7e445`; PR Run #1209 also completed SUCCESS. New starting HEAD `5d1fe901` had Runs #1211/#1212 in progress at the time of this patch; the new implementation must receive fresh exact-head CI.
 - X-junction remains BLOCKED by the owner-review proposal; no `SelfIntersection` bypass. Wall face/room-boundary length semantics remain OWNER DECISION REQUIRED under `wall-length-room-boundary-contract-proposal.md`. No official Function IDs or roadmap status changes were made.
 - DEVICE VALIDATION: NOT EXECUTED; Ramus setup still requires owner authorization/connection. HUMAN ACCEPTANCE: NOT ACCEPTED.
+
+
+### REC-1156-10 — Exact-head CI correction and atomic MOVE failure handling (2026-12-08)
+
+- CI #1214 failed on `df0132a2f0793fc349220a4d233b634d3378833f` at `:app:compileDebugUnitTestKotlin`, `WorkspaceViewportMathTest.kt:206`: a world-space `Vec2` was passed where the screen hit-test API requires Compose `Offset`. Native C++ build, CTest and native parity snapshot generation passed before the Kotlin compile failure.
+- CORRECTION: explicitly convert the projected `Vec2` to `Offset` in the test; preserve the hit-test assertion.
+- IMPLEMENTED: `moveWall` now reports Native dispatch/refresh success; failed MOVE commands cancel the active gesture to restore the pre-drag model. Gesture commit/cancel return actual Native outcomes and retain a failed gesture so rollback can still be attempted. UI reports failure rather than unconditionally claiming MOVE success.
+- ROOM: room creation status now reflects the command result. Native session regression adds wall reattach, derived join restoration, exact BGR2 wall-record/axis preservation, thickness, delete/restore, Undo/Redo and save/reopen checks.
+- A–Z scope mapping only: L13, L14, L15, M02, M04, M07, M09, M10, M12, O03, O10, O14, V02, V06, V07, X03–X07. No completion state transition is claimed before exact-head CI/device evidence.
+- CI on the corrective commit: NOT EXECUTED yet. Device validation: BLOCKED pending Ramus GitHub App installation by owner.

@@ -196,7 +196,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
     val p=tapSnap.point;cursorSnap=tapSnap
     when(activeTool){
      "WALL","LINE"->{val first=pendingPoint;if(first==null){pendingPoint=p;pendingWallOperation=beginWallEndpointOperation(p,tapSnap,ortho);pendingResolvedEndpoint=pendingWallOperation?.resolvedEndpoint;status="УКАЖИТЕ КОНЕЧНУЮ ТОЧКУ"}else{val operation=pendingWallOperation?:beginWallEndpointOperation(first,tapSnap,ortho);val q=commitWallEndpointOperation(operation,tapSnap,ortho);val created=editor.createWall(first.x,first.y,q.x,q.y,.2, "ОСЬ");clearEndpointPreview();status=if(created)"СТЕНА СОЗДАНА" else editor.state.value.error?:"НЕ УДАЛОСЬ СОЗДАТЬ СТЕНУ"}}
-     "ROOM","RECT"->{val first=pendingPoint;if(first==null){pendingPoint=p;pendingResolvedEndpoint=p;pendingWallOperation=null;status="УКАЖИТЕ ПРОТИВОПОЛОЖНЫЙ УГОЛ"}else{val x=min(first.x,p.x);val y=min(first.y,p.y);editor.createRoom(x,y,abs(p.x-first.x),abs(p.y-first.y),.2,"ОСЬ");clearEndpointPreview();status="КОМНАТА СОЗДАНА"}}
+     "ROOM","RECT"->{val first=pendingPoint;if(first==null){pendingPoint=p;pendingResolvedEndpoint=p;pendingWallOperation=null;status="УКАЖИТЕ ПРОТИВОПОЛОЖНЫЙ УГОЛ"}else{val x=min(first.x,p.x);val y=min(first.y,p.y);val created=editor.createRoom(x,y,abs(p.x-first.x),abs(p.y-first.y),.2,"ОСЬ");clearEndpointPreview();status=if(created)"КОМНАТА СОЗДАНА" else editor.state.value.error?:"НЕ УДАЛОСЬ СОЗДАТЬ КОМНАТУ"}}
      "DOOR"->{if(editor.createOpening("DOOR",p.x,p.y))status="ДВЕРЬ РАЗМЕЩЕНА" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ДВЕРИ"}
      "WINDOW"->{if(editor.createOpening("WINDOW",p.x,p.y))status="ОКНО РАЗМЕЩЕНО" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ОКНА"}
      "CATALOG"->{val preset=nagaplasCatalog[catalogChoice]?:CatalogPreset.TABLE;editor.createCatalog(preset,p.x,p.y,0.0);status="ОБЪЕКТ ДОБАВЛЕН"}
@@ -214,16 +214,19 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
      }else{moveGesture=null;status="ВЫБЕРИТЕ СТЕНУ ДЛЯ ПЕРЕМЕЩЕНИЯ"}
     }
    },
-   onWorldDrag = { dx,dy -> moveGesture?.let{editor.moveWall(it.first,dx,dy)} },
+   onWorldDrag = { dx,dy ->
+    val active=moveGesture
+    if(active!=null&&!editor.moveWall(active.first,dx,dy)){val cancelled=editor.cancelGesture(active.second);moveGesture=null;clearEndpointPreview();status=if(cancelled)"ПЕРЕМЕЩЕНИЕ ОТМЕНЕНО: ОШИБКА CORE" else "ОШИБКА CORE: ОТМЕНА НЕ УДАЛАСЬ"}
+   },
    onWorldDragEnd = {
     val active=moveGesture
-    if(active!=null){editor.commitGesture(active.second);status="СТЕНА ПЕРЕМЕЩЕНА"}
+    if(active!=null){val committed=editor.commitGesture(active.second);if(committed)status="СТЕНА ПЕРЕМЕЩЕНА" else{val cancelled=editor.cancelGesture(active.second);status=if(cancelled)"ПЕРЕМЕЩЕНИЕ ОТМЕНЕНО: ОШИБКА ФИКСАЦИИ" else "ОШИБКА ФИКСАЦИИ И ОТМЕНЫ"}}
     moveGesture=null
     clearEndpointPreview()
    },
    onWorldDragCancel = {
     val active=moveGesture
-    if(active!=null){editor.cancelGesture(active.second);status="ПЕРЕМЕЩЕНИЕ ОТМЕНЕНО"}
+    if(active!=null){val cancelled=editor.cancelGesture(active.second);status=if(cancelled)"ПЕРЕМЕЩЕНИЕ ОТМЕНЕНО" else "ОШИБКА ОТМЕНЫ ПЕРЕМЕЩЕНИЯ"}
     moveGesture=null
     clearEndpointPreview()
    })
