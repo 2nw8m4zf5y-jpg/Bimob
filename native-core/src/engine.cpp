@@ -331,6 +331,7 @@ Mutation resizeWall(ModelId id,Meters length){return [id=std::move(id),length](c
     const bool ownsEnd=(j.wallA==id&&j.endA)||(j.wallB==id&&j.endB);
     return ownsEnd&&std::hypot(j.joint.x.value-oldEnd.x.value,j.joint.y.value-oldEnd.y.value)<=1e-6;
    }),c.joins.end());
+   if(std::none_of(c.detachedWallEndpoints.begin(),c.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==id&&d.atEnd;}))c.detachedWallEndpoints.push_back({id,true});
   }
   it->axis.end=end;
   for(const auto&join:c.joins){auto solved=solveWallJoinGeometry(c,join);if(!solved.ok())return Result<Project>::failure(*solved.error());}
