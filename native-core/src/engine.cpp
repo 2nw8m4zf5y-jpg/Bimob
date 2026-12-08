@@ -64,7 +64,7 @@ void debugWallMoveState(const Project& project,const ModelId& wallId,Point2 delt
  #if defined(__ANDROID__)
  __android_log_print(ANDROID_LOG_DEBUG,"NGPS_NATIVE","%s",line.c_str());
  #else
- std::fprintf(stderr,"%s\\n",line.c_str());
+ std::fprintf(stderr,"%s\n",line.c_str());
  #endif
 }
 #endif
