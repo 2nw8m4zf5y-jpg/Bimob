@@ -130,8 +130,27 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   val offset=when(anchor.uppercase()){"НАРУЖ"->thicknessMeters/2.0;"ВНУТР"->-thicknessMeters/2.0;else->0.0}
   val nx=-(ey-sy)/length;val ny=(ex-sx)/length
   val ax=sx+nx*offset;val ay=sy+ny*offset;val bx=ex+nx*offset;val by=ey+ny*offset
+  val wallId="wall-${UUID.randomUUID()}";val commands=ArrayList<String>()
+  commands+="""{"type":"CreateWall","id":"$wallId","levelId":"$levelId","startX":$ax,"startY":$ay,"endX":$bx,"endY":$by,"heightMeters":2.7,"thicknessMeters":$thicknessMeters}"""
+  val existingWalls=mutableState.value.typedGeometry?.walls.orEmpty()
+  fun addEndpointJoins(newEnd:Boolean,point:Vec2){
+   existingWalls.forEach{existing->
+    val ex0=existing.axisEnd.x-existing.axisStart.x;val ey0=existing.axisEnd.y-existing.axisStart.y;val existingLength=hypot(ex0,ey0)
+    if(existingLength>1e-9){
+     val cross=abs((bx-ax)*ey0-(by-ay)*ex0)/(length*existingLength)
+     if(cross>1e-6){
+      listOf(existing.axisStart to false,existing.axisEnd to true).forEach{(endpoint,existingEnd)->
+       if(hypot(point.x-endpoint.x,point.y-endpoint.y)<=1e-6){
+        commands+="""{"type":"CreateWallJoin","id":"join-${UUID.randomUUID()}","wallA":"$wallId","endA":$newEnd,"wallB":"${existing.id}","endB":$existingEnd,"x":${point.x},"y":${point.y}}"""
+       }
+      }
+     }
+    }
+   }
+  }
+  addEndpointJoins(false,Vec2(ax,ay));addEndpointJoins(true,Vec2(bx,by))
   mutableState.value=mutableState.value.copy(error=null)
-  mutate("""{"type":"CreateWall","id":"wall-${UUID.randomUUID()}","levelId":"$levelId","startX":$ax,"startY":$ay,"endX":$bx,"endY":$by,"heightMeters":2.7,"thicknessMeters":$thicknessMeters}""")
+  mutate("""{"type":"Batch","commands":[${commands.joinToString(",")}]}""")
   return mutableState.value.error==null
  }
  fun createRoom(x:Double,y:Double,width:Double,depth:Double,thicknessMeters:Double=0.2,anchor:String="ОСЬ"):Boolean{
