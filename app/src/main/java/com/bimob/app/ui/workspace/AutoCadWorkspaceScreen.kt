@@ -62,7 +62,7 @@ private fun wc(p:BlueprintPalette)=when(p.id){
  else->WC(Color(0xFF1E1F22),Color(0xFF25282D),Color(0xFF00B4D8),Color(0xFF30343A),Color(0xFF3A414A),Color(0xFF69BCE0),Color(0xFFFFB300),Color(0xFF00E676),Color(0xFFE7EDF4),Color(0xFF9BA7B5),Color(0x3300B4D8))
 }
 private val ribbonTools = mapOf(
- "ГЛАВНАЯ" to listOf("ОТРЕЗОК" to "LINE","ПОЛИЛИНИЯ" to "PLINE","СТЕНА" to "WALL","КОНТУР" to "RECT","ПЕРЕНЕСТИ" to "MOVE","КОПИЯ" to "COPY","ОБРЕЗАТЬ" to "TRIM","СМЕЩЕНИЕ" to "OFFSET","ДВЕРЬ" to "DOOR","ОКНО" to "WINDOW","РАЗМЕР" to "DIM","УЗЕЛ" to "NODE"),
+ "ГЛАВНАЯ" to listOf("ОТРЕЗОК" to "LINE","ПОЛИЛИНИЯ" to "PLINE","СТЕНА" to "WALL","КОНТУР" to "RECT","ПЕРЕНЕСТИ" to "MOVE","ОТДЕЛИТЬ" to "DETACH","КОПИЯ" to "COPY","ОБРЕЗАТЬ" to "TRIM","СМЕЩЕНИЕ" to "OFFSET","ДВЕРЬ" to "DOOR","ОКНО" to "WINDOW","РАЗМЕР" to "DIM","УЗЕЛ" to "NODE"),
  "ПОСТРОЕНИЕ" to listOf("ОТРЕЗОК" to "LINE","ПОЛИЛИНИЯ" to "PLINE","СТЕНА" to "WALL","КОНТУР" to "RECT","ОКРУЖНОСТЬ" to "CIRCLE","ДУГА" to "ARC","УЗЕЛ" to "NODE"),
  "РЕДАКТИРОВАНИЕ" to listOf("ВЫБОР" to "SELECT","ПЕРЕНЕСТИ" to "MOVE","КОПИЯ" to "COPY","ПОВОРОТ" to "ROTATE","ЗЕРКАЛО" to "MIRROR","ОБРЕЗАТЬ" to "TRIM","УДЛИНИТЬ" to "EXTEND","СМЕЩЕНИЕ" to "OFFSET","УДАЛИТЬ" to "DELETE"),
  "АРХИТЕКТУРА" to listOf("СТЕНА" to "WALL","ДВЕРЬ" to "DOOR","ОКНО" to "WINDOW","УЗЕЛ" to "NODE","КОНТУР" to "RECT"),
@@ -200,6 +200,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
      "ROOM","RECT"->{val first=pendingPoint;if(first==null){pendingPoint=p;pendingResolvedEndpoint=p;pendingWallOperation=null;status="УКАЖИТЕ ПРОТИВОПОЛОЖНЫЙ УГОЛ"}else{val x=min(first.x,p.x);val y=min(first.y,p.y);val created=editor.createRoom(x,y,abs(p.x-first.x),abs(p.y-first.y),.2,"ОСЬ");clearEndpointPreview();status=if(created)"КОМНАТА СОЗДАНА" else editor.state.value.error?:"НЕ УДАЛОСЬ СОЗДАТЬ КОМНАТУ"}}
      "DOOR"->{if(editor.createOpening("DOOR",p.x,p.y))status="ДВЕРЬ РАЗМЕЩЕНА" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ДВЕРИ"}
      "WINDOW"->{if(editor.createOpening("WINDOW",p.x,p.y))status="ОКНО РАЗМЕЩЕНО" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ОКНА"}
+     "DETACH"->{val hit=state.typedGeometry?.let{hitTestTypedGeometry(screen,it,canvasSize,camera.zoom,Offset(camera.panX,camera.panY),objectHitRadiusPx)};if(hit?.kind==EditorElementKind.WALL){editor.selectElement(hit);status=if(editor.detachWall(hit.id))"СТЕНА ОТДЕЛЕНА: СОСЕДНИЕ ОСИ НЕ ИЗМЕНЕНЫ" else editor.state.value.error?:"НЕ УДАЛОСЬ ОТДЕЛИТЬ СТЕНУ"}else status="ВЫБЕРИТЕ СТЕНУ ДЛЯ ОТДЕЛЕНИЯ"}
      "CATALOG"->{val preset=nagaplasCatalog[catalogChoice]?:CatalogPreset.TABLE;editor.createCatalog(preset,p.x,p.y,0.0);status="ОБЪЕКТ ДОБАВЛЕН"}
      else->{val node=nearestTopologyNodeHit(p,state.topology?.nodes.orEmpty(),camera.zoom,nodeHitRadiusPx);if(node!=null){selectedNodeId=node.id;status="УЗЕЛ ${node.id} · DEG ${node.degree}"}else{selectedNodeId=null;val hit=state.typedGeometry?.let{hitTestTypedGeometry(screen,it,canvasSize,camera.zoom,Offset(camera.panX,camera.panY),objectHitRadiusPx)};editor.selectElement(hit);status=if(hit==null)"ВЫБОР" else"ОБЪЕКТ ВЫБРАН"}}
     }

@@ -230,6 +230,7 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
  fun selectElement(s:EditorSelection?){select(s)}
  private fun select(s:EditorSelection?){mutableState.value=mutableState.value.copy(selection=s)}
  fun moveWall(id:String,dx:Double,dy:Double):Boolean{if(!dx.isFinite()||!dy.isFinite()){publishError("Move delta must be finite.");return false};if(dx==0.0&&dy==0.0)return true;return mutateResult("""{"type":"MoveWall","id":"$id","deltaX":$dx,"deltaY":$dy}""")}
+ fun detachWall(id:String):Boolean=mutateResult("""{"type":"DetachWall","id":"$id"}""")
  fun moveElement(kind:EditorElementKind,id:String,dx:Double,dy:Double){
   if(!dx.isFinite()||!dy.isFinite()||(dx==0.0&&dy==0.0))return
   val g=mutableState.value.typedGeometry?:return
