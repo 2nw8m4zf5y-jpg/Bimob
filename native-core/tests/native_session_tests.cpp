@@ -73,11 +73,46 @@ int main(){using namespace bimob::bridge;
  assert(std::abs(std::hypot(tF(branchAxis+8)-tF(branchAxis),tF(branchAxis+12)-tF(branchAxis+4))-1.0f)<1e-6f);
  const std::size_t mainAxis=32+56+10*4;
  assert(std::abs(std::hypot(tF(mainAxis+8)-tF(mainAxis),tF(mainAxis+12)-tF(mainAxis+4))-3.0f)<1e-6f);
+ // T-junction render: branch endpoint meets the host's near face symmetrically.
+ assert(std::abs(tF(32)-1.4f)<1e-6f&&std::abs(tF(32+4)-0.15f)<1e-6f);
+ assert(std::abs(tF(32+24)-1.6f)<1e-6f&&std::abs(tF(32+28)-0.15f)<1e-6f);
  const auto tSnapshot=exportCanonicalSnapshot(tSession);const auto tGraph=exportWallTopologyJson(tSession);assert(tGraph.find(R"("degree":3)")!=std::string::npos);
  assert(tCall(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);assert(exportWallTopologyJson(tSession).find(R"("degree":3)")==std::string::npos);
  assert(tCall(R"({"type":"Redo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(tSession)==tSnapshot);
  auto tRestored=createSession();assert(tRestored);assert(importCanonicalSnapshot(tRestored,tSnapshot).find(R"("ok":true)")!=std::string::npos);assert(exportWallTopologyJson(tRestored).find(R"("degree":3)")!=std::string::npos&&exportCanonicalSnapshot(tRestored)==tSnapshot);assert(destroySession(tRestored));
  assert(destroySession(tSession));
+
+ // Closed-room whole-wall MOVE regression: only the selected canonical axis
+ // changes; adjacent axes/thickness survive; incident joins detach atomically.
+ auto roomSession=createSession();assert(roomSession);
+ auto roomCall=[&](const char*j){return dispatchCommandJson(roomSession,j);};
+ assert(roomCall(R"({"type":"CreateLevel","id":"RL","name":"Room","elevationMeters":0,"heightMeters":3})").find(R"("ok":true)")!=std::string::npos);
+ assert(roomCall(R"({"type":"CreateWall","id":"bottom","levelId":"RL","startX":0,"startY":0,"endX":4,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find(R"("ok":true)")!=std::string::npos);
+ assert(roomCall(R"({"type":"CreateWall","id":"right","levelId":"RL","startX":4,"startY":0,"endX":4,"endY":3,"heightMeters":2.7,"thicknessMeters":0.2})").find(R"("ok":true)")!=std::string::npos);
+ assert(roomCall(R"({"type":"CreateWall","id":"top","levelId":"RL","startX":4,"startY":3,"endX":0,"endY":3,"heightMeters":2.7,"thicknessMeters":0.2})").find(R"("ok":true)")!=std::string::npos);
+ assert(roomCall(R"({"type":"CreateWall","id":"left","levelId":"RL","startX":0,"startY":3,"endX":0,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find(R"("ok":true)")!=std::string::npos);
+ assert(roomCall(R"({"type":"CreateWallJoin","id":"j0","wallA":"bottom","endA":true,"wallB":"right","endB":false,"x":4,"y":0})").find(R"("ok":true)")!=std::string::npos);
+ assert(roomCall(R"({"type":"CreateWallJoin","id":"j1","wallA":"right","endA":true,"wallB":"top","endB":false,"x":4,"y":3})").find(R"("ok":true)")!=std::string::npos);
+ assert(roomCall(R"({"type":"CreateWallJoin","id":"j2","wallA":"top","endA":true,"wallB":"left","endB":false,"x":0,"y":3})").find(R"("ok":true)")!=std::string::npos);
+ assert(roomCall(R"({"type":"CreateWallJoin","id":"j3","wallA":"left","endA":true,"wallB":"bottom","endB":false,"x":0,"y":0})").find(R"("ok":true)")!=std::string::npos);
+ const auto roomBefore=exportCanonicalSnapshot(roomSession);
+ assert(roomCall(R"({"type":"MoveWall","id":"bottom","deltaX":0,"deltaY":1})").find(R"("ok":true)")!=std::string::npos);
+ const auto roomMoved=exportCanonicalSnapshot(roomSession);
+ assert(roomMoved.find(R"("axis":{"end":{"xMeters":4,"yMeters":1},"start":{"xMeters":0,"yMeters":1}})")!=std::string::npos);
+ assert(roomMoved.find(R"("axis":{"end":{"xMeters":0,"yMeters":0},"start":{"xMeters":0,"yMeters":3}})")!=std::string::npos);
+ assert(roomMoved.find(R"("axis":{"end":{"xMeters":4,"yMeters":3},"start":{"xMeters":4,"yMeters":0}})")!=std::string::npos);
+ assert(roomMoved.find(R"("axis":{"end":{"xMeters":0,"yMeters":3},"start":{"xMeters":4,"yMeters":3}})")!=std::string::npos);
+ auto countText=[](const std::string&s,const std::string&needle){std::size_t n=0,pos=0;while((pos=s.find(needle,pos))!=std::string::npos){++n;pos+=needle.size();}return n;};
+ assert(countText(roomBefore,R"("wallA":)")==4&&countText(roomMoved,R"("wallA":)")==2);
+ assert(countText(roomMoved,R"("thicknessMeters":0.2)")==4);
+ assert(roomCall(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);
+ assert(exportCanonicalSnapshot(roomSession)==roomBefore);
+ assert(roomCall(R"({"type":"Redo"})").find(R"("ok":true)")!=std::string::npos);
+ assert(exportCanonicalSnapshot(roomSession)==roomMoved);
+ auto roomRestored=createSession();assert(roomRestored);
+ assert(importCanonicalSnapshot(roomRestored,roomMoved).find(R"("ok":true)")!=std::string::npos);
+ assert(exportCanonicalSnapshot(roomRestored)==roomMoved);
+ assert(destroySession(roomRestored));assert(destroySession(roomSession));
 
  auto h=createSession();assert(h);assert(exportCanonicalSnapshot(h).find("Native Engine Session")!=std::string::npos);
  auto call=[&](const char*j){return dispatchCommandJson(h,j);};

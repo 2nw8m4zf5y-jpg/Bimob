@@ -98,9 +98,18 @@ std::array<Point2,4> wallFootprint(const Wall&w,const Project&p,const std::vecto
    const Wall*other=nullptr;for(const auto&candidate:p.walls)if(candidate.id==(isA?r.join.wallB:r.join.wallA)){other=&candidate;break;}if(!other||other->id==w.id)continue;
    const double odx=other->axis.end.x.value-other->axis.start.x.value,ody=other->axis.end.y.value-other->axis.start.y.value,olen=std::hypot(odx,ody);if(!std::isfinite(olen)||olen<=kMinWallLength)continue;
    const double proj=((joint.x.value-other->axis.start.x.value)*odx+(joint.y.value-other->axis.start.y.value)*ody)/(olen*olen);if(proj<-endpointEps||proj>1+endpointEps)continue;
-   const bool otherAtEnd=proj>=1-endpointEps;const double dirX=otherAtEnd?-odx/olen:odx/olen,dirY=otherAtEnd?-ody/olen:ody/olen;
-   if(std::any_of(rays.begin(),rays.end(),[&](const NeighborRay&q){return q.wall->id==other->id;}))continue;
-   rays.push_back({other,dirX,dirY,std::atan2(dirY,dirX)});
+   auto addRay=[&](double dirX,double dirY){
+    if(std::any_of(rays.begin(),rays.end(),[&](const NeighborRay&q){return q.wall->id==other->id&&q.dx*dirX+q.dy*dirY>1.0-1e-9;}))return;
+    rays.push_back({other,dirX,dirY,std::atan2(dirY,dirX)});
+   };
+   if(proj>endpointEps&&proj<1-endpointEps){
+    // An interior attachment has two geometric rays. Treating it as the
+    // wall's start ray made one side of a T-junction miter incorrectly.
+    addRay(odx/olen,ody/olen);addRay(-odx/olen,-ody/olen);
+   }else{
+    const bool otherAtEnd=proj>=1-endpointEps;
+    addRay(otherAtEnd?-odx/olen:odx/olen,otherAtEnd?-ody/olen:ody/olen);
+   }
   }
   if(rays.empty())continue;
   const double ownAngle=std::atan2(dirOwnY,dirOwnX),twoPi=2*std::acos(-1.0);

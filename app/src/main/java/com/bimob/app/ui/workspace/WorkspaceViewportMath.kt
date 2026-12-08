@@ -79,8 +79,11 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
         }
     }
     val best = candidates.minWithOrNull(
-        compareBy<SnapCandidate> { if (it.kind == WorkspaceSnapKind.ENDPOINT && it.distancePx <= minOf(endpointPriorityRadiusPx.toDouble(), limit)) 0 else 1 }
-            .thenBy { it.distancePx }
+        // Geometric distance is authoritative. Endpoint preference only breaks
+        // equal-distance ties inside the endpoint priority zone; it must not
+        // pull the cursor away from a closer segment projection.
+        compareBy<SnapCandidate> { it.distancePx }
+            .thenBy { if (it.kind == WorkspaceSnapKind.ENDPOINT && it.distancePx <= minOf(endpointPriorityRadiusPx.toDouble(), limit)) 0 else 1 }
             .thenBy { if (it.kind == WorkspaceSnapKind.ENDPOINT) 0 else 1 }
             .thenBy { it.wallId }
             .thenBy { it.parameter }
