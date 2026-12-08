@@ -20,8 +20,8 @@ internal fun snapRadiusWorldMeters(screenRadiusPx: Float, cameraZoomPxPerMeter: 
 
 /**
  * Endpoint priority is a strict screen-space tie: endpoint distance must be < nearest edge + tie.
- * The comparison is performed on the computed Double distances directly; no ULP dead band is
- * applied, so the adjacent representable values on either side of the boundary remain distinct.
+ * The comparison is performed on the computed Double distances directly with eps = 0px (no
+ * ULP dead band), so adjacent representable values on either side remain distinct.
  * Acquisition/priority radii and drag hysteresis are separate policies.
  */
 internal fun endpointHasSnapPriority(
