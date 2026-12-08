@@ -125,57 +125,57 @@ class ModelSessionTest {
         val random = kotlin.random.Random(0x1228)
         repeat(200) { case ->
             try {
-            val width = 2.0 + random.nextDouble() * 8.0
-            val depth = 2.0 + random.nextDouble() * 8.0
-            val angle = random.nextDouble() * 2.0 * Math.PI
-            val cos = kotlin.math.cos(angle); val sin = kotlin.math.sin(angle)
-            val tx = random.nextDouble() * 20.0 - 10.0
-            val ty = random.nextDouble() * 20.0 - 10.0
-            val local = listOf(
-                0.0 to 0.0, width to 0.0, width to depth, 0.0 to depth
-            )
-            val points = local.map { (x, y) ->
-                Point2(tx + cos * x - sin * y, ty + sin * x + cos * y)
-            }
-            val thickness = 0.1 + random.nextDouble() * 0.4
-            val walls = (0 until 4).map { index ->
-                val next = (index + 1) % 4
-                WallElement(
-                    id = ModelId("w$index"),
-                    axis = WallAxis(points[index], points[next]),
-                    heightMeters = 2.7,
-                    thicknessMeters = thickness
+                val width = 2.0 + random.nextDouble() * 8.0
+                val depth = 2.0 + random.nextDouble() * 8.0
+                val angle = random.nextDouble() * 2.0 * Math.PI
+                val cos = kotlin.math.cos(angle); val sin = kotlin.math.sin(angle)
+                val tx = random.nextDouble() * 20.0 - 10.0
+                val ty = random.nextDouble() * 20.0 - 10.0
+                val local = listOf(
+                    0.0 to 0.0, width to 0.0, width to depth, 0.0 to depth
                 )
-            }
-            val joins = (0 until 4).map { index ->
-                val next = (index + 1) % 4
-                WallJoin(ModelId("j$index"), ModelId("w$index"), true,
-                    ModelId("w$next"), false, points[next])
-            }
-            val before = Project(name = "Rotated room $case", elements = walls, joins = joins)
-            val selected = random.nextInt(4)
-            val dx = random.nextDouble() * 6.0 - 3.0
-            val dy = random.nextDouble() * 6.0 - 3.0
-            val after = MoveWallCommand(ModelId("w$selected"), dx, dy).apply(before)
-            val moved = after.elements.filterIsInstance<WallElement>().associateBy { it.id }
-            val original = walls.associateBy { it.id }
-            for (index in 0 until 4) {
-                val id = ModelId("w$index")
-                val actual = moved.getValue(id)
-                val expected = original.getValue(id)
-                if (index == selected) {
-                    assertEquals(expected.axis.lengthMeters, actual.axis.lengthMeters, 1e-9)
-                    assertEquals(expected.axis.start.xMeters + dx, actual.axis.start.xMeters, 1e-9)
-                    assertEquals(expected.axis.start.yMeters + dy, actual.axis.start.yMeters, 1e-9)
-                    assertEquals(expected.axis.end.xMeters + dx, actual.axis.end.xMeters, 1e-9)
-                    assertEquals(expected.axis.end.yMeters + dy, actual.axis.end.yMeters, 1e-9)
-                } else {
-                    assertEquals(expected, actual)
+                val points = local.map { (x, y) ->
+                    Point2(tx + cos * x - sin * y, ty + sin * x + cos * y)
                 }
-                assertEquals(expected.thicknessMeters, actual.thicknessMeters, 0.0)
-            }
-            assertEquals(2, after.joins.size)
-            assertTrue(after.joins.none { it.wallA == ModelId("w$selected") || it.wallB == ModelId("w$selected") })
+                val thickness = 0.1 + random.nextDouble() * 0.4
+                val walls = (0 until 4).map { index ->
+                    val next = (index + 1) % 4
+                    WallElement(
+                        id = ModelId("w$index"),
+                        axis = WallAxis(points[index], points[next]),
+                        heightMeters = 2.7,
+                        thicknessMeters = thickness
+                    )
+                }
+                val joins = (0 until 4).map { index ->
+                    val next = (index + 1) % 4
+                    WallJoin(ModelId("j$index"), ModelId("w$index"), true,
+                        ModelId("w$next"), false, points[next])
+                }
+                val before = Project(name = "Rotated room $case", elements = walls, joins = joins)
+                val selected = random.nextInt(4)
+                val dx = random.nextDouble() * 6.0 - 3.0
+                val dy = random.nextDouble() * 6.0 - 3.0
+                val after = MoveWallCommand(ModelId("w$selected"), dx, dy).apply(before)
+                val moved = after.elements.filterIsInstance<WallElement>().associateBy { it.id }
+                val original = walls.associateBy { it.id }
+                for (index in 0 until 4) {
+                    val id = ModelId("w$index")
+                    val actual = moved.getValue(id)
+                    val expected = original.getValue(id)
+                    if (index == selected) {
+                        assertEquals(expected.axis.lengthMeters, actual.axis.lengthMeters, 1e-9)
+                        assertEquals(expected.axis.start.xMeters + dx, actual.axis.start.xMeters, 1e-9)
+                        assertEquals(expected.axis.start.yMeters + dy, actual.axis.start.yMeters, 1e-9)
+                        assertEquals(expected.axis.end.xMeters + dx, actual.axis.end.xMeters, 1e-9)
+                        assertEquals(expected.axis.end.yMeters + dy, actual.axis.end.yMeters, 1e-9)
+                    } else {
+                        assertEquals(expected, actual)
+                    }
+                    assertEquals(expected.thicknessMeters, actual.thicknessMeters, 0.0)
+                }
+                assertEquals(2, after.joins.size)
+                assertTrue(after.joins.none { it.wallA == ModelId("w$selected") || it.wallB == ModelId("w$selected") })
             } catch (failure: AssertionError) {
                 throw AssertionError("seed=0x1228 case=$case", failure)
             }

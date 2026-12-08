@@ -14,8 +14,8 @@ internal fun clearedWorkspaceSnap(): WorkspaceSnapResult =
 private data class SnapCandidate(val point: Vec2, val kind: WorkspaceSnapKind, val wallId: String, val parameter: Double, val distancePx: Double)
 
 /**
- * Snap acquisition is evaluated in screen pixels. Nearest geometric distance ranks first;
- * endpoint preference breaks ties only inside the endpoint priority zone. Stable IDs break ties.
+ * Snap acquisition is evaluated in screen pixels. Endpoint bias is limited to the priority zone
+ * (12px by default) and at most 2x the nearest segment distance; stable IDs break ties.
  * This is a UI acquisition policy, not a geometric tolerance or a wall-thickness rule.
  */
 internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f, previousSnap: WorkspaceSnapResult? = null, hysteresisPx: Float = 6f, excludeWallId: String? = null): WorkspaceSnapResult {
