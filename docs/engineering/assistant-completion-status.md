@@ -1226,3 +1226,12 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - **Code/test SHA:** `ef191e9bb1a8586747b618a9b7e7686cc3e0338d`. Exact-head push Run #1345 / ID `48067290743` and PR Run #1346 / ID `48067307153` were IN_PROGRESS; Native configure/build/CTest and Native parity steps passed, Kotlin/Android build/test step remained in progress. This ledger-only update requires a new exact-head CI observation.
 - **Earlier environment failure:** PR Run #1338 / ID `48066841811` on SHA `0ebe8c1c658ce046a35276c4891d2ee22c4f85c2` failed while Android Gradle attempted to install SDK component `ndk;27.0.12077973`; this was an SDK install failure, not a reported Kotlin compiler/test assertion. It is not treated as source acceptance.
 - **A–Z mapping:** L13, M05, O03, O14, X03–X07, S02/S03. L13 remains `IMPLEMENTED_NOT_VERIFIED`; no A–Z state or total changed. Save/reopen and deletion still require Android device acceptance; Ramus GitHub App installation intent is pending owner action.
+
+
+### P0 archive-operation serialization extension (2026-12-08)
+
+- Follow-up source review found that serializing Save alone still allowed Load to read the prior archive while a save was pending, and Delete to remove a file before an older save completed (potential file resurrection).
+- Coordinator is now `ProjectPersistenceCoordinator`; one exclusive coroutine mutex covers Save + read-back, Load + identity validation, and Delete + archive/index verification. Existing atomic file format and stable IDs are unchanged.
+- Regression `ProjectPersistenceCoordinatorTest.concurrentSnapshotsCannotOverlapOrWriteOutOfOrder` verifies operation ordering with a suspending first operation. Exact execution pending.
+- Updated code/test SHA: `f9a67c7dd47fb1bc688ecb79f95efe4cf39effcb`. Push Run #1355 / ID `48067842368` is IN_PROGRESS on this SHA. PR Run #1356 is expected from the current head; verify its exact head and terminal result before acceptance.
+- No A–Z state changes; L13 remains `IMPLEMENTED_NOT_VERIFIED`. Save/load/delete device workflow and owner acceptance remain pending.
