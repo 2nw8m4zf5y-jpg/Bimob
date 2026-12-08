@@ -25,8 +25,8 @@ class WorkspaceViewportMathTest {
  private fun longCornerGeometry()=TypedGeometry(
   revision=1,
   walls=listOf(
-   WallItem("horizontal",listOf(Vec2(0.0,-.1),Vec2(1000.0,-.1),Vec2(1000.0,.1),Vec2(0.0,.1)),0.0,2.7,Vec2(0.0,0.0),Vec2(1000.0,0.0)),
-   WallItem("vertical",listOf(Vec2(-.1,0.0),Vec2(.1,0.0),Vec2(.1,1000.0),Vec2(-.1,1000.0)),0.0,2.7,Vec2(0.0,0.0),Vec2(0.0,1000.0))
+   WallItem("horizontal",listOf(Vec2(0.0,-.1),Vec2(1000.0,-.1),Vec2(1000.0,.1),Vec2(0.0,.1)),0.0,2.7,Vec2(0.0,0.0),Vec2(1000.0,0.0),levelId="L"),
+   WallItem("vertical",listOf(Vec2(-.1,0.0),Vec2(.1,0.0),Vec2(.1,1000.0),Vec2(-.1,1000.0)),0.0,2.7,Vec2(0.0,0.0),Vec2(0.0,1000.0),levelId="L")
   ),joins=emptyList(),openings=emptyList(),catalog=emptyList()
  )
  @Test fun cursorSnapsToEndpointWithinPixelTolerance(){
@@ -53,12 +53,12 @@ class WorkspaceViewportMathTest {
     val radiusWorld=snapRadiusWorldMeters(radiusPx.toFloat(),zoom)!!
     assertEquals(touchPx/zoom.toDouble(),kotlin.math.hypot(raw.x-corner.x,raw.y-corner.y),1e-12)
     assertEquals(radiusPx/zoom.toDouble(),radiusWorld,0.0)
-    val previewSnap=snapWorkspaceCandidate(raw,longCornerGeometry(),zoom,radiusPx.toFloat(),radiusPx.toFloat())
+    val previewSnap=snapWorkspaceCandidate(raw,longCornerGeometry(),zoom,radiusPx.toFloat(),radiusPx.toFloat(),currentLevelId="L")
     assertEquals(WorkspaceSnapKind.ENDPOINT,previewSnap.kind)
     assertEquals(corner,previewSnap.point)
     val operation=beginWallEndpointOperation(Vec2(-1.0,0.0),previewSnap,false)
     val releaseRaw=workspaceScreenToWorld(cornerScreen.x+touchPx,cornerScreen.y,400.0,400.0,zoom.toDouble(),0.0,0.0)
-    val releaseSnap=snapWorkspaceCandidate(releaseRaw,longCornerGeometry(),zoom,radiusPx.toFloat(),radiusPx.toFloat())
+    val releaseSnap=snapWorkspaceCandidate(releaseRaw,longCornerGeometry(),zoom,radiusPx.toFloat(),radiusPx.toFloat(),currentLevelId="L")
     val previewAtRelease=updateWallEndpointOperation(operation,releaseSnap,false).resolvedEndpoint
     val committed=commitWallEndpointOperation(updateWallEndpointOperation(operation,releaseSnap,false))
     assertEquals(corner,previewAtRelease)
