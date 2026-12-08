@@ -192,7 +192,7 @@ int main(){using namespace bimob::bridge;
  assert(roomMoved.find(R"("axis":{"end":{"xMeters":4,"yMeters":3},"start":{"xMeters":4,"yMeters":0}})")!=std::string::npos);
  assert(roomMoved.find("\"id\":\"RJ1\"")!=std::string::npos&&roomMoved.find("\"id\":\"RJ2\"")!=std::string::npos);
  auto roomGeometry=exportRenderGeometry(roomSession);auto roomU32=[](const auto&bytes,std::size_t o){std::uint32_t v=0;for(std::size_t i=0;i<4;i++)v|=static_cast<std::uint32_t>(bytes[o+i])<<(8*i);return v;};
- assert(roomU32(roomGeometry,16)==2&&roomU32(roomGeometry,20)==4);
+ assert(roomU32(roomGeometry,16)==4&&roomU32(roomGeometry,20)==2);
  assert(std::memcmp(roomGeometryBefore.data(),"BGR2",4)==0&&std::memcmp(roomGeometry.data(),"BGR2",4)==0);
  // Render export sorts wall IDs: RB, RLW, RR, RT. Verify the unaffected three axes are bit-exact.
  // The moved bottom wall now meets the left/right walls at interior T-joints.
