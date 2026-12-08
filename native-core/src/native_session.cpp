@@ -257,7 +257,7 @@ void debugLogReopenedProject(const Project& project){
  #if defined(__ANDROID__)
  __android_log_print(ANDROID_LOG_DEBUG,"NGPS_NATIVE","%s",line.c_str());
  #else
- std::fprintf(stderr,"%s\\n",line.c_str());
+ std::fprintf(stderr,"%s\n",line.c_str());
  #endif
 }
 #endif
