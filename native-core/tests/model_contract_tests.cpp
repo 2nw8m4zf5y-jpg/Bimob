@@ -248,9 +248,9 @@ void connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds(){
  assert(bus.execute(commands::moveWall(ModelId{"bottom"},Point2{Meters{0},Meters{-1}})).ok());
  const Project&after=*bus.snapshot()->project;
  auto find=[&](const char*id)->const Wall&{auto it=std::find_if(after.walls.begin(),after.walls.end(),[&](const Wall&w){return w.id.value==id;});assert(it!=after.walls.end());return *it;};
- assert(find("bottom").axis.length().value==4.0);
- assert(find("right").axis.length().value==5.0&&find("left").axis.length().value==5.0);
- assert(find("top").axis.length().value==4.0&&after.joins.size()==4);
+ assert(find("bottom").axis.length().value*1000.0==4000.0);
+ assert(find("right").axis.length().value*1000.0==5000.0&&find("left").axis.length().value*1000.0==5000.0);
+ assert(find("top").axis.length().value*1000.0==4000.0&&after.joins.size()==4);
  assert((find("bottom").axis.start==Point2{Meters{0},Meters{-1}}));
  assert((find("bottom").axis.end==Point2{Meters{4},Meters{-1}}));
  assert((find("right").axis.start==Point2{Meters{4},Meters{-1}}));
