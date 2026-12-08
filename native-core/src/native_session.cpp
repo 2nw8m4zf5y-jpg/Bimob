@@ -3,6 +3,7 @@
 #include "bimob/json_value.hpp"
 #include "bimob/wall_topology.hpp"
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <memory>
 #include <mutex>
