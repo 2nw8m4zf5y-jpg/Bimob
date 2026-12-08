@@ -14,10 +14,11 @@ bool validBounds(const DimensionBounds&b){return std::isfinite(b.min.value)&&std
 bool inBounds(Meters value,const DimensionBounds&b){return validBounds(b)&&value.value>=b.min.value-kCoordinateEpsilon&&value.value<=b.max.value+kCoordinateEpsilon;}
  bool pointOnFiniteAxis(const Point2&p,const WallAxis&axis){
   constexpr double tol=1e-6;
-  if(!p.finite()||!axis.valid())return false;
+  if(!p.finite()||!axis.start.finite()||!axis.end.finite())return false;
   const double dx=axis.end.x.value-axis.start.x.value;
   const double dy=axis.end.y.value-axis.start.y.value;
   const double len=axis.length().value;
+  if(!std::isfinite(len)||len<=0.0)return false;
   const double along=((p.x.value-axis.start.x.value)*dx+(p.y.value-axis.start.y.value)*dy)/len;
   if(!std::isfinite(along)||along < -tol||along > len+tol)return false;
   const double t=along/len;
