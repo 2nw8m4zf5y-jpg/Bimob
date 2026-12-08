@@ -24,6 +24,22 @@ class TypedModelCommandsTest {
   assertEquals(Point2(2.0,0.0),b.snapshot().project.walls.single{it.id==w2.id}.axis.start)
   assertEquals(Point2(2.0,0.0),b.snapshot().project.joins.single().point)
  }
+ @Test fun invalidInteriorJoinEndpointEditDoesNotCommitOrConsumeRedo(){
+  val host=WallElement(ModelId("host"),levelId=lvl,axis=WallAxis(Point2(0.0,0.0),Point2(4.0,0.0)),heightMeters=2.7,thicknessMeters=.2)
+  val branch=WallElement(ModelId("branch"),levelId=lvl,axis=WallAxis(Point2(2.0,1.0),Point2(2.0,0.0)),heightMeters=2.7,thicknessMeters=.2)
+  val join=WallJoin(ModelId("interior"),host.id,false,branch.id,true,Point2(2.0,0.0))
+  val p=Project(name="interior T",levels=listOf(Level(lvl,"L",0.0)),elements=listOf(host,branch),joins=listOf(join))
+  val bus=CommandBus(p)
+  assertTrue(bus.execute(SetWallThicknessCommand(branch.id,.3)) is CommandResult.Committed)
+  assertTrue(bus.undo() is CommandResult.Committed)
+  val beforeRejected=bus.snapshot()
+  val undoBefore=bus.undoDepth();val redoBefore=bus.redoDepth()
+  assertTrue(bus.execute(MoveWallEndpointMutation(host.id,true,Point2(0.0,.5))) is CommandResult.Rejected)
+  assertEquals(beforeRejected,bus.snapshot())
+  assertEquals(undoBefore,bus.undoDepth());assertEquals(redoBefore,bus.redoDepth())
+  assertTrue(bus.redo() is CommandResult.Committed)
+  assertEquals(.3,bus.snapshot().project.walls.single{it.id==branch.id}.thicknessMeters,0.0)
+ }
  @Test fun moveWallCommandDetachesWithoutChangingJoinedNeighborAndUndoRedo(){
   val w1=WallElement(ModelId("w1"),levelId=lvl,axis=WallAxis(Point2(0.0,0.0),Point2(2.0,0.0)),heightMeters=2.7,thicknessMeters=.2)
   val w2=WallElement(ModelId("w2"),levelId=lvl,axis=WallAxis(Point2(2.0,0.0),Point2(2.0,2.0)),heightMeters=2.7,thicknessMeters=.2)
