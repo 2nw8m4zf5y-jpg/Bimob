@@ -197,9 +197,39 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   // Main viewport is M7:CN45. It is not inset by old side-panel padding.
   Box(at(12,6,80,39).background(c.canvas).border(.5.dp,c.grid)){
    VectorCanvas(Modifier.fillMaxSize(),c,g,state.activeLevelId.takeIf{it.isNotBlank()},state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,pendingWallOperation?.resolvedEndpoint?:pendingResolvedEndpoint,snap,ortho,selectedNodeId?.takeIf{id->state.topology?.nodes?.any{it.id==id}==true},cursorMarkerVisible,snapAcquireRadiusPx,endpointPriorityRadiusPx,snapHysteresisPx,activeTool=="MOVE",activeTool,state.selection?.takeIf{it.kind==EditorElementKind.WALL}?.id,{snapResult->val p=snapResult.point;cursorSnap=snapResult;cursor=p;cursorMarkerVisible=true;pendingPoint?.let{if(pendingWallOperation!=null){pendingWallOperation=updateWallEndpointOperation(pendingWallOperation!!,snapResult,ortho);pendingResolvedEndpoint=pendingWallOperation?.resolvedEndpoint}else pendingResolvedEndpoint=p}},{centroid,pan,zoomFactor,width,height->val v=transformViewport(camera.zoom,camera.panX,camera.panY,centroid.x,centroid.y,pan.x,pan.y,zoomFactor,width,height);editor.setCamera(v.zoom,v.panX,v.panY)},{tapSnap,screen,canvasSize->
+    if(com.bimob.app.BuildConfig.DEBUG){
+     val raw=workspaceScreenToWorld(screen.x.toDouble(),screen.y.toDouble(),canvasSize.width.toDouble(),canvasSize.height.toDouble(),camera.zoom.toDouble(),camera.panX.toDouble(),camera.panY.toDouble())
+     val candidates=JSONArray()
+     g?.walls?.forEach{wall->
+      if(state.activeLevelId.isNotBlank()&&wall.levelId!=state.activeLevelId)return@forEach
+      listOf(wall.axisStart,wall.axisEnd).forEach{endpoint->
+       val distancePx=hypot(raw.x-endpoint.x,raw.y-endpoint.y)*camera.zoom.toDouble()
+       if(distancePx.isFinite()&&distancePx<=snapAcquireRadiusPx.toDouble())candidates.put(JSONObject().put("kind","ENDPOINT").put("distancePx",distancePx).put("levelId",wall.levelId).put("wallId",wall.id).put("point",JSONObject().put("x",endpoint.x).put("y",endpoint.y)))
+      }
+      val a=wall.axisStart;val b=wall.axisEnd;val vx=b.x-a.x;val vy=b.y-a.y;val lengthSquared=vx*vx+vy*vy
+      if(lengthSquared.isFinite()&&lengthSquared>1e-18){
+       val t=((raw.x-a.x)*vx+(raw.y-a.y)*vy)/lengthSquared
+       if(t.isFinite()&&t in 0.0..1.0){
+        val projected=Vec2(a.x+t*vx,a.y+t*vy);val distancePx=hypot(raw.x-projected.x,raw.y-projected.y)*camera.zoom.toDouble()
+        if(distancePx.isFinite()&&distancePx<=snapAcquireRadiusPx.toDouble())candidates.put(JSONObject().put("kind","EDGE").put("distancePx",distancePx).put("levelId",wall.levelId).put("wallId",wall.id).put("point",JSONObject().put("x",projected.x).put("y",projected.y)))
+       }
+      }
+     }
+     val log=JSONObject().put("phase","onWorldTap").put("pointerScreen",JSONObject().put("x",screen.x).put("y",screen.y)).put("rawWorld",JSONObject().put("x",raw.x).put("y",raw.y)).put("snapRadiusPx",snapAcquireRadiusPx).put("endpointPriorityPx",endpointPriorityRadiusPx).put("candidates",candidates).put("chosen",JSONObject().put("kind",tapSnap.kind.name).put("wallId",tapSnap.wallId).put("distancePx",hypot(raw.x-tapSnap.point.x,raw.y-tapSnap.point.y)*camera.zoom.toDouble()).put("point",JSONObject().put("x",tapSnap.point.x).put("y",tapSnap.point.y))).put("osnapEnabled",snap).put("activeTool",activeTool).put("activeLevelId",state.activeLevelId).put("pendingStart",pendingPoint?.let{JSONObject().put("x",it.x).put("y",it.y)}?:JSONObject.NULL)
+     Log.d("NGPS_TAP_SNAP",log.toString())
+    }
     val p=tapSnap.point;cursorSnap=tapSnap
     when(activeTool){
-     "WALL","LINE"->{val first=pendingPoint;if(first==null){pendingPoint=p;pendingWallOperation=beginWallEndpointOperation(p,tapSnap,ortho);pendingResolvedEndpoint=pendingWallOperation?.resolvedEndpoint;status="УКАЖИТЕ КОНЕЧНУЮ ТОЧКУ"}else{val operation=pendingWallOperation?:beginWallEndpointOperation(first,tapSnap,ortho);val q=commitWallEndpointOperation(operation,tapSnap,ortho);val created=editor.createWall(first.x,first.y,q.x,q.y,.2, "ОСЬ");clearEndpointPreview();status=if(created)"СТЕНА СОЗДАНА" else editor.state.value.error?:"НЕ УДАЛОСЬ СОЗДАТЬ СТЕНУ"}}
+     "WALL","LINE"->{
+      val first=pendingPoint
+      if(first==null){pendingPoint=p;pendingWallOperation=beginWallEndpointOperation(p,tapSnap,ortho);pendingResolvedEndpoint=pendingWallOperation?.resolvedEndpoint;status="УКАЖИТЕ КОНЕЧНУЮ ТОЧКУ"}
+      else{
+       val operation=pendingWallOperation?:beginWallEndpointOperation(first,tapSnap,ortho);val q=commitWallEndpointOperation(operation,tapSnap,ortho)
+       val before=editor.state.value;val created=editor.createWall(first.x,first.y,q.x,q.y,.2,"ОСЬ");val after=editor.state.value
+       if(com.bimob.app.BuildConfig.DEBUG)Log.d("NGPS_TAP_SNAP",JSONObject().put("phase","wall_commit").put("start",JSONObject().put("x",first.x).put("y",first.y)).put("resolvedEnd",JSONObject().put("x",q.x).put("y",q.y)).put("snapKind",tapSnap.kind.name).put("snapWallId",tapSnap.wallId).put("created",created).put("wallCountBefore",before.typedGeometry?.walls?.size?:0).put("wallCountAfter",after.typedGeometry?.walls?.size?:0).put("renderJoinCountBefore",before.geometry?.wallJoinIds?.size?:0).put("renderJoinCountAfter",after.geometry?.wallJoinIds?.size?:0).put("error",after.error).toString())
+       clearEndpointPreview();status=if(created)"СТЕНА СОЗДАНА" else editor.state.value.error?:"НЕ УДАЛОСЬ СОЗДАТЬ СТЕНУ"
+      }
+     }
      "ROOM","RECT"->{val first=pendingPoint;if(first==null){pendingPoint=p;pendingResolvedEndpoint=p;pendingWallOperation=null;status="УКАЖИТЕ ПРОТИВОПОЛОЖНЫЙ УГОЛ"}else{val x=min(first.x,p.x);val y=min(first.y,p.y);val created=editor.createRoom(x,y,abs(p.x-first.x),abs(p.y-first.y),.2,"ОСЬ");clearEndpointPreview();status=if(created)"КОМНАТА СОЗДАНА" else editor.state.value.error?:"НЕ УДАЛОСЬ СОЗДАТЬ КОМНАТУ"}}
      "DOOR"->{if(editor.createOpening("DOOR",p.x,p.y))status="ДВЕРЬ РАЗМЕЩЕНА" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ДВЕРИ"}
      "WINDOW"->{if(editor.createOpening("WINDOW",p.x,p.y))status="ОКНО РАЗМЕЩЕНО" else status="НЕ НАЙДЕНА СТЕНА ДЛЯ ОКНА"}

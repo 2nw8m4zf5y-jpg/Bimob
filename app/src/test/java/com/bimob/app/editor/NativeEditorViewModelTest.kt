@@ -4,6 +4,16 @@ import com.bimob.app.core.nativebridge.RenderGeometryBuffer
 import org.junit.Assert.*
 import org.json.JSONObject
 import org.junit.Test
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.test.resetMain
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
@@ -49,7 +59,7 @@ class NativeEditorViewModelTest {
  private class FakeEngine:NativeEditorEngine {
   var next=1L;var destroyed=0;var revision=1L;var gesture:String?=null
   var model=Model();val undo=mutableListOf<Model>();val redo=mutableListOf<Model>();val commands=mutableListOf<String>()
-  var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var failMoveWallDispatch=false;var failGestureCommit=false;var failGestureCancel=false;var topologyRevisionOffset=0L;val initialIdentities=mutableListOf<Pair<String,String>>()
+  var snapshotCallCount=0;var snapshotEntered:CountDownLatch?=null;var snapshotRelease:CountDownLatch?=null;var snapshotFirstCompleted:CountDownLatch?=null;var snapshotCompleted:CountDownLatch?=null;var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var failMoveWallDispatch=false;var failGestureCommit=false;var failGestureCancel=false;var topologyRevisionOffset=0L;val initialIdentities=mutableListOf<Pair<String,String>>()
   private fun copy(m:Model)=Model(m.levels.toMutableList(),m.walls.toMutableList(),m.openings.toMutableMap(),m.catalogs.toMutableList())
   private fun id(j:String)=JSONObject(j).optString("id")
   private fun field(j:String,k:String)=JSONObject(j).optString(k)
@@ -106,6 +116,9 @@ class NativeEditorViewModelTest {
    return "{\"ok\":true,\"revision\":"+(revision+topologyRevisionOffset)+",\"snapToleranceMeters\":0.001,\"nodes\":["+nodes+"]}"
   }
   override fun snapshot(handle:Long):String {
+   snapshotCallCount++
+   if(snapshotCallCount==1){snapshotEntered?.countDown();snapshotRelease?.await(5,TimeUnit.SECONDS);snapshotFirstCompleted?.countDown()}
+   snapshotCompleted?.countDown()
    val elements=model.openings.entries.joinToString(","){(id,value)->
     """{"hostWallId":"${value.first}","id":"$id","kind":"opening","openingKind":"${value.second}"}"""
    }
@@ -115,22 +128,45 @@ class NativeEditorViewModelTest {
   override fun commitGesture(handle:Long,id:String):Boolean{if(failGestureCommit)return false;val ok=gesture==id;if(ok)gesture=null;return ok}
   override fun cancelGesture(handle:Long,id:String):Boolean{if(failGestureCancel)return false;val ok=gesture==id;if(ok)gesture=null;return ok}
  }
- @Test fun snappedWallEndpointCreatesPersistentLJoinInSameNativeBatch(){
-  val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("wall-l-atomic","L")
-  assertTrue(vm.createWall(0.0,0.0,4.0,0.0,.2,"ОСЬ"))
-  val firstBatch=JSONObject(engine.commands.last{it.contains("\"type\":\"Batch\"")}).getJSONArray("commands")
-  val firstWallId=firstBatch.getJSONObject(0).optString("id")
-  assertTrue(vm.createWall(4.0,0.0,4.0,2.0,.2,"ОСЬ"))
-  val secondBatch=JSONObject(engine.commands.last{it.contains("\"type\":\"Batch\"")}).getJSONArray("commands")
-  assertEquals(2,secondBatch.length())
-  assertEquals("CreateWall",secondBatch.getJSONObject(0).optString("type"))
-  assertEquals("CreateWallJoin",secondBatch.getJSONObject(1).optString("type"))
-  val wallId=secondBatch.getJSONObject(0).optString("id");val join=secondBatch.getJSONObject(1)
-  assertEquals(wallId,join.optString("wallA"));assertEquals(firstWallId,join.optString("wallB"))
-  assertFalse(join.optBoolean("endA"));assertTrue(join.optBoolean("endB"))
-  assertEquals(4.0,join.optDouble("x"),1e-9);assertEquals(0.0,join.optDouble("y"),1e-9)
-  assertTrue(vm.undo());assertEquals(1,engine.model.walls.size)
-  assertTrue(vm.redo());assertEquals(2,engine.model.walls.size)
+ @OptIn(ExperimentalCoroutinesApi::class)
+ @Test fun snapshotExportAndProjectImportRequestsAreQueuedInsteadOfDropped()=runTest{
+  val mainDispatcher=StandardTestDispatcher(testScheduler);Dispatchers.setMain(mainDispatcher)
+  val release=CountDownLatch(1);val entered=CountDownLatch(1);val firstCompleted=CountDownLatch(1);val completed=CountDownLatch(2)
+  var vm:NativeEditorViewModel?=null
+  try{
+   val engine=FakeEngine();vm=NativeEditorViewModel(engine);vm.resetProject("queue-project","Queue Project")
+   engine.snapshotCallCount=0;engine.snapshotEntered=entered;engine.snapshotRelease=release;engine.snapshotFirstCompleted=firstCompleted;engine.snapshotCompleted=completed
+   var exportResult:Result<String>?=null;var importResult:Boolean?=null
+   vm.exportProjectSnapshotAsync{exportResult=it}
+   runCurrent()
+   withContext(Dispatchers.IO){assertTrue(entered.await(3,TimeUnit.SECONDS))}
+   val json="""{"schemaVersion":1,"projectId":"restored-project","name":"Restored","levels":[{"id":"level-a","name":"Ground","elevationMeters":0,"heightMeters":3}],"joins":[],"elements":[{"kind":"wall","id":"wall-a","levelId":"level-a","axis":{"start":{"xMeters":0,"yMeters":0},"end":{"xMeters":4,"yMeters":0}},"heightMeters":3,"thicknessMeters":0.2},{"kind":"opening","id":"opening-a","hostWallId":"wall-a","openingKind":"DOOR"},{"kind":"catalogInstance","id":"catalog-a"}]}"""
+   vm.openProjectSnapshotAsync{importResult=it}
+   runCurrent()
+   assertTrue(vm.state.value.isExporting);assertTrue(vm.state.value.isImporting)
+   release.countDown()
+   withContext(Dispatchers.IO){assertTrue(firstCompleted.await(5,TimeUnit.SECONDS))}
+   runCurrent()
+   withContext(Dispatchers.IO){assertTrue(completed.await(5,TimeUnit.SECONDS))}
+   runCurrent()
+   assertNotNull(exportResult);assertTrue(exportResult!!.isSuccess)
+   assertEquals(true,importResult);assertEquals(json,engine.importedSnapshot)
+   assertFalse(vm.state.value.isExporting);assertFalse(vm.state.value.isImporting)
+  }finally{release.countDown();vm?.close();Dispatchers.resetMain()}
+ }
+ @Test fun wallCreationDelegatesEndpointJoinResolutionToNativeCore(){
+  val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("wall-auto-join","Auto Join")
+  assertTrue(vm.createWall(0.0,0.0,4.0,0.0))
+  val first=JSONObject(engine.commands.last{it.contains("\"type\":\"CreateWall\"")})
+  assertTrue(first.optBoolean("autoJoin"));assertEquals("CreateWall",first.optString("type"))
+  assertTrue(vm.createWall(4.0,0.0,8.0,0.0))
+  val collinear=JSONObject(engine.commands.last{it.contains("\"type\":\"CreateWall\"")})
+  assertTrue(collinear.optBoolean("autoJoin"));assertEquals(4.0,collinear.optDouble("startX"),1e-9)
+  assertTrue(vm.createWall(8.0,0.0,8.0,2.0))
+  val perpendicular=JSONObject(engine.commands.last{it.contains("\"type\":\"CreateWall\"")})
+  assertTrue(perpendicular.optBoolean("autoJoin"));assertEquals(8.0,perpendicular.optDouble("startX"),1e-9)
+  assertFalse(engine.commands.any{it.contains("\"type\":\"CreateWallJoin\"")})
+  vm.close()
  }
  @Test fun roomCreationIsOneAtomicBatchWithFourPersistentCornerJoinCommands(){
   val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("room-atomic","Room")

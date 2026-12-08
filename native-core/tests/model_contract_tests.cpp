@@ -280,6 +280,40 @@ void connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds(){
  }
  assert(nodeIds.size()==4);
 }
+void nativeAutoJoinCreatesCollinearAndInteriorTConnections(){
+ Project collinear{ModelId{"auto-collinear"},"Auto collinear",{},{},{},{},{},{}};
+ const ModelId level{"L"};collinear.levels.push_back(Level{level,"Ground",Meters{0},Meters{3}});
+ collinear.walls.push_back(Wall{ModelId{"host"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{4},Meters{0}}},Meters{2.7},Meters{.2},level});
+ Wall next{ModelId{"next"},WallAxis{Point2{Meters{4},Meters{0}},Point2{Meters{8},Meters{0}}},Meters{2.7},Meters{.2},level};
+ CommandBus collinearBus(collinear);assert(collinearBus.execute(commands::createWallAutoJoin(next)).ok());
+ const auto collinearProject=collinearBus.snapshot()->project;assert(collinearProject->joins.size()==1);
+ assert(collinearProject->joins.front().wallA==ModelId{"next"}&&collinearProject->joins.front().wallB==ModelId{"host"});
+ assert(collinearProject->joins.front().endA==false&&collinearProject->joins.front().endB==true);
+ assert((collinearProject->joins.front().joint==Point2{Meters{4},Meters{0}}));
+ assert(validate(*collinearProject).empty());
+ Project t{ModelId{"auto-t"},"Auto T",{},{},{},{},{},{}};
+ t.levels.push_back(Level{level,"Ground",Meters{0},Meters{3}});
+ t.walls.push_back(Wall{ModelId{"host"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{4},Meters{0}}},Meters{2.7},Meters{.2},level});
+ Wall branch{ModelId{"branch"},WallAxis{Point2{Meters{2},Meters{1}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.2},level};
+ CommandBus tBus(t);assert(tBus.execute(commands::createWallAutoJoin(branch)).ok());
+ const auto tProject=tBus.snapshot()->project;assert(tProject->joins.size()==1);
+ const auto&join=tProject->joins.front();assert(join.wallA==ModelId{"branch"}&&join.wallB==ModelId{"host"});
+ assert((join.endA&& !join.endB&&join.joint==Point2{Meters{2},Meters{0}}));
+ assert(validate(*tProject).empty());
+ auto graph=build_wall_topology_graph(*tProject,1e-6);assert(graph.issues.empty());
+ auto node=std::find_if(graph.nodes.begin(),graph.nodes.end(),[](const TopologyNode&n){return n.point==Point2{Meters{2},Meters{0}};});
+ assert((node!=graph.nodes.end()&&node->degree==3U));
+ const double selectedLength=branch.axis.length().value;
+ assert(tBus.execute(commands::moveWall(ModelId{"branch"},Point2{Meters{.5},Meters{0}})).ok());
+ const auto moved=tBus.snapshot()->project;
+ auto movedBranch=std::find_if(moved->walls.begin(),moved->walls.end(),[](const Wall&w){return w.id==ModelId{"branch"};});
+ auto movedHost=std::find_if(moved->walls.begin(),moved->walls.end(),[](const Wall&w){return w.id==ModelId{"host"};});
+ assert(movedBranch!=moved->walls.end()&&movedHost!=moved->walls.end());
+ assert(std::abs(movedBranch->axis.length().value-selectedLength)<=1e-9);
+ assert((movedHost->axis.start==Point2{Meters{0},Meters{0}}&&movedHost->axis.end==Point2{Meters{4},Meters{0}}));
+ assert((moved->joins.size()==1&&moved->joins.front().joint==Point2{Meters{2.5},Meters{0}}));
+ assert(validate(*moved).empty());
+}
 void wallAxisLengthIsIndependentFromJoinThickness(){
  Project p{ModelId{"length-project"},"Length",{},{},{},{},{} ,{}};
  p.walls.push_back(Wall{ModelId{"main"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{3},Meters{0}}},Meters{2.7},Meters{.3},ModelId{}});
@@ -334,4 +368,4 @@ void persistentJoinFiniteAxisToleranceIsMeasuredInMeters(){
  const auto issues=validate(outside);
  assert(std::any_of(issues.begin(),issues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;}));
 }
-int main(){persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
+int main(){nativeAutoJoinCreatesCollinearAndInteriorTConnections();persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}

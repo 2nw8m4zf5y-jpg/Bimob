@@ -1,5 +1,6 @@
 package com.bimob.app
 
+import android.util.Log
 import android.net.Uri
 import android.os.Bundle
 import android.content.pm.ActivityInfo
@@ -176,15 +177,16 @@ class MainActivity:ComponentActivity(){
     val bytes=json.toByteArray(Charsets.UTF_8);val project=CanonicalProjectJson.decode(bytes)
     require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid canonical project snapshot." }
     require(name.trim()==project.name){ "Project name and canonical snapshot name differ." }
-    val path=projectFileName(project.id.value);projectRepository.save(path,project)
+    val path=projectFileName(project.id.value);val saveResult=projectRepository.save(path,project)
     val verified=projectRepository.load(path);require(verified.id.value==project.id.value&&verified.name==project.name&&verified==project){ "Saved NAS archive read-back mismatch." }
+    Log.d("NGPS_SAVE",JSONObject().put("phase","save_verified").put("projectId",project.id.value).put("archive",path).put("sha256",saveResult.digest).put("levels",project.levels.size).put("elements",project.elements.size).put("joins",project.joins.size).put("readBackEqual",verified==project).toString())
     check(prefs.edit().putString(projectIndexKey(project.id.value),project.name).putString("active_project_id",project.id.value).remove("active_name").commit()){ "Unable to persist project index." }
    }}}
    saved.onSuccess{toast("Сохранено");onPersisted()}.onFailure{toast(it.message?: "Ошибка сохранения")}
   }
  }
  private fun loadSavedProject(projectId:String,done:(String,String,String)->Unit){lifecycleScope.launch{
-  val result=projectPersistenceCoordinator.withExclusiveOperation{runCatching{withContext(Dispatchers.IO){val file=File(dir,projectFileName(projectId));require(file.isFile){ "Файл NAS-проекта не найден." };val project=projectRepository.load(file.name);require(project.id.value==projectId&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "NAS project identity or structure is invalid." };Triple(CanonicalProjectJson.encode(project).toString(Charsets.UTF_8),project.id.value,project.name)}}}
+  val result=projectPersistenceCoordinator.withExclusiveOperation{runCatching{withContext(Dispatchers.IO){val file=File(dir,projectFileName(projectId));require(file.isFile){ "Файл NAS-проекта не найден." };val project=projectRepository.load(file.name);require(project.id.value==projectId&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "NAS project identity or structure is invalid." };Log.d("NGPS_LOAD",JSONObject().put("phase","archive_verified").put("projectId",project.id.value).put("archive",file.name).put("levels",project.levels.size).put("elements",project.elements.size).put("joins",project.joins.size).toString());Triple(CanonicalProjectJson.encode(project).toString(Charsets.UTF_8),project.id.value,project.name)}}}
   result.onSuccess{done(it.first,it.second,it.third)}.onFailure{toast(it.message?: "Не удалось открыть проект")}
  }}
  private fun deleteSavedProject(projectId:String,onRefresh:()->Unit){
