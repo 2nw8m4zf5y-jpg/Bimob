@@ -1138,3 +1138,36 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Verification boundary: numerical ranking oracle checked independently; Kotlin/Android tests and CI were NOT EXECUTED in this session. No workflow-dispatch action is exposed; commit-associated push/PR run lookup returned no runs. L13 remains IMPLEMENTED_NOT_VERIFIED. No A–Z state or totals changed.
 - Other directive findings: current `wallFootprint()` implementation is read-only by inspection (local derived vertices; no writes to `Wall.axis`); whole-wall `MoveWallCommand` translates only the selected wall and removes its incident joins. Persistent `WallJoin.endA/endB` booleans cannot distinguish wall-start from interior attachment when false; T/X persistent attachment semantics remain representationally limited. Save/load, full command/Undo/Redo scenarios and Native/Kotlin parity remain NOT VERIFIED.
 - PR #20 remains OPEN / DRAFT; no merge or acceptance performed.
+
+
+### BUILD 1228 — canonical axis integrity / interior-join propagation correction (2026-12-08)
+
+#### Evidence-backed root cause
+
+- **ROOT_CAUSE_PROVEN** for the deterministic interior-T endpoint-propagation counterexample. Native `native-core/src/engine.cpp:174-197`, `solveWallJoin`, previously selected a join solely by `wallA/wallB + endA/endB`. A `false` endpoint flag was interpreted as wall start even when the persistent joint lay in the wall interior.
+- Independent input: host `(0,0)->(4,0)`; branch `(2,1)->(2,0)`; joint `(2,0)`; host `endA=false`; branch `endB=true`. Moving host start to `(0,0.5)` produced host length `4.031128874149275 m` and branch length `2.0615528128088303 m` before correction. This matches the reported source-derived counterexample.
+- Minimal correction: Native and Kotlin endpoint propagation now requires **both selected endpoints** to be within `1e-6 m` of the stored joint before propagating. Otherwise the selected endpoint changes, while the interior join and neighboring canonical axis remain unchanged. No topology schema, project format, node IDs, or command bus architecture changed.
+- Native `commands::moveWall` (`engine.cpp:258-264`) removes the selected wall's joins and translates only that wall's axis. Kotlin `MoveWallEndpointMutation` now applies the same geometric endpoint check (`TypedCommands.kt:74-107`).
+- Existing persistent T/X topology is intentionally retained. An intermediate endpoint-only validator was reverted after `native_parity_all` demonstrated that current shared T/X fixtures rely on persistent interior joints. No T/X feature was disabled or silently reclassified.
+
+#### Render / room behavior classification
+
+- `native_session.cpp:collectRenderJoins` derives render joins from a const project; `wallFootprint` constructs local footprint vertices; `geometryBytes:185-190` writes footprint vertices and then serializes the original `Wall.axis.start/end`. These paths do not write derived footprint coordinates back into canonical axes.
+- `NativeEditorViewModel.createRoom:156-180` creates persistent corner joins only for anchor `ОСЬ`. `НАРУЖ` / `ВНУТР` offset walls intentionally remain unjoined pending a room-anchor contract. This can cause a visual corner difference, but is not evidence of canonical axis shortening.
+- Device inspector observation: at a mitered room corner, derived footprint width `B=283 mm` for `200 mm` wall thickness (approximately `200*sqrt(2)`); after detaching/moving the wall, `B=200 mm`. Axis length `L` remained separately reported. This is a render-footprint effect, not a persistent axis delta.
+
+#### Regression and exact-head verification
+
+- Red regression: Run #1263 failed at the expected Native assertion that the branch endpoint must remain unchanged on test-only SHA `5cb5c3527adfdf8a6254b02c6bc227c8c9e4bed9`; Native parity output remained passing after preserving T/X.
+- Fix commit: `c3bf5e465dfba43de64c1fc4f7790ab9f7fe991f`.
+- Exact test HEAD: `a22bdeca8a48a5a1e95889a81973b4d308c5d579`.
+- Push Run #1267 and PR Run #1268: **SUCCESS**, both on exact test HEAD. Native CTest `7/7`, zero failures/skips. Kotlin Core `70/70`, Android unit tests `149/149`, zero failures/errors/skips. Native parity output validation and strict Native/Kotlin comparator passed; six shared parity scenarios remained exact.
+- APK artifact #1268: `Nagaplas-debug-apk`, artifact `16157958519`, ZIP digest `sha256:f6ef3f188452b4af25e6c9a43fd724d24aefa677ebb5320d91b3db073e85528f`. Extracted APK SHA-256 independently verified as `3a814262648a9209c06b8a85bae02ca667d795478ec08373201c5b73480b04e1`; package `com.nagaplas.app`, version `0.00747`.
+- Device validation on that exact APK: new project / closed room created; whole-wall move detached the selected wall; neighboring wall inspector length remained `4028 mm`; side wall length `3000 mm`; Undo restored the room; Redo restored the moved wall; save and reopen preserved the moved state and four-wall project. The Android UI screenshot was captured in the Ramus session. Device testing did not directly edit a persistent interior T endpoint; that mutation is covered by Native and Kotlin regression tests.
+- The reported closed-room neighbor-axis shortening was **NOT_REPRODUCED** in the current Native room-move/detach contract or the device scenario. The interior-T propagation mechanism above is proven and fixed, but it is not claimed as the common cause of every original symptom.
+
+#### Governance / acceptance
+
+- Canonical product roadmap file was not found in the live repository tree; task scope was taken from the owner's BUILD 1228 investigation prompt. No product roadmap item was re-scoped.
+- A–Z operational register v0.3.9 was reviewed. L14 and M12 remain `IMPLEMENTED_NOT_VERIFIED` because their canonical acceptance criteria and full topology/model-integrity scope remain unresolved. O03/O14/X03-X07/S02 statuses are unchanged. No A–Z status or total count was promoted.
+- Bounded fix status: `VERIFIED_IN_TESTS_AND_DEVICE`. Full original multi-symptom investigation: **PARTIALLY_PROVEN**; owner acceptance remains **PENDING**. PR #20 remains OPEN / DRAFT; main remains unchanged.
