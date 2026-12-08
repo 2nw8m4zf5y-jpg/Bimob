@@ -19,6 +19,27 @@ internal fun snapRadiusWorldMeters(screenRadiusPx: Float, cameraZoomPxPerMeter: 
         screenRadiusPx.toDouble() / cameraZoomPxPerMeter.toDouble() else null
 
 /**
+ * Endpoint priority is a strict screen-space tie: endpoint distance must be < nearest edge + tie.
+ * The comparison is performed on the computed Double distances directly; no ULP dead band is
+ * applied, so the adjacent representable values on either side of the boundary remain distinct.
+ * Acquisition/priority radii and drag hysteresis are separate policies.
+ */
+internal fun endpointHasSnapPriority(
+    endpointDistancePx: Double,
+    nearestEdgeDistancePx: Double,
+    endpointPriorityLimitPx: Double,
+    tiePx: Double = 4.0
+): Boolean {
+    if (!endpointDistancePx.isFinite() || !endpointPriorityLimitPx.isFinite() ||
+        !tiePx.isFinite() || tiePx < 0.0 || endpointDistancePx > endpointPriorityLimitPx) {
+        return false
+    }
+    return nearestEdgeDistancePx == Double.POSITIVE_INFINITY ||
+        (nearestEdgeDistancePx.isFinite() && nearestEdgeDistancePx >= 0.0 &&
+            endpointDistancePx < nearestEdgeDistancePx + tiePx)
+}
+
+/**
  * Snap acquisition is evaluated in screen pixels. Endpoint bias is limited to the priority zone
  * (12px by default) and a strict 4px distance tie threshold; stable IDs break ties.
  * An endpoint wins only when it is strictly closer than nearestEdgeDistance + 4px.
@@ -95,17 +116,14 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
         .filter { it.kind == WorkspaceSnapKind.EDGE }
         .minOfOrNull { it.distancePx } ?: Double.POSITIVE_INFINITY
     val endpointPriorityTieThresholdPx = 4.0
-    val endpointTieBoundaryPx = nearestEdgeDistancePx + endpointPriorityTieThresholdPx
-    val endpointTieBoundaryUlp = if (endpointTieBoundaryPx.isFinite()) {
-        maxOf(java.lang.Math.ulp(endpointTieBoundaryPx), java.lang.Math.ulp(endpointPriorityTieThresholdPx)) * 2.0
-    } else {
-        0.0
-    }
     val endpointPriorityWins = { candidate: SnapCandidate ->
         candidate.kind == WorkspaceSnapKind.ENDPOINT &&
-            candidate.distancePx <= endpointPriorityLimitPx &&
-            (!nearestEdgeDistancePx.isFinite() ||
-                candidate.distancePx < endpointTieBoundaryPx - endpointTieBoundaryUlp)
+            endpointHasSnapPriority(
+                candidate.distancePx,
+                nearestEdgeDistancePx,
+                endpointPriorityLimitPx,
+                endpointPriorityTieThresholdPx
+            )
     }
     val best = candidates.minWithOrNull(
         compareBy<SnapCandidate> {
