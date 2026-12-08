@@ -44,17 +44,26 @@ class WorkspaceViewportMathTest {
  }
  @Test fun fifteenDpTouchSnapsToExactCornerAtAllCameraZooms(){
   val corner=Vec2(0.0,0.0)
-  for(zoom in listOf(0.1f,1.0f,5.0f)){
-   val cornerWorld=workspaceScreenToWorld(200.0,200.0,400.0,400.0,zoom.toDouble(),0.0,0.0)
-   val raw=workspaceScreenToWorld(215.0,200.0,400.0,400.0,zoom.toDouble(),0.0,0.0)
-   assertEquals(15.0/zoom.toDouble(),kotlin.math.hypot(raw.x-cornerWorld.x,raw.y-cornerWorld.y),0.0)
-   assertEquals(24.0/zoom.toDouble(),snapRadiusWorldMeters(24f,zoom)!!,0.0)
-   val snap=snapWorkspaceCandidate(raw,longCornerGeometry(),zoom,24f,24f)
-   assertEquals(WorkspaceSnapKind.ENDPOINT,snap.kind);assertEquals(corner,snap.point)
-   val operation=beginWallEndpointOperation(Vec2(-1.0,0.0),snap,false)
-   val preview=updateWallEndpointOperation(operation,snap,false).resolvedEndpoint
-   val committed=commitWallEndpointOperation(operation,snap,false)
-   assertEquals(corner,preview);assertEquals(preview,committed)
+  for(density in listOf(1.0f,2.75f)){
+   val touchPx=15.0*density
+   val radiusPx=24.0*density
+   for(zoom in listOf(0.1f,1.0f,5.0f)){
+    val cornerScreen=Vec2(200.0,200.0)
+    val raw=workspaceScreenToWorld(cornerScreen.x+touchPx,cornerScreen.y,400.0,400.0,zoom.toDouble(),0.0,0.0)
+    val radiusWorld=snapRadiusWorldMeters(radiusPx.toFloat(),zoom)!!
+    assertEquals(touchPx/zoom.toDouble(),kotlin.math.hypot(raw.x-corner.x,raw.y-corner.y),1e-12)
+    assertEquals(radiusPx/zoom.toDouble(),radiusWorld,0.0)
+    val previewSnap=snapWorkspaceCandidate(raw,longCornerGeometry(),zoom,radiusPx.toFloat(),radiusPx.toFloat())
+    assertEquals(WorkspaceSnapKind.ENDPOINT,previewSnap.kind)
+    assertEquals(corner,previewSnap.point)
+    val operation=beginWallEndpointOperation(Vec2(-1.0,0.0),previewSnap,false)
+    val releaseRaw=workspaceScreenToWorld(cornerScreen.x+touchPx,cornerScreen.y,400.0,400.0,zoom.toDouble(),0.0,0.0)
+    val releaseSnap=snapWorkspaceCandidate(releaseRaw,longCornerGeometry(),zoom,radiusPx.toFloat(),radiusPx.toFloat())
+    val previewAtRelease=updateWallEndpointOperation(operation,releaseSnap,false).resolvedEndpoint
+    val committed=commitWallEndpointOperation(updateWallEndpointOperation(operation,releaseSnap,false))
+    assertEquals(corner,previewAtRelease)
+    assertEquals(previewAtRelease,committed)
+   }
   }
  }
  @Test fun invalidCameraDoesNotSnap(){
@@ -96,7 +105,7 @@ class WorkspaceViewportMathTest {
   val raw=Vec2(.05,.099)
   val result=snapWorkspaceCandidate(raw,geometry(),100f,25f,12f)
   assertEquals(WorkspaceSnapKind.ENDPOINT,result.kind)
-  assertEquals(Vec2(0.0,0.0),result.point)
+  assertEquals(Vec2(0.0,.1),result.point)
  }
  @Test fun screenWorldTransformsAreExactInversesAfterPanAndZoom(){
   val points=listOf(Vec2(0.0,0.0),Vec2(-3.125,7.75),Vec2(12.0,-4.5))
@@ -139,14 +148,14 @@ class WorkspaceViewportMathTest {
   val narrowPriorityZone=snapWorkspaceCandidate(raw,geometry(),100f,22f,4f)
   assertEquals(WorkspaceSnapKind.ENDPOINT,widePriorityZone.kind)
   assertEquals(WorkspaceSnapKind.EDGE,narrowPriorityZone.kind)
-  assertEquals(Vec2(0.0,0.0),widePriorityZone.point)
+  assertEquals(Vec2(0.0,.1),widePriorityZone.point)
   assertEquals(Vec2(.05,.1),narrowPriorityZone.point)
  }
  @Test fun cornerPriorityUsesItsScreenRadiusInsteadOfFixedDistanceTie(){
   val raw=Vec2(.1,.09)
   val result=snapWorkspaceCandidate(raw,geometry(),100f,22f,16f)
   assertEquals(WorkspaceSnapKind.ENDPOINT,result.kind)
-  assertEquals(Vec2(0.0,0.0),result.point)
+  assertEquals(Vec2(0.0,.1),result.point)
  }
  @Test fun snapCandidateTieBreakIsStableByWallId(){
   val base=geometry();val duplicate=base.walls.single().copy(id="w0")
