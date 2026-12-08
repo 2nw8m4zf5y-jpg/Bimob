@@ -15,9 +15,9 @@ private data class SnapCandidate(val point: Vec2, val kind: WorkspaceSnapKind, v
  * by distance; endpoints receive priority only inside a 12px endpoint zone. Stable IDs break ties.
  * This is a UI acquisition policy, not a geometric tolerance or a wall-thickness rule.
  */
-internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float): WorkspaceSnapResult {
+internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f): WorkspaceSnapResult {
     if (geometry == null || !zoomPxPerMeter.isFinite() || zoomPxPerMeter <= 0f ||
-        !thresholdPx.isFinite() || thresholdPx <= 0f || !raw.x.isFinite() || !raw.y.isFinite()) {
+        !thresholdPx.isFinite() || thresholdPx <= 0f || !endpointPriorityRadiusPx.isFinite() || endpointPriorityRadiusPx <= 0f || !raw.x.isFinite() || !raw.y.isFinite()) {
         return WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
     }
     val limit = thresholdPx.toDouble()
@@ -47,7 +47,7 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
         }
     }
     val best = candidates.minWithOrNull(
-        compareBy<SnapCandidate> { if (it.kind == WorkspaceSnapKind.ENDPOINT && it.distancePx <= minOf(12.0, limit)) 0 else 1 }
+        compareBy<SnapCandidate> { if (it.kind == WorkspaceSnapKind.ENDPOINT && it.distancePx <= minOf(endpointPriorityRadiusPx.toDouble(), limit)) 0 else 1 }
             .thenBy { it.distancePx }
             .thenBy { if (it.kind == WorkspaceSnapKind.ENDPOINT) 0 else 1 }
             .thenBy { it.wallId }
@@ -57,8 +57,8 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
 }
 
 /** Compatibility convenience for callers that only need the resolved cursor point. */
-internal fun snapWorkspaceEndpoint(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float): Vec2 =
-    snapWorkspaceCandidate(raw, geometry, zoomPxPerMeter, thresholdPx).point
+internal fun snapWorkspaceEndpoint(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f): Vec2 =
+    snapWorkspaceCandidate(raw, geometry, zoomPxPerMeter, thresholdPx, endpointPriorityRadiusPx).point
 
 /**
  * One authoritative inverse transform for the active workspace Canvas.

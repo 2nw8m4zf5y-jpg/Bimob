@@ -94,6 +94,14 @@ class WorkspaceViewportMathTest {
   assertEquals(currentX,400f+after.panX+worldX*after.zoom,.001f)
   assertEquals(currentY,300f+after.panY-worldY*after.zoom,.001f)
  }
+ @Test fun endpointPriorityRadiusIsIndependentFromSnapAcquisitionRadius(){
+  val raw=Vec2(.08,.02)
+  val endpointPriority=snapWorkspaceCandidate(raw,geometry(),100f,22f,12f)
+  val distancePriority=snapWorkspaceCandidate(raw,geometry(),100f,22f,4f)
+  assertEquals(WorkspaceSnapKind.ENDPOINT,endpointPriority.kind)
+  assertEquals(WorkspaceSnapKind.EDGE,distancePriority.kind)
+  assertEquals(Vec2(.08,.1),distancePriority.point)
+ }
  @Test fun snapCandidateTieBreakIsStableByWallId(){
   val base=geometry();val duplicate=base.walls.single().copy(id="w0")
   val first=snapWorkspaceCandidate(Vec2(0.0,.1),base.copy(walls=base.walls+duplicate),100f,22f)
