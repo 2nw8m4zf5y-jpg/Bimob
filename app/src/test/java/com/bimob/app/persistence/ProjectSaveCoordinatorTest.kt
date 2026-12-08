@@ -7,7 +7,7 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class ProjectSaveCoordinatorTest {
+class ProjectPersistenceCoordinatorTest {
     @Test
     fun concurrentSnapshotsCannotOverlapOrWriteOutOfOrder() = runBlocking {
         val coordinator = ProjectSaveCoordinator()
@@ -16,7 +16,7 @@ class ProjectSaveCoordinatorTest {
         val writeOrder = mutableListOf<String>()
 
         val olderSave = async {
-            coordinator.withExclusiveSave {
+            coordinator.withExclusiveOperation {
                 writeOrder += "older-start"
                 firstEntered.complete(Unit)
                 releaseFirst.await()
