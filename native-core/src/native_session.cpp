@@ -11,6 +11,10 @@
 #include <set>
 #include <array>
 #include <cstring>
+#include <cstdio>
+#if defined(__ANDROID__) && !defined(NDEBUG)
+#include <android/log.h>
+#endif
 #include <limits>
 #include <iomanip>
 #include <sstream>
@@ -233,6 +237,29 @@ Project parseSnapshot(const std::string&s){
  for(const auto&j:p.joins){auto r=solveWallJoinGeometry(p,j);if(!r.ok())throw std::invalid_argument(r.error()->message);}
  return p;
 }
+#ifndef NDEBUG
+void debugLogReopenedProject(const Project& project){
+ std::ostringstream out;out<<std::setprecision(17);
+ auto point=[&](Point2 p){out<<"{\"x\":"<<p.x.value<<",\"y\":"<<p.y.value<<"}";};
+ out<<"{\"tag\":\"NGPS_NATIVE_REOPEN\",\"projectId\":"<<quoteJsonString(project.id.value)<<",\"walls\":[";
+ bool first=true;for(const auto&w:project.walls){if(!first)out<<",";first=false;
+  out<<"{\"wallId\":"<<quoteJsonString(w.id.value)<<",\"levelId\":"<<quoteJsonString(w.levelId.value)<<",\"axisStart\":";point(w.axis.start);out<<",\"axisEnd\":";point(w.axis.end);
+  const double dx=w.axis.end.x.value-w.axis.start.x.value,dy=w.axis.end.y.value-w.axis.start.y.value,len=std::hypot(dx,dy);
+  out<<",\"footprintCorners\":[";
+  if(std::isfinite(len)&&len>0.0){const double nx=-dy/len*w.thickness.value/2.0,ny=dx/len*w.thickness.value/2.0;
+   point({Meters{w.axis.start.x.value+nx},Meters{w.axis.start.y.value+ny}});out<<",";point({Meters{w.axis.end.x.value+nx},Meters{w.axis.end.y.value+ny}});out<<",";point({Meters{w.axis.end.x.value-nx},Meters{w.axis.end.y.value-ny}});out<<",";point({Meters{w.axis.start.x.value-nx},Meters{w.axis.start.y.value-ny}});
+  }out<<"]}";
+ }
+ out<<"],\"joins\":[";
+ first=true;for(const auto&j:project.joins){if(!first)out<<",";first=false;out<<"{\"joinId\":"<<quoteJsonString(j.id.value)<<",\"wallA\":"<<quoteJsonString(j.wallA.value)<<",\"endA\":"<<(j.endA?"true":"false")<<",\"wallB\":"<<quoteJsonString(j.wallB.value)<<",\"endB\":"<<(j.endB?"true":"false")<<",\"joint\":";point(j.joint);out<<"}";}
+ out<<"]}";const auto line=out.str();
+ #if defined(__ANDROID__)
+ __android_log_print(ANDROID_LOG_DEBUG,"NGPS_NATIVE","%s",line.c_str());
+ #else
+ std::fprintf(stderr,"%s\\n",line.c_str());
+ #endif
+}
+#endif
 }
 
 std::uint64_t createSession(){std::lock_guard<std::mutex>g(registryMutex);if(nextHandle==0)throw std::overflow_error("Native handle space exhausted");auto h=nextHandle++;sessions.emplace(h,std::make_shared<Session>(Project{ModelId{"native-project"},"Native Engine Session",CowVector<Wall>{},CowVector<Level>{},CowVector<WallJoin>{},CowVector<Opening>{},CowVector<CatalogInstance>{},CowVector<DetachedWallEndpoint>{}}));return h;}
@@ -246,6 +273,9 @@ std::string importCanonicalSnapshot(std::uint64_t h,const std::string&source){
  std::shared_ptr<Session> current;std::uint64_t observedGeneration=0;
  {std::lock_guard<std::mutex>g(registryMutex);auto it=sessions.find(h);if(it==sessions.end())return errorJson("Invalid native handle");current=it->second;if(!current->gesture.empty())return errorJson("Active gesture prevents project replacement");observedGeneration=current->generation;}
  try{auto candidate=std::make_shared<Session>(parseSnapshot(source));(void)candidate->bus.snapshot();
+#ifndef NDEBUG
+ debugLogReopenedProject(*candidate->bus.snapshot()->project);
+#endif
   std::lock_guard<std::mutex>g(registryMutex);auto it=sessions.find(h);
   if(it==sessions.end()||it->second!=current)return errorJson("Session was removed or replaced during import");
   if(current->generation!=observedGeneration)return errorJson("Session changed during import; retry with a fresh snapshot");
