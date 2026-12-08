@@ -67,21 +67,8 @@ object ModelValidator {
             if (join.wallA == join.wallB) error("wall.join.self", "A wall join must connect distinct walls.", join.id)
             val wallA = wallsById[join.wallA]
             val wallB = wallsById[join.wallB]
-            if (wallA != null && wallB != null) {
-                if (wallA.levelId != wallB.levelId) {
-                    error("wall.join.level.mismatch", "Wall joins cannot connect walls on different levels.", join.id)
-                }
-                val endpointA = if (join.endA) wallA.axis.end else wallA.axis.start
-                val endpointB = if (join.endB) wallB.axis.end else wallB.axis.start
-                fun close(a: Point2, b: Point2) =
-                    kotlin.math.hypot(a.xMeters - b.xMeters, a.yMeters - b.yMeters) <= 1e-6
-                if (!close(endpointA, join.point) || !close(endpointB, join.point)) {
-                    error(
-                        "wall.join.endpoint.mismatch",
-                        "Persistent WallJoin must connect matching wall endpoints; interior attachments are unsupported.",
-                        join.id
-                    )
-                }
+            if (wallA != null && wallB != null && wallA.levelId != wallB.levelId) {
+                error("wall.join.level.mismatch", "Wall joins cannot connect walls on different levels.", join.id)
             }
             if (!join.point.xMeters.isFinite() || !join.point.yMeters.isFinite()) error("wall.join.point.invalid", "Join point must be finite.", join.id)
         }

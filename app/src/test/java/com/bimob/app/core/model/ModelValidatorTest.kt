@@ -42,7 +42,7 @@ class ModelValidatorTest {
         val mismatch = issues.single { it.code == "wall.layers.total_mismatch" }
         assertEquals(ValidationSeverity.WARNING, mismatch.severity)
     }
-    private fun malformedInteriorJoinProject(): Project {
+    private fun interiorTProject(): Project {
         val level = Level(id = ModelId("level"), name = "Ground", elevationMeters = 0.0, heightMeters = 3.0)
         val host = WallElement(
             id = ModelId("host"), levelId = level.id,
@@ -55,29 +55,23 @@ class ModelValidatorTest {
             heightMeters = 2.7, thicknessMeters = 0.2
         )
         val join = WallJoin(ModelId("interior-join"), host.id, false, branch.id, true, Point2(2.0, 0.0))
-        return Project(name = "Interior join", levels = listOf(level), elements = listOf(host, branch), joins = listOf(join))
+        return Project(name = "Interior T", levels = listOf(level), elements = listOf(host, branch), joins = listOf(join))
     }
 
-    @Test fun reportsPersistentInteriorJoinAsInvalid() {
-        val project = malformedInteriorJoinProject()
-        assertTrue(ModelValidator.validate(project).any {
-            it.code == "wall.join.endpoint.mismatch" && it.elementId == ModelId("interior-join")
-        })
+    @Test fun interiorTJoinRemainsValidPersistentTopology() {
+        assertTrue(ModelValidator.validate(interiorTProject()).none { it.code.startsWith("wall.join.") })
     }
 
-    @Test fun endpointMutationRejectsMalformedJoinBeforePropagation() {
-        val project = malformedInteriorJoinProject()
-        val host = project.walls.single { it.id == ModelId("host") }
-        val branch = project.walls.single { it.id == ModelId("branch") }
-        var rejected = false
-        try {
-            MoveWallEndpointMutation(host.id, true, Point2(0.0, 0.5)).apply(project)
-        } catch (_: IllegalArgumentException) {
-            rejected = true
-        }
-        assertTrue(rejected)
-        assertEquals(Point2(0.0, 0.0), host.axis.start)
+    @Test fun hostEndpointMoveDoesNotPropagateThroughInteriorJoin() {
+        val project = interiorTProject()
+        val result = MoveWallEndpointMutation(ModelId("host"), true, Point2(0.0, 0.5)).apply(project)
+        val host = result.walls.single { it.id == ModelId("host") }
+        val branch = result.walls.single { it.id == ModelId("branch") }
+        assertEquals(Point2(0.0, 0.5), host.axis.start)
+        assertEquals(Point2(4.0, 0.0), host.axis.end)
+        assertEquals(Point2(2.0, 1.0), branch.axis.start)
         assertEquals(Point2(2.0, 0.0), branch.axis.end)
+        assertEquals(Point2(2.0, 0.0), result.joins.single().point)
     }
 
     @Test fun validEndpointJoinRemainsValid() {
@@ -96,5 +90,4 @@ class ModelValidatorTest {
         val project = Project(name = "Endpoint join", levels = listOf(level), elements = listOf(host, branch), joins = listOf(join))
         assertTrue(ModelValidator.validate(project).isEmpty())
     }
-
 }
