@@ -1,6 +1,22 @@
 package com.bimob.app.core.model
 
 import kotlin.math.abs
+import kotlin.math.hypot
+
+private const val PERSISTENT_JOIN_POINT_TOLERANCE_METERS = 1e-6
+
+private fun pointOnFiniteAxis(point: Point2, axis: WallAxis): Boolean {
+    val dx = axis.end.xMeters - axis.start.xMeters
+    val dy = axis.end.yMeters - axis.start.yMeters
+    val length = hypot(dx, dy)
+    if (!point.xMeters.isFinite() || !point.yMeters.isFinite() || !length.isFinite() || length <= 0.0) return false
+    val along = ((point.xMeters - axis.start.xMeters) * dx + (point.yMeters - axis.start.yMeters) * dy) / length
+    if (!along.isFinite() || along < -PERSISTENT_JOIN_POINT_TOLERANCE_METERS || along > length + PERSISTENT_JOIN_POINT_TOLERANCE_METERS) return false
+    val t = along / length
+    val projectedX = axis.start.xMeters + t * dx
+    val projectedY = axis.start.yMeters + t * dy
+    return hypot(point.xMeters - projectedX, point.yMeters - projectedY) <= PERSISTENT_JOIN_POINT_TOLERANCE_METERS
+}
 
 enum class ValidationSeverity { ERROR, WARNING }
 
@@ -70,7 +86,12 @@ object ModelValidator {
             if (wallA != null && wallB != null && wallA.levelId != wallB.levelId) {
                 error("wall.join.level.mismatch", "Wall joins cannot connect walls on different levels.", join.id)
             }
-            if (!join.point.xMeters.isFinite() || !join.point.yMeters.isFinite()) error("wall.join.point.invalid", "Join point must be finite.", join.id)
+            if (!join.point.xMeters.isFinite() || !join.point.yMeters.isFinite()) {
+                error("wall.join.point.invalid", "Join point must be finite.", join.id)
+            } else if (wallA != null && wallB != null &&
+                (!pointOnFiniteAxis(join.point, wallA.axis) || !pointOnFiniteAxis(join.point, wallB.axis))) {
+                error("wall.join.point.off_axis", "Persistent join point must lie on both finite wall axes.", join.id)
+            }
         }
 
         project.elements.forEach { element ->
