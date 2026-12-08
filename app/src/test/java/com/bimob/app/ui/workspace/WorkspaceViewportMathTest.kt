@@ -35,6 +35,19 @@ class WorkspaceViewportMathTest {
   assertEquals(Vec2(0.0,0.1),snapWorkspaceEndpoint(raw,geometry(),100f,12f))
   assertEquals(raw,snapWorkspaceEndpoint(raw,geometry(),300f,12f))
  }
+ @Test fun fifteenDpTouchSnapsToExactCornerAtAllCameraZooms(){
+  val corner=Vec2(0.0,0.0)
+  for(zoom in listOf(0.1f,1.0f,5.0f)){
+   val raw=Vec2(15.0/zoom.toDouble(),0.0)
+   assertEquals(24.0/zoom.toDouble(),snapRadiusWorldMeters(24f,zoom)!!,0.0)
+   val snap=snapWorkspaceCandidate(raw,geometry(),zoom,24f,24f)
+   assertEquals(WorkspaceSnapKind.ENDPOINT,snap.kind);assertEquals(corner,snap.point)
+   val operation=beginWallEndpointOperation(Vec2(-1.0,0.0),snap,false)
+   val preview=updateWallEndpointOperation(operation,snap,false).resolvedEndpoint
+   val committed=commitWallEndpointOperation(operation,snap,false)
+   assertEquals(corner,preview);assertEquals(preview,committed)
+  }
+ }
  @Test fun invalidCameraDoesNotSnap(){
   val raw=Vec2(.01,.0)
   assertEquals(raw,snapWorkspaceEndpoint(raw,geometry(),0f,12f))
@@ -70,12 +83,11 @@ class WorkspaceViewportMathTest {
   assertTrue(result.panX.isFinite()&&result.panY.isFinite())
  }
 
- @Test fun muchCloserSegmentProjectionBeatsEndpointInsidePriorityRadius(){
+ @Test fun endpointWithinScreenPriorityRadiusWinsOverCloserEdgeProjection(){
   val raw=Vec2(.05,.099)
   val result=snapWorkspaceCandidate(raw,geometry(),100f,25f,12f)
-  assertEquals(WorkspaceSnapKind.EDGE,result.kind)
-  assertEquals(.05,result.point.x,1e-9)
-  assertEquals(.1,result.point.y,1e-9)
+  assertEquals(WorkspaceSnapKind.ENDPOINT,result.kind)
+  assertEquals(Vec2(0.0,0.0),result.point)
  }
  @Test fun screenWorldTransformsAreExactInversesAfterPanAndZoom(){
   val points=listOf(Vec2(0.0,0.0),Vec2(-3.125,7.75),Vec2(12.0,-4.5))
@@ -112,22 +124,20 @@ class WorkspaceViewportMathTest {
   assertEquals(Vec2(0.0,.1),endpointPriority.point)
   assertEquals(Vec2(.08,.1),distancePriority.point)
  }
- @Test fun endpointPriorityRadiusCannotOverrideMuchCloserSegment(){
+ @Test fun endpointPriorityRadiusControlsCornerAcquisition(){
   val raw=Vec2(.05,.099)
   val widePriorityZone=snapWorkspaceCandidate(raw,geometry(),100f,22f,12f)
   val narrowPriorityZone=snapWorkspaceCandidate(raw,geometry(),100f,22f,4f)
-  assertEquals(WorkspaceSnapKind.EDGE,widePriorityZone.kind)
+  assertEquals(WorkspaceSnapKind.ENDPOINT,widePriorityZone.kind)
   assertEquals(WorkspaceSnapKind.EDGE,narrowPriorityZone.kind)
-  assertEquals(Vec2(.05,.1),widePriorityZone.point)
-  assertEquals(widePriorityZone.point,narrowPriorityZone.point)
+  assertEquals(Vec2(0.0,0.0),widePriorityZone.point)
+  assertEquals(Vec2(.05,.1),narrowPriorityZone.point)
  }
- @Test fun endpointPriorityCannotBeatSegmentBeyondFourPixelTieThreshold(){
-  // Endpoint distance is about 10.05px; the segment projection is 1px away.
-  // Both are in acquisition range, but the endpoint is not within the fixed 4px tie.
+ @Test fun cornerPriorityUsesItsScreenRadiusInsteadOfFixedDistanceTie(){
   val raw=Vec2(.1,.09)
   val result=snapWorkspaceCandidate(raw,geometry(),100f,22f,12f)
-  assertEquals(WorkspaceSnapKind.EDGE,result.kind)
-  assertEquals(Vec2(.1,.1),result.point)
+  assertEquals(WorkspaceSnapKind.ENDPOINT,result.kind)
+  assertEquals(Vec2(0.0,0.0),result.point)
  }
  @Test fun snapCandidateTieBreakIsStableByWallId(){
   val base=geometry();val duplicate=base.walls.single().copy(id="w0")

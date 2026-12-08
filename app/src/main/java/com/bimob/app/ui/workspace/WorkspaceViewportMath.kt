@@ -13,6 +13,11 @@ internal fun clearedWorkspaceSnap(): WorkspaceSnapResult =
     WorkspaceSnapResult(Vec2(0.0, 0.0), WorkspaceSnapKind.NONE)
 private data class SnapCandidate(val point: Vec2, val kind: WorkspaceSnapKind, val wallId: String, val parameter: Double, val distancePx: Double)
 
+/** Screen-space acquisition radius converted to world metres for the current camera. */
+internal fun snapRadiusWorldMeters(screenRadiusPx: Float, cameraZoomPxPerMeter: Float): Double? =
+    if (screenRadiusPx.isFinite() && screenRadiusPx > 0f && cameraZoomPxPerMeter.isFinite() && cameraZoomPxPerMeter > 0f)
+        screenRadiusPx.toDouble() / cameraZoomPxPerMeter.toDouble() else null
+
 /**
  * Snap acquisition is evaluated in screen pixels. Endpoint bias is limited to the priority zone
  * (12px by default) and a 4px distance tie threshold; stable IDs break ties.
@@ -24,19 +29,20 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
         !thresholdPx.isFinite() || thresholdPx <= 0f || !endpointPriorityRadiusPx.isFinite() || endpointPriorityRadiusPx <= 0f || !hysteresisPx.isFinite() || hysteresisPx < 0f || !raw.x.isFinite() || !raw.y.isFinite()) {
         return WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
     }
-    val limit = thresholdPx.toDouble()
     val zoom = zoomPxPerMeter.toDouble()
+    val radiusWorld = snapRadiusWorldMeters(thresholdPx, zoomPxPerMeter) ?: return WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
+    val hysteresisWorld = hysteresisPx.toDouble() / zoom
     // Drag-only hysteresis: retain the active wall/endpoint up to threshold+hysteresis.
     // The target is recomputed on that wall; stale or deleted targets are not retained.
     previousSnap?.takeIf { it.kind != WorkspaceSnapKind.NONE && it.wallId != null && it.wallId != excludeWallId }?.let { previous ->
         val wall = geometry.walls.firstOrNull { it.id == previous.wallId }
         if (wall != null && (currentLevelId == null || wall.levelId == currentLevelId)) {
-            val releaseLimit = limit + hysteresisPx.toDouble()
+            val releaseLimitWorld = radiusWorld + hysteresisWorld
             if (previous.kind == WorkspaceSnapKind.ENDPOINT) {
                 val endpoint = listOf(wall.axisStart, wall.axisEnd).firstOrNull {
                     hypot(it.x - previous.point.x, it.y - previous.point.y) <= 1e-6
                 }
-                if (endpoint != null && hypot(raw.x - endpoint.x, raw.y - endpoint.y) * zoom <= releaseLimit) {
+                if (endpoint != null && hypot(raw.x - endpoint.x, raw.y - endpoint.y) <= releaseLimitWorld) {
                     return WorkspaceSnapResult(endpoint, WorkspaceSnapKind.ENDPOINT, wall.id)
                 }
             } else if (previous.kind == WorkspaceSnapKind.EDGE) {
@@ -46,7 +52,7 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
                     val t = ((raw.x - a.x) * dx + (raw.y - a.y) * dy) / lengthSquared
                     if (t.isFinite() && t in 0.0..1.0) {
                         val projected = Vec2(a.x + t * dx, a.y + t * dy)
-                        if (hypot(raw.x - projected.x, raw.y - projected.y) * zoom <= releaseLimit) {
+                        if (hypot(raw.x - projected.x, raw.y - projected.y) <= releaseLimitWorld) {
                             return WorkspaceSnapResult(projected, WorkspaceSnapKind.EDGE, wall.id)
                         }
                     }
@@ -54,6 +60,8 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
             }
         }
     }
+    val limitPx = thresholdPx.toDouble()
+    val endpointPriorityLimitPx = minOf(endpointPriorityRadiusPx.toDouble(), limitPx)
     val candidates = ArrayList<SnapCandidate>()
     geometry.walls.forEach { wall ->
         if (wall.id == excludeWallId) return@forEach
@@ -65,8 +73,9 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
         val lengthSquared = dx * dx + dy * dy
         if (!lengthSquared.isFinite() || lengthSquared <= 1e-18) return@forEach
         listOf(Triple(a, 0.0, "A"), Triple(b, 1.0, "B")).forEach { (endpoint, t, _) ->
-            val distancePx = hypot(raw.x - endpoint.x, raw.y - endpoint.y) * zoom
-            if (distancePx.isFinite() && distancePx <= limit) {
+            val distanceWorld = hypot(raw.x - endpoint.x, raw.y - endpoint.y)
+            val distancePx = distanceWorld * zoom
+            if (distanceWorld.isFinite() && distanceWorld <= radiusWorld) {
                 candidates += SnapCandidate(endpoint, WorkspaceSnapKind.ENDPOINT, wall.id, t, distancePx)
             }
         }
@@ -74,24 +83,18 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
         if (rawT.isFinite() && rawT in 0.0..1.0) {
             val t = rawT.coerceIn(0.0, 1.0)
             val projected = Vec2(a.x + t * dx, a.y + t * dy)
-            val distancePx = hypot(raw.x - projected.x, raw.y - projected.y) * zoom
-            if (distancePx.isFinite() && distancePx <= limit) {
+            val distanceWorld = hypot(raw.x - projected.x, raw.y - projected.y)
+            val distancePx = distanceWorld * zoom
+            if (distanceWorld.isFinite() && distanceWorld <= radiusWorld) {
                 candidates += SnapCandidate(projected, WorkspaceSnapKind.EDGE, wall.id, t, distancePx)
             }
         }
     }
-    val nearestEdgeDistance = candidates.asSequence()
-        .filter { it.kind == WorkspaceSnapKind.EDGE }
-        .minOfOrNull { it.distancePx } ?: Double.POSITIVE_INFINITY
-    val endpointPriorityLimit = minOf(endpointPriorityRadiusPx.toDouble(), limit)
-    val endpointPriorityTieThresholdPx = 4.0
     val best = candidates.minWithOrNull(
         // Endpoint bias is allowed only within a fixed pixel-distance tie threshold.
         // This prevents a farther endpoint from defeating a clearly closer projection.
         compareBy<SnapCandidate> {
-            if (it.kind == WorkspaceSnapKind.ENDPOINT &&
-                it.distancePx <= endpointPriorityLimit &&
-                it.distancePx <= nearestEdgeDistance + endpointPriorityTieThresholdPx) 0 else 1
+            if (it.kind == WorkspaceSnapKind.ENDPOINT && it.distancePx <= endpointPriorityLimitPx) 0 else 1
         }
             .thenBy { it.distancePx }
             .thenBy { if (it.kind == WorkspaceSnapKind.ENDPOINT) 0 else 1 }

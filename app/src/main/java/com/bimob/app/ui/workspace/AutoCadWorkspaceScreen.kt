@@ -149,7 +149,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
  var toolFeedback by remember{mutableStateOf<ToolFeedbackEvent?>(null)};var toolFeedbackSequence by remember{mutableIntStateOf(0)}
  fun showToolFeedback(toolId:String,longPress:Boolean):Int{toolFeedbackSequence++;toolFeedback=ToolFeedbackEvent(toolId,longPress,toolFeedbackSequence);return toolFeedbackSequence}
  LaunchedEffect(toolFeedback?.sequence){val event=toolFeedback?:return@LaunchedEffect;if(event.longPress)return@LaunchedEffect;delay(1000L);if(toolFeedback?.sequence==event.sequence)toolFeedback=null}
- val nodeHitRadiusPx=with(LocalDensity.current){32.dp.toPx()};val objectHitRadiusPx=with(LocalDensity.current){24.dp.toPx()};val snapAcquireRadiusPx=with(LocalDensity.current){22.dp.toPx()};val endpointPriorityRadiusPx=with(LocalDensity.current){12.dp.toPx()};val snapHysteresisPx=with(LocalDensity.current){6.dp.toPx()}
+ val nodeHitRadiusPx=with(LocalDensity.current){32.dp.toPx()};val objectHitRadiusPx=with(LocalDensity.current){24.dp.toPx()};val snapAcquireRadiusPx=with(LocalDensity.current){24.dp.toPx()};val endpointPriorityRadiusPx=with(LocalDensity.current){24.dp.toPx()};val snapHysteresisPx=with(LocalDensity.current){6.dp.toPx()}
  var moveGesture by remember{mutableStateOf<Pair<String,String>?>(null)};var selectedNodeId by remember{mutableStateOf<String?>(null)};var cursorMarkerVisible by remember{mutableStateOf(false)}
   fun clearEndpointPreview(){pendingPoint=null;pendingResolvedEndpoint=null;pendingWallOperation=null;cursorSnap=clearedWorkspaceSnap();cursorMarkerVisible=false}
  BoxWithConstraints(Modifier.fillMaxSize().background(c.canvas)){
