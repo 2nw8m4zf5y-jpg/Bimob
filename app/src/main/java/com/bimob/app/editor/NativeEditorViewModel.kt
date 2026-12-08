@@ -77,7 +77,7 @@ data class NativeTopologyGraph(val revision:Long,val snapToleranceMeters:Double,
 }
 data class CanvasCamera(val zoom:Float=72f,val panX:Float=0f,val panY:Float=0f)
 data class NativeEditorState(val geometry:RenderGeometryBuffer?=null,val typedGeometry:TypedGeometry?=null,val canUndo:Boolean=false,val canRedo:Boolean=false,
- val error:String?=null,val projectId:String="",val selection:EditorSelection?=null,val openingInfo:Map<String,OpeningRenderInfo> = emptyMap(),val isImporting:Boolean=false,val isExporting:Boolean=false,val topology:NativeTopologyGraph?=null)
+ val error:String?=null,val projectId:String="",val selection:EditorSelection?=null,val openingInfo:Map<String,OpeningRenderInfo> = emptyMap(),val isImporting:Boolean=false,val isExporting:Boolean=false,val topology:NativeTopologyGraph?=null,val activeLevelId:String="")
 class NativeEditorViewModel internal constructor(private val engine:NativeEditorEngine):ViewModel() {
  constructor():this(JniNativeEditorEngine)
  private var handle=engine.createSession();private var levelId=""
@@ -340,18 +340,20 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   val g=engine.export(handle);val topology=NativeTopologyGraph.decode(engine.topology(handle));check(g.revision==topology.revision){"Native render/topology revision mismatch: ${g.revision} vs ${topology.revision}."};val snap=engine.snapshot(handle);val h=engine.dispatch(handle,"""{"type":"HistoryState"}""")
   val info=mutableMapOf<String,OpeningRenderInfo>()
   val catalogInfo=mutableMapOf<String,CatalogRenderInfo>()
+  val wallLevelIds=mutableMapOf<String,String>()
   val elements=JSONObject(snap).optJSONArray("elements")?:JSONArray()
   for(i in 0 until elements.length()){
    val element=elements.optJSONObject(i)?:continue
    val id=element.optString("id")
    when(element.optString("kind")){
+    "wall"->{val wallLevel=element.optString("levelId");if(id.isNotBlank()&&wallLevel.isNotBlank())wallLevelIds[id]=wallLevel}
     "opening"->{val host=element.optString("hostWallId");val kind=element.optString("openingKind");if(id.isNotBlank()&&host.isNotBlank()&&kind.isNotBlank())info[id]=OpeningRenderInfo(kind,host)}
     "catalogInstance"->{val host=element.optString("hostWallId");val asset=element.optString("assetId");val category=element.optString("category");if(id.isNotBlank())catalogInfo[id]=CatalogRenderInfo(host,asset,category)}
    }
   }
   val history=JSONObject(h)
   val sel=mutableState.value.selection?.takeIf{when(it.kind){EditorElementKind.WALL->g.wallIds.contains(it.id);EditorElementKind.OPENING->g.openingIds.contains(it.id);EditorElementKind.CATALOG->g.catalogInstanceIds.contains(it.id)}}
-  mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info,topology=topology)
+  mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo,wallLevelIds),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info,topology=topology,activeLevelId=levelId)
  }catch(e:Exception){publishError(e.message?:"BGR1 export failed.")}catch(e:LinkageError){publishError(e.message?:"Native geometry export linkage failed safely.")}}
  private fun isOk(s:String)=runCatching{JSONObject(s).optBoolean("ok")}.getOrDefault(false)
  private fun errorFrom(s:String)=runCatching{JSONObject(s).optString("error").takeIf{it.isNotBlank()}}.getOrNull()?:"Native command rejected."
