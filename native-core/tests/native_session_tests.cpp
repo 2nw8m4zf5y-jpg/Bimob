@@ -229,4 +229,49 @@ auto topologySession=createSession();assert(topologySession);
  assert(topologyCall(R"({"type":"Undo"})").find("\"ok\":true")!=std::string::npos);assert(exportWallTopologyJson(topologySession).find("\"nodes\":[")!=std::string::npos);
  assert(topologyCall(R"({"type":"Redo"})").find("\"ok\":true")!=std::string::npos);assert(exportWallTopologyJson(topologySession).find("\"nodes\":[]")!=std::string::npos);
  assert(exportWallTopologyJson(999999).find("Invalid native handle")!=std::string::npos);assert(destroySession(topologySession));
+
+ // Explicit 1000 mm wall-axis invariant: free placement, T, L, X, history and persistence.
+ auto assertAxisLength=[&](const auto&bytes,std::size_t wallIndex,double expected){assert(std::abs(roomAxisLength(bytes,wallIndex)-expected)<1e-6);};
+ auto assertWallRecordsEqualN=[&](const auto&left,const auto&right,std::size_t count){for(std::size_t wallIndex=0;wallIndex<count;wallIndex++)for(std::size_t field=0;field<14;field++)assert(roomRecordValue(left,wallIndex,field)==roomRecordValue(right,wallIndex,field));};
+
+ auto tSession=createSession();assert(tSession);
+ auto tCall=[&](const char*j){return dispatchCommandJson(tSession,j);};
+ assert(tCall(R"({"type":"CreateLevel","id":"TL","name":"T level","elevationMeters":0,"heightMeters":3})").find(R"("ok":true)")!=std::string::npos);
+ assert(tCall(R"({"type":"CreateWall","id":"TW1","levelId":"TL","startX":0,"startY":0,"endX":1,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find(R"("ok":true)")!=std::string::npos);
+ const auto tFreeGeometry=exportRenderGeometry(tSession);assert(roomU32(tFreeGeometry,16)==1);assertAxisLength(tFreeGeometry,0,1.0);
+ assert(tCall(R"({"type":"CreateWall","id":"TW2","levelId":"TL","startX":0.5,"startY":-1,"endX":0.5,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find(R"("ok":true)")!=std::string::npos);
+ const auto tTopology=exportWallTopologyJson(tSession);const auto tNode=R"node("xMeters":0.5,"yMeters":0,"degree":3,"wallIds":["TW1","TW2"])node";assert(tTopology.find(tNode)!=std::string::npos);
+ const auto tGeometry=exportRenderGeometry(tSession);assert(roomU32(tGeometry,16)==2);assertAxisLength(tGeometry,0,1.0);assertAxisLength(tGeometry,1,1.0);
+ const auto tSnapshot=exportCanonicalSnapshot(tSession);
+ assert(tCall(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);assert(exportWallTopologyJson(tSession).find(R"("degree":3)") == std::string::npos);
+ assert(tCall(R"({"type":"Redo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(tSession)==tSnapshot);assertWallRecordsEqualN(tGeometry,exportRenderGeometry(tSession),2);
+ auto tRestored=createSession();assert(tRestored);assert(importCanonicalSnapshot(tRestored,tSnapshot).find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(tRestored)==tSnapshot);
+ const auto tRestoredTopology=exportWallTopologyJson(tRestored);assert(tRestoredTopology.find(tNode)!=std::string::npos);
+ const auto tRestoredGeometry=exportRenderGeometry(tRestored);assertAxisLength(tRestoredGeometry,0,1.0);assertAxisLength(tRestoredGeometry,1,1.0);assertWallRecordsEqualN(tGeometry,tRestoredGeometry,2);
+ assert(destroySession(tRestored));assert(destroySession(tSession));
+
+ auto lSession=createSession();assert(lSession);
+ auto lCall=[&](const char*j){return dispatchCommandJson(lSession,j);};
+ assert(lCall(R"({"type":"CreateLevel","id":"LL","name":"L level","elevationMeters":0,"heightMeters":3})").find(R"("ok":true)")!=std::string::npos);
+ assert(lCall(R"({"type":"CreateRoom","id":"LR","levelId":"LL","xMeters":0,"yMeters":0,"widthMeters":1,"heightMeters":1,"thicknessMeters":0.2,"anchor":"AXIS"})").find(R"("ok":true)")!=std::string::npos);
+ const auto lSnapshot=exportCanonicalSnapshot(lSession);const auto lTopology=exportWallTopologyJson(lSession);assert(lTopology.find(R"("degree":2)")!=std::string::npos);
+ const auto lGeometry=exportRenderGeometry(lSession);assert(roomU32(lGeometry,16)==4&&roomU32(lGeometry,20)==4);for(std::size_t wallIndex=0;wallIndex<4;wallIndex++)assertAxisLength(lGeometry,wallIndex,1.0);
+ assert(lCall(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);assert(roomU32(exportRenderGeometry(lSession),16)==0);
+ assert(lCall(R"({"type":"Redo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(lSession)==lSnapshot);assertWallRecordsEqualN(lGeometry,exportRenderGeometry(lSession),4);
+ auto lRestored=createSession();assert(lRestored);assert(importCanonicalSnapshot(lRestored,lSnapshot).find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(lRestored)==lSnapshot);const auto lRestoredGeometry=exportRenderGeometry(lRestored);assertWallRecordsEqualN(lGeometry,lRestoredGeometry,4);for(std::size_t wallIndex=0;wallIndex<4;wallIndex++)assertAxisLength(lRestoredGeometry,wallIndex,1.0);
+ assert(destroySession(lRestored));assert(destroySession(lSession));
+
+ auto xSession=createSession();assert(xSession);
+ auto xCall=[&](const char*j){return dispatchCommandJson(xSession,j);};
+ assert(xCall(R"({"type":"CreateLevel","id":"XL","name":"X level","elevationMeters":0,"heightMeters":3})").find(R"("ok":true)")!=std::string::npos);
+ assert(xCall(R"({"type":"CreateWall","id":"XW1","levelId":"XL","startX":-0.5,"startY":0,"endX":0.5,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2})").find(R"("ok":true)")!=std::string::npos);
+ assert(xCall(R"({"type":"CreateWall","id":"XW2","levelId":"XL","startX":0,"startY":-0.5,"endX":0,"endY":0.5,"heightMeters":2.7,"thicknessMeters":0.2})").find(R"("ok":true)")!=std::string::npos);
+ const auto xTopology=exportWallTopologyJson(xSession);const auto xNode=R"node("xMeters":0,"yMeters":0,"degree":4,"wallIds":["XW1","XW2"])node";assert(xTopology.find(xNode)!=std::string::npos);
+ const auto xGeometry=exportRenderGeometry(xSession);assert(roomU32(xGeometry,16)==2);assertAxisLength(xGeometry,0,1.0);assertAxisLength(xGeometry,1,1.0);const auto xSnapshot=exportCanonicalSnapshot(xSession);
+ assert(xCall(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);assert(exportWallTopologyJson(xSession).find(R"("degree":4)") == std::string::npos);
+ assert(xCall(R"({"type":"Redo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(xSession)==xSnapshot);assertWallRecordsEqualN(xGeometry,exportRenderGeometry(xSession),2);
+ auto xRestored=createSession();assert(xRestored);assert(importCanonicalSnapshot(xRestored,xSnapshot).find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(xRestored)==xSnapshot);const auto xRestoredTopology=exportWallTopologyJson(xRestored);assert(xRestoredTopology.find(xNode)!=std::string::npos);
+ const auto xRestoredGeometry=exportRenderGeometry(xRestored);assertAxisLength(xRestoredGeometry,0,1.0);assertAxisLength(xRestoredGeometry,1,1.0);assertWallRecordsEqualN(xGeometry,xRestoredGeometry,2);
+ assert(destroySession(xRestored));assert(destroySession(xSession));
+
  assert(destroySession(h));assert(!destroySession(h));assert(exportCanonicalSnapshot(h).find("Invalid native handle")!=std::string::npos);return 0;}

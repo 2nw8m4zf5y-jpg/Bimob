@@ -1071,3 +1071,11 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - DEVICE: NOT EXECUTED. Ramus GitHub App installation remains pending; direct APK upload attempt was blocked by container DNS/network access. No device result claimed.
 - ROADMAP/CONTRACT: current roadmap artifact remains v2.1 partial; canonical Function Registry mapping is not verified. X-junction contract proposal remains PROPOSED / not owner-approved; no persistent X-junction behavior was added. No roadmap or registry mutation.
 - A–Z: no item state transition is claimed by this task; this entry records evidence only. Existing ledger state totals remain unchanged by this checkpoint.
+
+
+### REC-1156-12 — 1000 mm wall axis regression across free/T/L/X (2026-12-08)
+
+- ADDED NATIVE SESSION TESTS: exact 1.0 m wall axes in free placement, a T branch, a 1 m × 1 m L-corner room, and a derived X crossing. Verify T degree-3 and X degree-4 shared nodes, L degree-2 corners, BGR2 canonical axes, Undo/Redo, and canonical snapshot reopen with exact wall-record comparisons.
+- X remains derived topology from centerline intersections; this does not implement or persist an X-junction join. The X contract proposal remains PROPOSED / NOT APPROVED.
+- Prior exact-head push #1217 SUCCESS on documentation/evidence SHA `e7de654b4cce24bd958182d824707c870876015f`; this test commit's CI is NOT EXECUTED yet.
+- Device validation remains NOT EXECUTED; Ramus installation is pending and direct upload is blocked by container DNS. No A–Z completion state transition is claimed.
