@@ -996,3 +996,10 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Exact source commit `abac628927bbd83fac183db405fcebf2ac815b4c` push run `48004826267` and PR run `48004836848` both FAILED in `:app:testDebugUnitTest`, with one failure `NativeEditorViewModelTest.snappedWallEndpointCreatesPersistentLJoinInSameNativeBatch` at line 124.
 - Root cause VERIFIED from test fixture: FakeEngine exports a hardcoded wall axis at y=0, but this test created the first wall at y=0.1 and asserted an L join at y=0.1. The production endpoint equality check correctly rejected the 0.1m separation. Test inputs/oracle corrected to align with FakeEngine's actual fixed geometry (y=0); production tolerance and join logic unchanged.
 - This is a test-fixture correction, not a claim that the earlier workflow passed. Exact-head BGR2 CI remains pending.
+
+
+### REC-1156-03 CI follow-up — BGR2 native-session test stride
+
+- Exact-head push Run `48005669741` and PR Run `48005678020` FAILED in CTest `bimob_native_session_tests`, assertion at `native_session_tests.cpp:93`: parsed wall ID length exceeded remaining geometry bytes.
+- Root cause VERIFIED: BGR2 wall records are 14 floats / 56 bytes, but one native-session integration test still calculated numeric-section and wall-record offsets using BGR1's 10 floats / 40 bytes. Updated all wall record offsets, ID table offsets, and second-wall geometry offsets to 56 bytes. Native C++ compilation succeeded before this test failure; 6/7 CTest passed, 1/7 failed on stale test offset.
+- This is protocol test arithmetic, not production decoder failure. Exact-head CTest and full CI must rerun; no PASS claim yet.
