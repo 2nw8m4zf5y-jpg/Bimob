@@ -166,4 +166,18 @@ class WorkspaceViewportMathTest {
   assertEquals(raw,snapWorkspaceEndpoint(raw,geometry(),100f,12f))
  }
 
+ @Test fun snapExcludesWallBeingMovedAndInvalidatesItsPreviousTarget(){
+  val g=geometry();val raw=Vec2(.03,.02)
+  val self=snapWorkspaceCandidate(raw,g,100f,22f)
+  assertEquals(WorkspaceSnapKind.ENDPOINT,self.kind);assertEquals("w1",self.wallId)
+  val excluded=snapWorkspaceCandidate(raw,g,100f,22f,previousSnap=self,excludeWallId="w1")
+  assertEquals(WorkspaceSnapKind.NONE,excluded.kind);assertEquals(raw,excluded.point);assertNull(excluded.wallId)
+ }
+ @Test fun movingWallDeltaUsesResolvedSnapPointsRatherThanRawDragDelta(){
+  val previous=Vec2(1.0,.1);val next=Vec2(2.0,.1)
+  assertEquals(Vec2(1.0,0.0),resolvedWorldDragDelta(previous,next))
+  val release=Vec2(2.02,.16);val snapped=Vec2(2.0,.1)
+  assertNotEquals(resolvedWorldDragDelta(previous,release),resolvedWorldDragDelta(previous,snapped))
+ }
 }
+

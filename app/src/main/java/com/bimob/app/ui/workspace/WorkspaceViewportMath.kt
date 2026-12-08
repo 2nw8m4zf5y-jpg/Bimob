@@ -15,7 +15,7 @@ private data class SnapCandidate(val point: Vec2, val kind: WorkspaceSnapKind, v
  * by distance; endpoints receive priority only inside a 12px endpoint zone. Stable IDs break ties.
  * This is a UI acquisition policy, not a geometric tolerance or a wall-thickness rule.
  */
-internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f, previousSnap: WorkspaceSnapResult? = null, hysteresisPx: Float = 6f): WorkspaceSnapResult {
+internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f, previousSnap: WorkspaceSnapResult? = null, hysteresisPx: Float = 6f, excludeWallId: String? = null): WorkspaceSnapResult {
     if (geometry == null || !zoomPxPerMeter.isFinite() || zoomPxPerMeter <= 0f ||
         !thresholdPx.isFinite() || thresholdPx <= 0f || !endpointPriorityRadiusPx.isFinite() || endpointPriorityRadiusPx <= 0f || !hysteresisPx.isFinite() || hysteresisPx < 0f || !raw.x.isFinite() || !raw.y.isFinite()) {
         return WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
@@ -24,7 +24,7 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
     val zoom = zoomPxPerMeter.toDouble()
     // Drag-only hysteresis: retain the active wall/endpoint up to threshold+hysteresis.
     // The target is recomputed on that wall; stale or deleted targets are not retained.
-    previousSnap?.takeIf { it.kind != WorkspaceSnapKind.NONE && it.wallId != null }?.let { previous ->
+    previousSnap?.takeIf { it.kind != WorkspaceSnapKind.NONE && it.wallId != null && it.wallId != excludeWallId }?.let { previous ->
         val wall = geometry.walls.firstOrNull { it.id == previous.wallId }
         if (wall != null) {
             val releaseLimit = limit + hysteresisPx.toDouble()
@@ -52,6 +52,7 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
     }
     val candidates = ArrayList<SnapCandidate>()
     geometry.walls.forEach { wall ->
+        if (wall.id == excludeWallId) return@forEach
         val a = wall.axisStart
         val b = wall.axisEnd
         val dx = b.x - a.x
@@ -144,6 +145,12 @@ internal fun updateWallEndpointOperation(
 
 /** Commit consumes the exact endpoint retained by preview state; it never re-reads raw pointer coordinates. */
 internal fun commitWallEndpointOperation(operation: WallEndpointOperationState): Vec2 = operation.resolvedEndpoint
+
+/** Delta between consecutive resolved world-space pointer targets; independent of raw MotionEvent delta. */
+internal fun resolvedWorldDragDelta(previous: Vec2, current: Vec2): Vec2 =
+    if (previous.x.isFinite() && previous.y.isFinite() && current.x.isFinite() && current.y.isFinite())
+        Vec2(current.x - previous.x, current.y - previous.y)
+    else Vec2(Double.NaN, Double.NaN)
 
 data class ViewportTransform(val zoom: Float, val panX: Float, val panY: Float)
 
