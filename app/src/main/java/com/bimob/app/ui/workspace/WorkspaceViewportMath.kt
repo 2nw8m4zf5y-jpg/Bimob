@@ -165,6 +165,45 @@ internal fun commitWallEndpointOperation(operation: WallEndpointOperationState):
 internal fun commitWallEndpointOperation(operation: WallEndpointOperationState, tapSnap: WorkspaceSnapResult, ortho: Boolean): Vec2 =
     commitWallEndpointOperation(updateWallEndpointOperation(operation, tapSnap, ortho))
 
+internal data class WorkspaceDragSnapState(
+    val lastResolvedPoint: Vec2,
+    val previousSnap: WorkspaceSnapResult,
+    val excludeWallId: String? = null
+)
+
+internal data class WorkspaceDragSnapUpdate(
+    val state: WorkspaceDragSnapState,
+    val delta: Vec2,
+    val resolved: WorkspaceSnapResult
+)
+
+/** Resolves each drag position, including the final pointer-up position, through the same snap policy. */
+internal fun updateWorkspaceDragSnap(
+    state: WorkspaceDragSnapState,
+    raw: Vec2,
+    geometry: TypedGeometry?,
+    zoomPxPerMeter: Float,
+    thresholdPx: Float,
+    endpointPriorityRadiusPx: Float,
+    hysteresisPx: Float,
+    snapEnabled: Boolean
+): WorkspaceDragSnapUpdate {
+    val resolved = if (snapEnabled) {
+        snapWorkspaceCandidate(
+            raw, geometry, zoomPxPerMeter, thresholdPx, endpointPriorityRadiusPx,
+            state.previousSnap, hysteresisPx, state.excludeWallId
+        )
+    } else {
+        WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
+    }
+    val delta = resolvedWorldDragDelta(state.lastResolvedPoint, resolved.point)
+    return WorkspaceDragSnapUpdate(
+        state.copy(lastResolvedPoint = resolved.point, previousSnap = resolved),
+        delta,
+        resolved
+    )
+}
+
 /** Delta between consecutive resolved world-space pointer targets; independent of raw MotionEvent delta. */
 internal fun resolvedWorldDragDelta(previous: Vec2, current: Vec2): Vec2 =
     if (previous.x.isFinite() && previous.y.isFinite() && current.x.isFinite() && current.y.isFinite())
