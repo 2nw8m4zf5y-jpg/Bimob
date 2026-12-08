@@ -121,6 +121,14 @@ class WorkspaceViewportMathTest {
   assertEquals(Vec2(.05,.1),widePriorityZone.point)
   assertEquals(widePriorityZone.point,narrowPriorityZone.point)
  }
+ @Test fun endpointPriorityCannotBeatSegmentBeyondFourPixelTieThreshold(){
+  // Endpoint distance is about 10.05px; the segment projection is 1px away.
+  // Both are in acquisition range, but the endpoint is not within the fixed 4px tie.
+  val raw=Vec2(.1,.09)
+  val result=snapWorkspaceCandidate(raw,geometry(),100f,22f,12f)
+  assertEquals(WorkspaceSnapKind.EDGE,result.kind)
+  assertEquals(Vec2(.1,.1),result.point)
+ }
  @Test fun snapCandidateTieBreakIsStableByWallId(){
   val base=geometry();val duplicate=base.walls.single().copy(id="w0")
   val first=snapWorkspaceCandidate(Vec2(0.0,.1),base.copy(walls=base.walls+duplicate),100f,22f)
