@@ -247,6 +247,16 @@ void persistentInteriorJoinMutationIsRejectedAtomically(){
  assert(p.walls[1].axis.start.x.value==2.0&&p.walls[1].axis.start.y.value==1.0);
  assert(p.walls[1].axis.end.x.value==2.0&&p.walls[1].axis.end.y.value==0.0);
  assert(p.joins[0].joint.x.value==2.0&&p.joins[0].joint.y.value==0.0);
+ CommandBus bus(p);
+ assert(bus.execute(commands::setWallThickness(ModelId{"branch"},Meters{0.3})).ok());
+ assert(bus.undo().ok());
+ const auto beforeRejected=bus.snapshot();
+ const auto undoBefore=bus.undoDepth(),redoBefore=bus.redoDepth();
+ const auto rejected=bus.execute(commands::moveWallEndpoint(ModelId{"host"},true,Point2{Meters{0},Meters{0.5}}));
+ assert(!rejected.ok());
+ assert(bus.snapshot()==beforeRejected&&bus.undoDepth()==undoBefore&&bus.redoDepth()==redoBefore);
+ assert(bus.redo().ok());
+ assert(bus.snapshot()->project->walls[1].thickness.value==0.3);
 }
 
 
