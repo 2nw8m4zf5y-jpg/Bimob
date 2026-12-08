@@ -279,25 +279,7 @@ void connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds(){
   assert(nodeIds.insert(node->id.value).second);
  }
  assert(nodeIds.size()==4);
-};
- CommandBus bus(p);for(const auto&join:corners)assert(bus.execute(commands::createWallJoin(join)).ok());
- assert(bus.execute(commands::moveWall(ModelId{"bottom"},Point2{Meters{0},Meters{-1}})).ok());
- const Project&after=*bus.snapshot()->project;
- auto find=[&](const char*id)->const Wall&{auto it=std::find_if(after.walls.begin(),after.walls.end(),[&](const Wall&w){return w.id.value==id;});assert(it!=after.walls.end());return *it;};
- assert(find("bottom").axis.length().value*1000.0==4000.0);
- assert(find("right").axis.length().value*1000.0==5000.0&&find("left").axis.length().value*1000.0==5000.0);
- assert(find("top").axis.length().value*1000.0==4000.0&&after.joins.size()==4);
- assert((find("bottom").axis.start==Point2{Meters{0},Meters{-1}}));
- assert((find("bottom").axis.end==Point2{Meters{4},Meters{-1}}));
- assert((find("right").axis.start==Point2{Meters{4},Meters{-1}}));
- assert((find("left").axis.end==Point2{Meters{0},Meters{-1}}));
- assert(validate(after).empty());
- const auto graph=build_wall_topology_graph(after,1e-6);assert(graph.issues.empty());assert(graph.nodes.size()==4&&graph.edges.size()==4);
- const std::vector<Point2> expected{Point2{Meters{0},Meters{-1}},Point2{Meters{4},Meters{-1}},Point2{Meters{4},Meters{4}},Point2{Meters{0},Meters{4}}};
- std::set<std::string>nodeIds;
- for(const auto&point:expected){auto node=std::find_if(graph.nodes.begin(),graph.nodes.end(),[&](const TopologyNode&n){return std::hypot(n.point.x.value-point.x.value,n.point.y.value-point.y.value)<=1e-9;});assert(node!=graph.nodes.end()&&node->id.valid()&&node->degree==2&&node->wallIds.size()==2);assert(nodeIds.insert(node->id.value).second);}
 }
-
 void wallAxisLengthIsIndependentFromJoinThickness(){
  Project p{ModelId{"length-project"},"Length",{},{},{},{},{} ,{}};
  p.walls.push_back(Wall{ModelId{"main"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{3},Meters{0}}},Meters{2.7},Meters{.3},ModelId{}});
