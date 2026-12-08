@@ -179,5 +179,11 @@ class WorkspaceViewportMathTest {
   val release=Vec2(2.02,.16);val snapped=Vec2(2.0,.1)
   assertNotEquals(resolvedWorldDragDelta(previous,release),resolvedWorldDragDelta(previous,snapped))
  }
+ @Test fun zeroAndSubEpsilonResolvedDeltasDoNotStartWallMove(){
+  assertFalse(shouldApplyWorldDragDelta(Vec2(0.0,0.0)))
+  assertFalse(shouldApplyWorldDragDelta(Vec2(1e-10,0.0)))
+  assertTrue(shouldApplyWorldDragDelta(Vec2(1e-8,0.0)))
+ }
+
 }
 

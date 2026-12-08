@@ -152,6 +152,9 @@ internal fun resolvedWorldDragDelta(previous: Vec2, current: Vec2): Vec2 =
         Vec2(current.x - previous.x, current.y - previous.y)
     else Vec2(Double.NaN, Double.NaN)
 
+internal fun shouldApplyWorldDragDelta(delta: Vec2, epsilonMeters: Double = 1e-9): Boolean =
+    delta.x.isFinite() && delta.y.isFinite() && epsilonMeters.isFinite() && epsilonMeters >= 0.0 && hypot(delta.x, delta.y) > epsilonMeters
+
 data class ViewportTransform(val zoom: Float, val panX: Float, val panY: Float)
 
 /**

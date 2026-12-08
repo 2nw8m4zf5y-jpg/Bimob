@@ -1019,3 +1019,9 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 
 - Added `wall-length-room-boundary-contract-proposal.md` as local proposal only. It recommends canonical axis length as primary wall length, wall faces as derived geometry, room boundary as a derived finished-face loop, rigid whole-wall move with join detachment, and explicit owner decision for connected endpoint edits. No official Function ID or normative contract was assigned.
 - Remaining contract blocker: owner must decide axis vs visible/clear length display, T face termination, L miter/bevel limits, room boundary persistence, and connected endpoint edit behavior. X remains blocked by its separate interior-station/shared-node proposal.
+
+
+### REC-1156-07 — Suppress zero resolved MOVE deltas
+
+- Added `shouldApplyWorldDragDelta` with a 1e-9m default epsilon and regression for zero, sub-epsilon, and meaningful deltas. Active MOVE dispatch now avoids sending zero/near-zero resolved delta to Native Core, preventing a no-motion drag event from detaching wall joins.
+- TESTS: WRITTEN / NOT EXECUTED until exact final SHA CI.

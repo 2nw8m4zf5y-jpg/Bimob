@@ -283,7 +283,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
     val raw=workspaceScreenToWorld(position.x.toDouble(),position.y.toDouble(),size.width.toDouble(),size.height.toDouble(),latestZoom.toDouble(),latestPanX.toDouble(),latestPanY.toDouble())
     val snapResult=if(snapEnabled)snapWorkspaceCandidate(raw,latestGeometry,latestZoom,snapThresholdPx,endpointPriorityRadiusPx,activeDragSnap,snapHysteresisPx,activeDragExcludeWallId)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE);activeDragSnap=snapResult;onCursor(snapResult)
     val previous=previousResolvedDragPoint?:snapResult.point;val delta=resolvedWorldDragDelta(previous,snapResult.point);previousResolvedDragPoint=snapResult.point
-    if(delta.x.isFinite()&&delta.y.isFinite())latestWorldDrag(delta.x,delta.y)
+    if(shouldApplyWorldDragDelta(delta))latestWorldDrag(delta.x,delta.y)
    })
   }
    .pointerInput(g,selected,zoom,px,py,snapEnabled,snapThresholdPx,endpointPriorityRadiusPx,snapHysteresisPx){detectTapGestures{t->val raw=workspaceScreenToWorld(t.x.toDouble(),t.y.toDouble(),size.width.toDouble(),size.height.toDouble(),zoom.toDouble(),px.toDouble(),py.toDouble());val snapResult=if(snapEnabled)snapWorkspaceCandidate(raw,g,zoom,snapThresholdPx,endpointPriorityRadiusPx)else WorkspaceSnapResult(raw,WorkspaceSnapKind.NONE);onCursor(snapResult);latestWorldTap(snapResult.point,t,IntSize(size.width,size.height))}}){
