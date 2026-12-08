@@ -395,7 +395,8 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   }
   val history=JSONObject(h)
   val sel=mutableState.value.selection?.takeIf{when(it.kind){EditorElementKind.WALL->g.wallIds.contains(it.id);EditorElementKind.OPENING->g.openingIds.contains(it.id);EditorElementKind.CATALOG->g.catalogInstanceIds.contains(it.id)}}
-  mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo,wallLevelIds),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info,isImporting=pendingSnapshotImports>0,isExporting=pendingSnapshotExports>0,topology=topology,activeLevelId=levelId)
+  val flags=synchronized(snapshotRequestLock){Pair(pendingSnapshotImports>0,pendingSnapshotExports>0)}
+  mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo,wallLevelIds),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info,isImporting=flags.first,isExporting=flags.second,topology=topology,activeLevelId=levelId)
  }catch(e:Exception){publishError(e.message?:"BGR1 export failed.")}catch(e:LinkageError){publishError(e.message?:"Native geometry export linkage failed safely.")}}
  private fun isOk(s:String)=runCatching{JSONObject(s).optBoolean("ok")}.getOrDefault(false)
  private fun errorFrom(s:String)=runCatching{JSONObject(s).optString("error").takeIf{it.isNotBlank()}}.getOrNull()?:"Native command rejected."
