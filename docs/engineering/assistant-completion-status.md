@@ -1093,3 +1093,10 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - CI #1221 push and #1222 PR failed compiling the 1000 mm regression: identifier substring replacement had altered `exportWallTopologyJson`, `exportCanonicalSnapshot`, and `importCanonicalSnapshot` into nonexistent names inside the new test block.
 - CORRECTION: restored the exact production API names in the test block; unique local identifiers remain `*1000`. No production code or assertions changed.
 - Corrective CI on the new exact SHA: NOT EXECUTED yet. No A–Z completion state transition is claimed.
+
+
+### REC-1156-15 — Use production Native wall/join batch for 1 m L test (2026-12-08)
+
+- CI #1223 push and #1224 PR failed at the L scenario because `CreateRoom` is not a supported Native session mutation. The actual production room path is an atomic `Batch` of `CreateWall` and `CreateWallJoin` operations.
+- CORRECTION: replaced the unsupported test command with the same production wall/join batch shape used by the existing room session test, using four 1.0 m walls and four endpoint joins. All length, topology, Undo/Redo and snapshot-reopen assertions remain.
+- Corrective exact-head CI: NOT EXECUTED yet. No A–Z completion state transition is claimed.

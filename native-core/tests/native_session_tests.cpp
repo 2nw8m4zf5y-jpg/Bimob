@@ -253,7 +253,17 @@ auto topologySession=createSession();assert(topologySession);
  auto l1000Session=createSession();assert(l1000Session);
  auto l1000Call=[&](const char*j){return dispatchCommandJson(l1000Session,j);};
  assert(l1000Call(R"({"type":"CreateLevel","id":"LL","name":"L level","elevationMeters":0,"heightMeters":3})").find(R"("ok":true)")!=std::string::npos);
- assert(l1000Call(R"({"type":"CreateRoom","id":"LR","levelId":"LL","xMeters":0,"yMeters":0,"widthMeters":1,"heightMeters":1,"thicknessMeters":0.2,"anchor":"AXIS"})").find(R"("ok":true)")!=std::string::npos);
+ const char*l1000Batch=R"({"type":"Batch","commands":[
+  {"type":"CreateWall","id":"LRW0","levelId":"LL","startX":0,"startY":0,"endX":1,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2},
+  {"type":"CreateWall","id":"LRW1","levelId":"LL","startX":1,"startY":0,"endX":1,"endY":1,"heightMeters":2.7,"thicknessMeters":0.2},
+  {"type":"CreateWall","id":"LRW2","levelId":"LL","startX":1,"startY":1,"endX":0,"endY":1,"heightMeters":2.7,"thicknessMeters":0.2},
+  {"type":"CreateWall","id":"LRW3","levelId":"LL","startX":0,"startY":1,"endX":0,"endY":0,"heightMeters":2.7,"thicknessMeters":0.2},
+  {"type":"CreateWallJoin","id":"LJ0","wallA":"LRW0","endA":true,"wallB":"LRW1","endB":false,"x":1,"y":0},
+  {"type":"CreateWallJoin","id":"LJ1","wallA":"LRW1","endA":true,"wallB":"LRW2","endB":false,"x":1,"y":1},
+  {"type":"CreateWallJoin","id":"LJ2","wallA":"LRW2","endA":true,"wallB":"LRW3","endB":false,"x":0,"y":1},
+  {"type":"CreateWallJoin","id":"LJ3","wallA":"LRW3","endA":true,"wallB":"LRW0","endB":false,"x":0,"y":0}
+ ]})";
+ assert(l1000Call(l1000Batch).find(R"("ok":true)")!=std::string::npos);
  const auto l1000Snapshot=exportCanonicalSnapshot(l1000Session);const auto l1000Topology=exportWallTopologyJson(l1000Session);assert(l1000Topology.find(R"("degree":2)")!=std::string::npos);
  const auto l1000Geometry=exportRenderGeometry(l1000Session);assert(roomU32(l1000Geometry,16)==4&&roomU32(l1000Geometry,20)==4);for(std::size_t wallIndex=0;wallIndex<4;wallIndex++)assert1000AxisLength(l1000Geometry,wallIndex,1.0);
  assert(l1000Call(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);assert(roomU32(exportRenderGeometry(l1000Session),16)==0);
