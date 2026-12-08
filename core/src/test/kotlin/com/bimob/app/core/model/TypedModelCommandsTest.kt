@@ -38,7 +38,7 @@ class TypedModelCommandsTest {
   assertEquals(beforeRejected,bus.snapshot())
   assertEquals(undoBefore,bus.undoDepth());assertEquals(redoBefore,bus.redoDepth())
   assertTrue(bus.redo() is CommandResult.Committed)
-  assertEquals(.3,bus.snapshot().project.walls.single{it.id==branch.id}.thicknessMeters,0.0)
+  assertEquals(.3,bus.snapshot().project.elements.filterIsInstance<WallElement>().single{it.id==branch.id}.thicknessMeters,0.0)
  }
  @Test fun moveWallCommandDetachesWithoutChangingJoinedNeighborAndUndoRedo(){
   val w1=WallElement(ModelId("w1"),levelId=lvl,axis=WallAxis(Point2(0.0,0.0),Point2(2.0,0.0)),heightMeters=2.7,thicknessMeters=.2)
