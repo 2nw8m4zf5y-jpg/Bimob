@@ -118,7 +118,7 @@ class NativeEditorViewModelTest {
   val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("room-atomic","Room")
   assertTrue(vm.createRoom(0.0,0.0,4.0,3.0,.2,"ОСЬ"))
   assertEquals(4,engine.model.walls.size)
-  val batch=JSONObject(engine.commands.last()).getJSONArray("commands")
+  val batchCommand=engine.commands.last{it.contains("\\"type\\":\\"Batch\\"")};val batch=JSONObject(batchCommand).getJSONArray("commands")
   assertEquals(8,batch.length())
   assertEquals(4,(0 until batch.length()).count{batch.getJSONObject(it).optString("type")=="CreateWall"})
   assertEquals(4,(0 until batch.length()).count{batch.getJSONObject(it).optString("type")=="CreateWallJoin"})
