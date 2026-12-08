@@ -3,6 +3,23 @@ data class CreateWallMutation(val wall: Wall) : ModelMutation {
  override val label="Create wall"
  override fun apply(before:Project):Project { require(before.elements.none{it.id==wall.id}){"Entity ID already exists: ${wall.id.value}"};return before.copy(elements=before.elements+WallElement(wall.id,levelId=wall.levelId,axis=wall.axis,heightMeters=wall.height,thicknessMeters=wall.thickness)) }
 }
+/** Creates a persistent endpoint-to-endpoint wall corner in one project mutation. */
+data class CreateWallJoinMutation(val join:WallJoin):ModelMutation {
+ override val label="Create wall join"
+ override fun apply(before:Project):Project {
+  require(join.id.value.isNotBlank()&&join.wallA.value.isNotBlank()&&join.wallB.value.isNotBlank()&&join.wallA!=join.wallB){"Wall join identifiers must be valid and distinct."}
+  require(before.joins.none{it.id==join.id}){"Wall join ID already exists: ${join.id.value}"}
+  val a=before.walls.firstOrNull{it.id==join.wallA}?:error("Wall join references missing wall: ${join.wallA.value}")
+  val b=before.walls.firstOrNull{it.id==join.wallB}?:error("Wall join references missing wall: ${join.wallB.value}")
+  require((a.levelId?.value.orEmpty())==(b.levelId?.value.orEmpty())){"WallJoin cannot connect different levels."}
+  val expectedA=if(join.endA)a.axis.end else a.axis.start
+  val expectedB=if(join.endB)b.axis.end else b.axis.start
+  fun close(p:Point2,q:Point2)=kotlin.math.hypot(p.xMeters-q.xMeters,p.yMeters-q.yMeters)<=1e-6
+  require(close(expectedA,join.point)&&close(expectedB,join.point)){"Persistent corner join requires matching wall endpoints."}
+  require(before.joins.none{((it.wallA==join.wallA&&it.wallB==join.wallB)||(it.wallA==join.wallB&&it.wallB==join.wallA))&&close(it.point,join.point)}){"Duplicate wall join relation."}
+  return before.copy(joins=before.joins+join)
+ }
+}
 data class UpdateWallMutation(val wall:Wall):ModelMutation {
  override val label="Update wall"
  override fun apply(before:Project):Project { val old=before.elements.filterIsInstance<WallElement>().firstOrNull{it.id==wall.id}?:error("Wall does not exist: ${wall.id.value}");return before.copy(elements=before.elements.map{if(it.id==wall.id)old.copy(axis=wall.axis,heightMeters=wall.height,thicknessMeters=wall.thickness,levelId=wall.levelId)else it}) }

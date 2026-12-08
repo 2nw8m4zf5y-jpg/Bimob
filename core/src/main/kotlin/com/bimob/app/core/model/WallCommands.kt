@@ -24,11 +24,13 @@ data class MoveWallCommand(val wallId: ModelId, val deltaX: Double, val deltaY: 
             Point2(wall.axis.start.xMeters + deltaX, wall.axis.start.yMeters + deltaY),
             Point2(wall.axis.end.xMeters + deltaX, wall.axis.end.yMeters + deltaY)
         )
-        val translated = before.copy(elements = before.elements.map {
-            if (it.id == wallId) wall.copy(axis = translatedAxis) else it
-        })
-        val movedStart = MoveWallEndpointMutation(wallId, true, translatedAxis.start).apply(translated)
-        return MoveWallEndpointMutation(wallId, false, translatedAxis.end).apply(movedStart)
+        // Whole-wall translation is a detach operation. Keep every neighboring axis
+        // unchanged and remove only joins incident to this wall. Endpoint edits remain
+        // the explicit propagation path through MoveWallEndpointMutation.
+        return before.copy(
+            elements = before.elements.map { if (it.id == wallId) wall.copy(axis = translatedAxis) else it },
+            joins = before.joins.filterNot { it.wallA == wallId || it.wallB == wallId }
+        )
     }
 }
 

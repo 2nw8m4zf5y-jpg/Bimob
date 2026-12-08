@@ -24,16 +24,38 @@ class TypedModelCommandsTest {
   assertEquals(Point2(2.0,0.0),b.snapshot().project.walls.single{it.id==w2.id}.axis.start)
   assertEquals(Point2(2.0,0.0),b.snapshot().project.joins.single().point)
  }
- @Test fun moveWallCommandPropagatesJoinedEndpoints(){
+ @Test fun moveWallCommandDetachesWithoutChangingJoinedNeighborAndUndoRedo(){
   val w1=WallElement(ModelId("w1"),levelId=lvl,axis=WallAxis(Point2(0.0,0.0),Point2(2.0,0.0)),heightMeters=2.7,thicknessMeters=.2)
   val w2=WallElement(ModelId("w2"),levelId=lvl,axis=WallAxis(Point2(2.0,0.0),Point2(2.0,2.0)),heightMeters=2.7,thicknessMeters=.2)
   val join=WallJoin(ModelId("j"),w1.id,true,w2.id,false,Point2(2.0,0.0))
   val p=Project(name="joined",levels=listOf(Level(lvl,"L",0.0)),elements=listOf(w1,w2),joins=listOf(join))
   val b=CommandBus(p)
   assertTrue(b.execute(MoveWallCommand(w1.id,1.0,0.0)) is CommandResult.Committed)
-  assertEquals(Point2(3.0,0.0),b.snapshot().project.walls.single{it.id==w1.id}.axis.end)
-  assertEquals(Point2(3.0,0.0),b.snapshot().project.walls.single{it.id==w2.id}.axis.start)
-  assertEquals(Point2(3.0,0.0),b.snapshot().project.joins.single().point)
+  val moved=b.snapshot().project
+  assertEquals(Point2(1.0,0.0),moved.walls.single{it.id==w1.id}.axis.start)
+  assertEquals(Point2(3.0,0.0),moved.walls.single{it.id==w1.id}.axis.end)
+  assertEquals(w2.axis,moved.walls.single{it.id==w2.id}.axis)
+  assertTrue(moved.joins.isEmpty())
+  assertTrue(b.undo() is CommandResult.Committed)
+  assertEquals(p.walls,b.snapshot().project.walls);assertEquals(listOf(join),b.snapshot().project.joins)
+  assertTrue(b.redo() is CommandResult.Committed)
+  assertEquals(w2.axis,b.snapshot().project.walls.single{it.id==w2.id}.axis)
+  assertTrue(b.snapshot().project.joins.isEmpty())
+ }
+ @Test fun createWallJoinMutationRequiresMatchingEndpointsAndIsUndoable(){
+  val w1=WallElement(ModelId("w1"),levelId=lvl,axis=WallAxis(Point2(0.0,0.0),Point2(2.0,0.0)),heightMeters=2.7,thicknessMeters=.2)
+  val w2=WallElement(ModelId("w2"),levelId=lvl,axis=WallAxis(Point2(2.0,0.0),Point2(2.0,2.0)),heightMeters=2.7,thicknessMeters=.2)
+  val p=Project(name="corner",levels=listOf(Level(lvl,"L",0.0)),elements=listOf(w1,w2))
+  val join=WallJoin(ModelId("j"),w1.id,true,w2.id,false,Point2(2.0,0.0));val b=CommandBus(p)
+  assertTrue(b.execute(CreateWallJoinMutation(join)) is CommandResult.Committed)
+  assertEquals(listOf(join),b.snapshot().project.joins)
+  assertTrue(b.undo() is CommandResult.Committed);assertTrue(b.snapshot().project.joins.isEmpty())
+  assertTrue(b.redo() is CommandResult.Committed);assertEquals(listOf(join),b.snapshot().project.joins)
+  val before=b.snapshot()
+  assertTrue(b.execute(CreateWallJoinMutation(join.copy(id=ModelId("duplicate")))) is CommandResult.Rejected)
+  assertEquals(before.project,b.snapshot().project)
+  assertTrue(b.execute(CreateWallJoinMutation(join.copy(id=ModelId("bad"),point=Point2(2.0,.01)))) is CommandResult.Rejected)
+  assertEquals(before.project,b.snapshot().project)
  }
  @Test fun crossLevelJoinRejectedWithoutMutation(){
   val upper=ModelId("upper")
