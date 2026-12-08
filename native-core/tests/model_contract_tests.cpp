@@ -230,7 +230,7 @@ void explicitDetachPreservesNeighborAxes(){
  assert(redone->joins.size()==2&&find(*redone,"bottom").axis.length().value==4.0);
  for(const char*id:{"right","top","left"}){assert(find(*redone,id).axis.start==find(*before,id).axis.start);assert(find(*redone,id).axis.end==find(*before,id).axis.end);}
 }
-void connectedWallMovePreservesSquareNodeIdsAndAxisLengths(){
+void connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds(){
  Project p{ModelId{"connected-room"},"Connected room",{},{},{},{},{} ,{}};
  const ModelId level{"L"};p.levels.push_back(Level{level,"Ground",Meters{0},Meters{3}});
  auto wall=[&](const char*id,Point2 a,Point2 b){return Wall{ModelId{id},WallAxis{a,b},Meters{2.7},Meters{.2},level};};
@@ -244,6 +244,42 @@ void connectedWallMovePreservesSquareNodeIdsAndAxisLengths(){
   WallJoin{ModelId{"j-tl"},ModelId{"top"},true,ModelId{"left"},false,Point2{Meters{0},Meters{4}}},
   WallJoin{ModelId{"j-bl"},ModelId{"left"},true,ModelId{"bottom"},false,Point2{Meters{0},Meters{0}}}
  };
+ CommandBus bus(p);for(const auto&join:corners)assert(bus.execute(commands::createWallJoin(join)).ok());
+ assert(bus.execute(commands::moveWall(ModelId{"bottom"},Point2{Meters{0},Meters{-1}})).ok());
+ const Project&after=*bus.snapshot()->project;
+ auto find=[&](const char*id)->const Wall&{auto it=std::find_if(after.walls.begin(),after.walls.end(),[&](const Wall&w){return w.id.value==id;});assert(it!=after.walls.end());return *it;};
+ assert(find("bottom").axis.length().value==4.0);
+ assert(find("right").axis.length().value==5.0&&find("left").axis.length().value==5.0);
+ assert(find("top").axis.length().value==4.0&&after.joins.size()==4);
+ assert((find("bottom").axis.start==Point2{Meters{0},Meters{-1}}));
+ assert((find("bottom").axis.end==Point2{Meters{4},Meters{-1}}));
+ assert((find("right").axis.start==Point2{Meters{4},Meters{-1}}));
+ assert((find("left").axis.end==Point2{Meters{0},Meters{-1}}));
+ assert(validate(after).empty());
+ const auto graph=build_wall_topology_graph(after,1e-6);assert(graph.issues.empty());assert(graph.nodes.size()==4&&graph.edges.size()==4);
+ struct CornerExpectation{Point2 point;std::vector<std::string> walls;};
+ const std::vector<CornerExpectation> expected{
+  {Point2{Meters{0},Meters{-1}},{"bottom","left"}},
+  {Point2{Meters{4},Meters{-1}},{"bottom","right"}},
+  {Point2{Meters{4},Meters{4}},{"right","top"}},
+  {Point2{Meters{0},Meters{4}},{"top","left"}}
+ };
+ std::set<std::string> nodeIds;
+ for(const auto&corner:expected){
+  auto node=std::find_if(graph.nodes.begin(),graph.nodes.end(),[&](const TopologyNode&n){return n.point==corner.point;});
+  assert(node!=graph.nodes.end()&&node->id.valid()&&node->degree==2&&node->wallIds.size()==2);
+  std::vector<std::string> actualWalls;for(const auto&id:node->wallIds)actualWalls.push_back(id.value);
+  auto expectedWalls=corner.walls;std::sort(actualWalls.begin(),actualWalls.end());std::sort(expectedWalls.begin(),expectedWalls.end());
+  assert(actualWalls==expectedWalls);
+  std::size_t incidentEdges=0;
+  for(const auto&edge:graph.edges)if(edge.startNodeId==node->id||edge.endNodeId==node->id){
+   ++incidentEdges;assert(std::find(expectedWalls.begin(),expectedWalls.end(),edge.wallId.value)!=expectedWalls.end());
+  }
+  assert(incidentEdges==2);
+  assert(nodeIds.insert(node->id.value).second);
+ }
+ assert(nodeIds.size()==4);
+};
  CommandBus bus(p);for(const auto&join:corners)assert(bus.execute(commands::createWallJoin(join)).ok());
  assert(bus.execute(commands::moveWall(ModelId{"bottom"},Point2{Meters{0},Meters{-1}})).ok());
  const Project&after=*bus.snapshot()->project;
@@ -316,4 +352,4 @@ void persistentJoinFiniteAxisToleranceIsMeasuredInMeters(){
  const auto issues=validate(outside);
  assert(std::any_of(issues.begin(),issues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;}));
 }
-int main(){persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedWallMovePreservesSquareNodeIdsAndAxisLengths();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
+int main(){persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
