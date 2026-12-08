@@ -6,10 +6,7 @@ import org.json.JSONObject
 import org.junit.Test
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.resetMain
 import java.util.concurrent.CountDownLatch
@@ -59,7 +56,7 @@ class NativeEditorViewModelTest {
  private class FakeEngine:NativeEditorEngine {
   var next=1L;var destroyed=0;var revision=1L;var gesture:String?=null
   var model=Model();val undo=mutableListOf<Model>();val redo=mutableListOf<Model>();val commands=mutableListOf<String>()
-  var snapshotCallCount=0;var snapshotEntered:CountDownLatch?=null;var snapshotRelease:CountDownLatch?=null;var snapshotFirstCompleted:CountDownLatch?=null;var snapshotCompleted:CountDownLatch?=null;var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var failMoveWallDispatch=false;var failGestureCommit=false;var failGestureCancel=false;var topologyRevisionOffset=0L;val initialIdentities=mutableListOf<Pair<String,String>>()
+  var snapshotCallCount=0;var snapshotEntered:CountDownLatch?=null;var snapshotRelease:CountDownLatch?=null;var snapshotCompleted:CountDownLatch?=null;var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var failMoveWallDispatch=false;var failGestureCommit=false;var failGestureCancel=false;var topologyRevisionOffset=0L;val initialIdentities=mutableListOf<Pair<String,String>>()
   private fun copy(m:Model)=Model(m.levels.toMutableList(),m.walls.toMutableList(),m.openings.toMutableMap(),m.catalogs.toMutableList())
   private fun id(j:String)=JSONObject(j).optString("id")
   private fun field(j:String,k:String)=JSONObject(j).optString(k)
@@ -117,7 +114,7 @@ class NativeEditorViewModelTest {
   }
   override fun snapshot(handle:Long):String {
    snapshotCallCount++
-   if(snapshotCallCount==1){snapshotEntered?.countDown();snapshotRelease?.await(5,TimeUnit.SECONDS);snapshotFirstCompleted?.countDown()}
+   if(snapshotCallCount==1){snapshotEntered?.countDown();snapshotRelease?.await(5,TimeUnit.SECONDS)}
    snapshotCompleted?.countDown()
    val elements=model.openings.entries.joinToString(","){(id,value)->
     """{"hostWallId":"${value.first}","id":"$id","kind":"opening","openingKind":"${value.second}"}"""
@@ -129,26 +126,22 @@ class NativeEditorViewModelTest {
   override fun cancelGesture(handle:Long,id:String):Boolean{if(failGestureCancel)return false;val ok=gesture==id;if(ok)gesture=null;return ok}
  }
  @OptIn(ExperimentalCoroutinesApi::class)
- @Test fun snapshotExportAndProjectImportRequestsAreQueuedInsteadOfDropped()=runTest{
-  val mainDispatcher=StandardTestDispatcher(testScheduler);Dispatchers.setMain(mainDispatcher)
-  val release=CountDownLatch(1);val entered=CountDownLatch(1);val firstCompleted=CountDownLatch(1);val completed=CountDownLatch(2)
+ @Test fun snapshotExportAndProjectImportRequestsAreQueuedInsteadOfDropped()=runBlocking{
+  Dispatchers.setMain(Dispatchers.Unconfined)
+  val release=CountDownLatch(1);val entered=CountDownLatch(1);val completed=CountDownLatch(2);val callbacks=CountDownLatch(2)
   var vm:NativeEditorViewModel?=null
   try{
    val engine=FakeEngine();vm=NativeEditorViewModel(engine);vm.resetProject("queue-project","Queue Project")
-   engine.snapshotCallCount=0;engine.snapshotEntered=entered;engine.snapshotRelease=release;engine.snapshotFirstCompleted=firstCompleted;engine.snapshotCompleted=completed
+   engine.snapshotCallCount=0;engine.snapshotEntered=entered;engine.snapshotRelease=release;engine.snapshotCompleted=completed
    var exportResult:Result<String>?=null;var importResult:Boolean?=null
-   vm.exportProjectSnapshotAsync{exportResult=it}
-   runCurrent()
-   withContext(Dispatchers.IO){assertTrue(entered.await(3,TimeUnit.SECONDS))}
+   vm.exportProjectSnapshotAsync{exportResult=it;callbacks.countDown()}
+   assertTrue(entered.await(3,TimeUnit.SECONDS))
    val json="""{"schemaVersion":1,"projectId":"restored-project","name":"Restored","levels":[{"id":"level-a","name":"Ground","elevationMeters":0,"heightMeters":3}],"joins":[],"elements":[{"kind":"wall","id":"wall-a","levelId":"level-a","axis":{"start":{"xMeters":0,"yMeters":0},"end":{"xMeters":4,"yMeters":0}},"heightMeters":3,"thicknessMeters":0.2},{"kind":"opening","id":"opening-a","hostWallId":"wall-a","openingKind":"DOOR"},{"kind":"catalogInstance","id":"catalog-a"}]}"""
-   vm.openProjectSnapshotAsync(json){importResult=it}
-   runCurrent()
+   vm.openProjectSnapshotAsync(json){importResult=it;callbacks.countDown()}
    assertTrue(vm.state.value.isExporting);assertTrue(vm.state.value.isImporting)
    release.countDown()
-   withContext(Dispatchers.IO){assertTrue(firstCompleted.await(5,TimeUnit.SECONDS))}
-   runCurrent()
-   withContext(Dispatchers.IO){assertTrue(completed.await(5,TimeUnit.SECONDS))}
-   runCurrent()
+   assertTrue(completed.await(5,TimeUnit.SECONDS))
+   assertTrue(callbacks.await(5,TimeUnit.SECONDS))
    assertNotNull(exportResult);assertTrue(exportResult!!.isSuccess)
    assertEquals(true,importResult);assertEquals(json,engine.importedSnapshot)
    assertFalse(vm.state.value.isExporting);assertFalse(vm.state.value.isImporting)
