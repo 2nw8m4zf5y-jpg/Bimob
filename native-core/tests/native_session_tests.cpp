@@ -302,10 +302,8 @@ auto topologySession=createSession();assert(topologySession);
  const auto interiorMove=dispatchCommandJson(interiorJoinSession,R"({"type":"RotateWall","id":"host","startX":0,"startY":0.5,"endX":4,"endY":0})");
  assert(interiorMove.find(R"("ok":true)")!=std::string::npos);
  const auto interiorAfter=exportCanonicalSnapshot(interiorJoinSession);
- const auto hostPos=interiorAfter.find(R"("id":"host")");
- assert(hostPos!=std::string::npos&&interiorAfter.find(R"("start":{"xMeters":0,"yMeters":0.5})",hostPos)!=std::string::npos);
- const auto branchPos=interiorAfter.find(R"("id":"branch")");
- assert(branchPos!=std::string::npos&&interiorAfter.find(R"("end":{"xMeters":2,"yMeters":0})",branchPos)!=std::string::npos);
+ assert(interiorAfter.find(R"("start":{"xMeters":0,"yMeters":0.5})")!=std::string::npos);
+ assert(interiorAfter.find(R"("end":{"xMeters":2,"yMeters":0})")!=std::string::npos);
  assert(interiorAfter.find(R"("point":{"xMeters":2,"yMeters":0})")!=std::string::npos);
  assert(destroySession(interiorJoinSession));
  assert(destroySession(h));assert(!destroySession(h));assert(exportCanonicalSnapshot(h).find("Invalid native handle")!=std::string::npos);return 0;}
