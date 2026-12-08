@@ -75,6 +75,8 @@ data class MoveWallEndpointMutation(val wallId:ModelId,val movedStart:Boolean,va
  override val label="Move wall endpoint"
  override fun apply(before:Project):Project {
   require(point.xMeters.isFinite()&&point.yMeters.isFinite()){"Endpoint coordinates must be finite."}
+  val invalidPersistentJoin=ModelValidator.validate(before).firstOrNull{it.code=="wall.join.endpoint.mismatch"}
+  require(invalidPersistentJoin==null){invalidPersistentJoin?.message?:"Persistent wall join is invalid."}
   val wall=before.elements.filterIsInstance<WallElement>().firstOrNull{it.id==wallId}?:error("Wall does not exist: ${wallId.value}")
   val affectedAxes=mutableMapOf<ModelId,WallAxis>()
   affectedAxes[wallId]=if(movedStart)wall.axis.copy(start=point)else wall.axis.copy(end=point)
