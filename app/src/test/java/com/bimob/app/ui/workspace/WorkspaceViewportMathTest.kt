@@ -225,5 +225,18 @@ class WorkspaceViewportMathTest {
   assertEquals(EditorSelection(EditorElementKind.WALL,"w1"),hitTestTypedGeometry(screenOffset,geometry(),IntSize(800,600),camera.zoom,Offset(camera.panX,camera.panY),24f))
  }
 
+ @Test fun finalPointerUpPositionIsResolvedAndItsSnapDeltaIsApplied(){
+  val previousSnap=WorkspaceSnapResult(Vec2(1.0,.1),WorkspaceSnapKind.EDGE,"w1")
+  val state=WorkspaceDragSnapState(Vec2(1.0,.1),previousSnap)
+  val finalRaw=Vec2(2.02,.16)
+  val update=updateWorkspaceDragSnap(state,finalRaw,geometry(),100f,12f,12f,6f,true)
+  assertEquals(WorkspaceSnapKind.EDGE,update.resolved.kind)
+  assertEquals("w1",update.resolved.wallId)
+  assertEquals(2.02,update.resolved.point.x,1e-9)
+  assertEquals(.1,update.resolved.point.y,1e-9)
+  assertEquals(Vec2(1.02,0.0),update.delta)
+  assertEquals(update.resolved.point,update.state.lastResolvedPoint)
+ }
+
 }
 
