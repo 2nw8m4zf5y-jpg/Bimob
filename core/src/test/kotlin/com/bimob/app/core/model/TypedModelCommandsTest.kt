@@ -56,7 +56,7 @@ class TypedModelCommandsTest {
   assertEquals(p.walls,b.snapshot().project.walls);assertEquals(listOf(join),b.snapshot().project.joins)
   assertTrue(b.redo() is CommandResult.Committed)
   assertEquals(Point2(2.0,1.0),b.snapshot().project.walls.single{it.id==w2.id}.axis.start)
-  assertEquals(listOf(join),b.snapshot().project.joins)
+  assertEquals(listOf(join.copy(point=Point2(2.0,1.0))),b.snapshot().project.joins)
  }
  @Test fun movingOneRoomWallKeepsItsAxisAndExtendsTwoAdjacentAxes(){
   val bottom=WallElement(ModelId("bottom"),levelId=lvl,axis=WallAxis(Point2(0.0,0.0),Point2(4.0,0.0)),heightMeters=2.7,thicknessMeters=.2)
@@ -78,7 +78,7 @@ class TypedModelCommandsTest {
   val w2=WallElement(ModelId("w2"),levelId=lvl,axis=WallAxis(Point2(2.0,0.0),Point2(2.0,2.0)),heightMeters=2.7,thicknessMeters=.2)
   val join=WallJoin(ModelId("j"),w1.id,true,w2.id,false,Point2(2.0,0.0))
   val p=Project(name="detach",levels=listOf(Level(lvl,"L",0.0)),elements=listOf(w1,w2),joins=listOf(join));val bus=CommandBus(p)
-  assertTrue(bus.execute(DetachWallCommand(w1.id)) is CommandResult.Committed);assertTrue(bus.execute(MoveWallCommand(w1.id,1.0,0.0)) is CommandResult.Committed)
+  assertTrue(bus.execute(DetachWallCommand(w1.id)) is CommandResult.Committed);assertEquals(2,bus.snapshot().project.detachedWallEndpoints.size);assertTrue(bus.execute(MoveWallCommand(w1.id,1.0,0.0)) is CommandResult.Committed)
   val moved=bus.snapshot().project;assertEquals(w2.axis,moved.walls.single{it.id==w2.id}.axis);assertTrue(moved.joins.isEmpty())
  }
  @Test fun createWallJoinMutationRequiresMatchingEndpointsAndIsUndoable(){

@@ -124,7 +124,3 @@ data class DeleteWallJoinMutation(val joinId:ModelId):ModelMutation {
   return before.copy(joins=before.joins.filterNot{it.id==joinId},detachedWallEndpoints=markers.distinct())
  }
 }
-data class DeleteWallJoinMutation(val joinId:ModelId):ModelMutation {
- override val label="Delete wall join"
- override fun apply(before:Project):Project {require(before.joins.any{it.id==joinId}){"Wall join does not exist: ${joinId.value}"};return before.copy(joins=before.joins.filterNot{it.id==joinId})}
-}

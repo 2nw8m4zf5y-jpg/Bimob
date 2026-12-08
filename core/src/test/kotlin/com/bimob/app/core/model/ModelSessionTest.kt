@@ -121,7 +121,7 @@ class ModelSessionTest {
         assertEquals(0.0, session.snapshot().walls.single().startX, 0.0)
     }
 
-    @Test fun seededRotatedRoomMovesPreserveUnselectedCanonicalAxes() {
+    @Test fun seededRotatedRoomExplicitDetachPreservesUnselectedCanonicalAxes() {
         val random = kotlin.random.Random(0x1228)
         repeat(200) { case ->
             try {
@@ -156,7 +156,8 @@ class ModelSessionTest {
                 val selected = random.nextInt(4)
                 val dx = random.nextDouble() * 6.0 - 3.0
                 val dy = random.nextDouble() * 6.0 - 3.0
-                val after = MoveWallCommand(ModelId("w$selected"), dx, dy).apply(before)
+                val detached = DetachWallCommand(ModelId("w$selected")).apply(before)
+                val after = MoveWallCommand(ModelId("w$selected"), dx, dy).apply(detached)
                 val moved = after.elements.filterIsInstance<WallElement>().associateBy { it.id }
                 val original = walls.associateBy { it.id }
                 for (index in 0 until 4) {
@@ -175,6 +176,7 @@ class ModelSessionTest {
                     assertEquals(expected.thicknessMeters, actual.thicknessMeters, 0.0)
                 }
                 assertEquals(2, after.joins.size)
+                assertEquals(2,after.detachedWallEndpoints.size)
                 assertTrue(after.joins.none { it.wallA == ModelId("w$selected") || it.wallB == ModelId("w$selected") })
             } catch (failure: AssertionError) {
                 throw AssertionError("seed=0x1228 case=$case", failure)
