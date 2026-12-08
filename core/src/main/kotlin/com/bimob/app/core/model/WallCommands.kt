@@ -65,7 +65,8 @@ data class DetachWallCommand(val wallId:ModelId):ModelMutation{
  override val label="Detach wall"
  override fun apply(before:Project):Project{
   require(before.elements.any{it is WallElement&&it.id==wallId}){"Wall does not exist: ${wallId.value}"}
-  return before.copy(joins=before.joins.filterNot{it.wallA==wallId||it.wallB==wallId})
+  val markers=(before.detachedWallEndpoints+WallEndpointDetach(wallId,false)+WallEndpointDetach(wallId,true)).distinct()
+  return before.copy(joins=before.joins.filterNot{it.wallA==wallId||it.wallB==wallId},detachedWallEndpoints=markers)
  }
 }
 
@@ -87,7 +88,8 @@ data class DeleteWallCommand(val wallId: ModelId) : ModelMutation {
             },
             // Joins are project relations, not wall-owned child elements. Remove every
             // relation touching the deleted wall in the same candidate transaction.
-            joins = before.joins.filterNot { it.wallA == wallId || it.wallB == wallId }
+            joins = before.joins.filterNot { it.wallA == wallId || it.wallB == wallId },
+            detachedWallEndpoints = before.detachedWallEndpoints.filterNot { it.wallId == wallId }
         )
     }
 }

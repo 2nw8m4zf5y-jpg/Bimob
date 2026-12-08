@@ -17,7 +17,7 @@ data class CreateWallJoinMutation(val join:WallJoin):ModelMutation {
   fun close(p:Point2,q:Point2)=kotlin.math.hypot(p.xMeters-q.xMeters,p.yMeters-q.yMeters)<=1e-6
   require(close(expectedA,join.point)&&close(expectedB,join.point)){"Persistent corner join requires matching wall endpoints."}
   require(before.joins.none{((it.wallA==join.wallA&&it.wallB==join.wallB)||(it.wallA==join.wallB&&it.wallB==join.wallA))&&close(it.point,join.point)}){"Duplicate wall join relation."}
-  return before.copy(joins=before.joins+join)
+  return before.copy(joins=before.joins+join,detachedWallEndpoints=before.detachedWallEndpoints.filterNot{(it.wallId==join.wallA&&it.atEnd==join.endA)||(it.wallId==join.wallB&&it.atEnd==join.endB)})
  }
 }
 data class UpdateWallMutation(val wall:Wall):ModelMutation {
@@ -42,7 +42,7 @@ data class ResizeWallMutation(val wallId: ModelId,val targetLengthMeters:Double)
   val endpointChanged=kotlin.math.hypot(axis.end.xMeters-movedEnd.xMeters,axis.end.yMeters-movedEnd.yMeters)>1e-12
   fun atMovedEnd(p:Point2)=kotlin.math.hypot(p.xMeters-movedEnd.xMeters,p.yMeters-movedEnd.yMeters)<=1e-6
   val joins=if(endpointChanged)before.joins.filterNot{(it.wallA==wallId&&it.endA&&atMovedEnd(it.point))||(it.wallB==wallId&&it.endB&&atMovedEnd(it.point))}else before.joins
-  return before.copy(elements=before.elements.map{if(it.id==wallId)w.copy(axis=axis)else it},joins=joins)
+  return before.copy(elements=before.elements.map{if(it.id==wallId)w.copy(axis=axis)else it},joins=joins,detachedWallEndpoints=if(endpointChanged)(before.detachedWallEndpoints+WallEndpointDetach(wallId,true)).distinct()else before.detachedWallEndpoints)
  }
 }
 data class CreateOpeningMutation(val opening:Opening):ModelMutation {
@@ -112,6 +112,18 @@ data class MoveWallEndpointMutation(val wallId:ModelId,val movedStart:Boolean,va
 }
 
 /** Removes a topology connection without changing either wall's geometric endpoints. */
+data class DeleteWallJoinMutation(val joinId:ModelId):ModelMutation {
+ override val label="Delete wall join"
+ override fun apply(before:Project):Project {
+  val join=before.joins.firstOrNull{it.id==joinId}?:error("Wall join does not exist: ${joinId.value}")
+  val wallA=before.walls.firstOrNull{it.id==join.wallA};val wallB=before.walls.firstOrNull{it.id==join.wallB}
+  val markers=before.detachedWallEndpoints.toMutableList()
+  fun close(a:Point2,b:Point2)=kotlin.math.hypot(a.xMeters-b.xMeters,a.yMeters-b.yMeters)<=1e-6
+  if(wallA!=null){if(close(wallA.axis.start,join.point))markers+=WallEndpointDetach(join.wallA,false);if(close(wallA.axis.end,join.point))markers+=WallEndpointDetach(join.wallA,true)}
+  if(wallB!=null){if(close(wallB.axis.start,join.point))markers+=WallEndpointDetach(join.wallB,false);if(close(wallB.axis.end,join.point))markers+=WallEndpointDetach(join.wallB,true)}
+  return before.copy(joins=before.joins.filterNot{it.id==joinId},detachedWallEndpoints=markers.distinct())
+ }
+}
 data class DeleteWallJoinMutation(val joinId:ModelId):ModelMutation {
  override val label="Delete wall join"
  override fun apply(before:Project):Project {require(before.joins.any{it.id==joinId}){"Wall join does not exist: ${joinId.value}"};return before.copy(joins=before.joins.filterNot{it.id==joinId})}

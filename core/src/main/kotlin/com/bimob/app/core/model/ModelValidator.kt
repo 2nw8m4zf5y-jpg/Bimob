@@ -79,6 +79,12 @@ object ModelValidator {
 
         val wallsById = project.elements.filterIsInstance<WallElement>().associateBy { it.id }
         val wallIds = wallsById.keys
+        val detachedKeys=mutableSetOf<Pair<ModelId,Boolean>>()
+        project.detachedWallEndpoints.forEach { detached ->
+            if(detached.wallId !in wallIds) error("wall.endpoint.detach.wall_missing","Detached endpoint references a missing wall.",detached.wallId)
+            if(!detachedKeys.add(detached.wallId to detached.atEnd)) error("wall.endpoint.detach.duplicate","Detached endpoint marker must be unique.",detached.wallId)
+        }
+
         project.joins.forEach { join ->
             if (join.wallA !in wallIds) error("wall.join.wall_a.missing", "Join references wall A that does not exist.", join.id)
             if (join.wallB !in wallIds) error("wall.join.wall_b.missing", "Join references wall B that does not exist.", join.id)
