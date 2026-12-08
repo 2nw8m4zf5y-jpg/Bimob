@@ -94,6 +94,14 @@ class WorkspaceViewportMathTest {
   assertEquals(currentX,400f+after.panX+worldX*after.zoom,.001f)
   assertEquals(currentY,300f+after.panY-worldY*after.zoom,.001f)
  }
+ @Test fun snapHysteresisKeepsActiveWallUntilReleaseRadius(){
+  val previous=WorkspaceSnapResult(Vec2(2.0,.1),WorkspaceSnapKind.EDGE,"w1")
+  val held=snapWorkspaceCandidate(Vec2(2.0,.35),geometry(),100f,22f,12f,previous,6f)
+  assertEquals(WorkspaceSnapKind.EDGE,held.kind);assertEquals("w1",held.wallId)
+  assertEquals(.1,held.point.y,1e-9)
+  val released=snapWorkspaceCandidate(Vec2(2.0,.39),geometry(),100f,22f,12f,held,6f)
+  assertEquals(WorkspaceSnapKind.NONE,released.kind)
+ }
  @Test fun endpointPriorityRadiusIsIndependentFromSnapAcquisitionRadius(){
   val raw=Vec2(.08,.02)
   val endpointPriority=snapWorkspaceCandidate(raw,geometry(),100f,22f,12f)

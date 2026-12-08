@@ -15,13 +15,41 @@ private data class SnapCandidate(val point: Vec2, val kind: WorkspaceSnapKind, v
  * by distance; endpoints receive priority only inside a 12px endpoint zone. Stable IDs break ties.
  * This is a UI acquisition policy, not a geometric tolerance or a wall-thickness rule.
  */
-internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f): WorkspaceSnapResult {
+internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f, previousSnap: WorkspaceSnapResult? = null, hysteresisPx: Float = 6f): WorkspaceSnapResult {
     if (geometry == null || !zoomPxPerMeter.isFinite() || zoomPxPerMeter <= 0f ||
-        !thresholdPx.isFinite() || thresholdPx <= 0f || !endpointPriorityRadiusPx.isFinite() || endpointPriorityRadiusPx <= 0f || !raw.x.isFinite() || !raw.y.isFinite()) {
+        !thresholdPx.isFinite() || thresholdPx <= 0f || !endpointPriorityRadiusPx.isFinite() || endpointPriorityRadiusPx <= 0f || !hysteresisPx.isFinite() || hysteresisPx < 0f || !raw.x.isFinite() || !raw.y.isFinite()) {
         return WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
     }
     val limit = thresholdPx.toDouble()
     val zoom = zoomPxPerMeter.toDouble()
+    // Drag-only hysteresis: retain the active wall/endpoint up to threshold+hysteresis.
+    // The target is recomputed on that wall; stale or deleted targets are not retained.
+    previousSnap?.takeIf { it.kind != WorkspaceSnapKind.NONE && it.wallId != null }?.let { previous ->
+        val wall = geometry.walls.firstOrNull { it.id == previous.wallId }
+        if (wall != null) {
+            val releaseLimit = limit + hysteresisPx.toDouble()
+            if (previous.kind == WorkspaceSnapKind.ENDPOINT) {
+                val endpoint = listOf(wall.axisStart, wall.axisEnd).firstOrNull {
+                    hypot(it.x - previous.point.x, it.y - previous.point.y) <= 1e-6
+                }
+                if (endpoint != null && hypot(raw.x - endpoint.x, raw.y - endpoint.y) * zoom <= releaseLimit) {
+                    return WorkspaceSnapResult(endpoint, WorkspaceSnapKind.ENDPOINT, wall.id)
+                }
+            } else if (previous.kind == WorkspaceSnapKind.EDGE) {
+                val a = wall.axisStart; val b = wall.axisEnd
+                val dx = b.x - a.x; val dy = b.y - a.y; val lengthSquared = dx * dx + dy * dy
+                if (lengthSquared > 1e-18 && lengthSquared.isFinite()) {
+                    val t = ((raw.x - a.x) * dx + (raw.y - a.y) * dy) / lengthSquared
+                    if (t.isFinite() && t in 0.0..1.0) {
+                        val projected = Vec2(a.x + t * dx, a.y + t * dy)
+                        if (hypot(raw.x - projected.x, raw.y - projected.y) * zoom <= releaseLimit) {
+                            return WorkspaceSnapResult(projected, WorkspaceSnapKind.EDGE, wall.id)
+                        }
+                    }
+                }
+            }
+        }
+    }
     val candidates = ArrayList<SnapCandidate>()
     geometry.walls.forEach { wall ->
         val a = wall.axisStart
