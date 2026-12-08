@@ -19,7 +19,7 @@ private data class SnapCandidate(val point: Vec2, val kind: WorkspaceSnapKind, v
  * A farther endpoint cannot win when its distance exceeds the nearest segment projection by
  * more than the tie threshold. This is a UI acquisition policy, not geometric tolerance.
  */
-internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f, previousSnap: WorkspaceSnapResult? = null, hysteresisPx: Float = 6f, excludeWallId: String? = null): WorkspaceSnapResult {
+internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxPerMeter: Float, thresholdPx: Float, endpointPriorityRadiusPx: Float = 12f, previousSnap: WorkspaceSnapResult? = null, hysteresisPx: Float = 6f, excludeWallId: String? = null, currentLevelId: String? = null): WorkspaceSnapResult {
     if (geometry == null || !zoomPxPerMeter.isFinite() || zoomPxPerMeter <= 0f ||
         !thresholdPx.isFinite() || thresholdPx <= 0f || !endpointPriorityRadiusPx.isFinite() || endpointPriorityRadiusPx <= 0f || !hysteresisPx.isFinite() || hysteresisPx < 0f || !raw.x.isFinite() || !raw.y.isFinite()) {
         return WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
@@ -30,7 +30,7 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
     // The target is recomputed on that wall; stale or deleted targets are not retained.
     previousSnap?.takeIf { it.kind != WorkspaceSnapKind.NONE && it.wallId != null && it.wallId != excludeWallId }?.let { previous ->
         val wall = geometry.walls.firstOrNull { it.id == previous.wallId }
-        if (wall != null) {
+        if (wall != null && (currentLevelId == null || wall.levelId == currentLevelId)) {
             val releaseLimit = limit + hysteresisPx.toDouble()
             if (previous.kind == WorkspaceSnapKind.ENDPOINT) {
                 val endpoint = listOf(wall.axisStart, wall.axisEnd).firstOrNull {
@@ -57,6 +57,7 @@ internal fun snapWorkspaceCandidate(raw: Vec2, geometry: TypedGeometry?, zoomPxP
     val candidates = ArrayList<SnapCandidate>()
     geometry.walls.forEach { wall ->
         if (wall.id == excludeWallId) return@forEach
+        if (currentLevelId != null && wall.levelId != currentLevelId) return@forEach
         val a = wall.axisStart
         val b = wall.axisEnd
         val dx = b.x - a.x
@@ -186,12 +187,14 @@ internal fun updateWorkspaceDragSnap(
     thresholdPx: Float,
     endpointPriorityRadiusPx: Float,
     hysteresisPx: Float,
-    snapEnabled: Boolean
+    snapEnabled: Boolean,
+    currentLevelId: String? = null
 ): WorkspaceDragSnapUpdate {
     val resolved = if (snapEnabled) {
         snapWorkspaceCandidate(
             raw, geometry, zoomPxPerMeter, thresholdPx, endpointPriorityRadiusPx,
-            state.previousSnap, hysteresisPx, state.excludeWallId
+            previousSnap = state.previousSnap, hysteresisPx = hysteresisPx,
+            excludeWallId = state.excludeWallId, currentLevelId = currentLevelId
         )
     } else {
         WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
