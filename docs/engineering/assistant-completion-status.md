@@ -1025,3 +1025,8 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 
 - Added `shouldApplyWorldDragDelta` with a 1e-9m default epsilon and regression for zero, sub-epsilon, and meaningful deltas. Active MOVE dispatch now avoids sending zero/near-zero resolved delta to Native Core, preventing a no-motion drag event from detaching wall joins.
 - TESTS: WRITTEN / NOT EXECUTED until exact final SHA CI.
+
+
+### REC-1156-07 test source check
+
+- Static source review found the newly added zero/sub-epsilon delta regression used `assertFalse` without importing it in `WorkspaceViewportMathTest.kt`. Added the explicit JUnit import before exact-head CI completion. No production behavior changed in this correction.
