@@ -298,14 +298,14 @@ auto topologySession=createSession();assert(topologySession);
 
  auto interiorJoinSession=createSession();assert(interiorJoinSession);
  const char* interiorJoinSnapshot=R"json({"schemaVersion":1,"projectId":"interior-project","name":"Interior","levels":[{"id":"level","name":"Ground","elevationMeters":0,"heightMeters":3}],"joins":[{"id":"interior-join","wallA":"host","endA":false,"wallB":"branch","endB":true,"point":{"xMeters":2,"yMeters":0}}],"elements":[{"kind":"wall","id":"host","axis":{"start":{"xMeters":0,"yMeters":0},"end":{"xMeters":4,"yMeters":0}},"heightMeters":2.7,"thicknessMeters":0.2,"levelId":"level"},{"kind":"wall","id":"branch","axis":{"start":{"xMeters":2,"yMeters":1},"end":{"xMeters":2,"yMeters":0}},"heightMeters":2.7,"thicknessMeters":0.2,"levelId":"level"}]})json";
- assert(importCanonicalSnapshot(interiorJoinSession,interiorJoinSnapshot).find("\\"ok\\":true")!=std::string::npos);
+ assert(importCanonicalSnapshot(interiorJoinSession,interiorJoinSnapshot).find(R"("ok":true)")!=std::string::npos);
  const auto interiorMove=dispatchCommandJson(interiorJoinSession,R"({"type":"RotateWall","id":"host","startX":0,"startY":0.5,"endX":4,"endY":0})");
- assert(interiorMove.find("\\"ok\\":true")!=std::string::npos);
+ assert(interiorMove.find(R"("ok":true)")!=std::string::npos);
  const auto interiorAfter=exportCanonicalSnapshot(interiorJoinSession);
- const auto hostPos=interiorAfter.find("\\"id\\":\\"host\\"");
- assert(hostPos!=std::string::npos&&interiorAfter.find("\\"start\\":{\\"xMeters\\":0,\\"yMeters\\":0.5}",hostPos)!=std::string::npos);
- const auto branchPos=interiorAfter.find("\\"id\\":\\"branch\\"");
- assert(branchPos!=std::string::npos&&interiorAfter.find("\\"end\\":{\\"xMeters\\":2,\\"yMeters\\":0}",branchPos)!=std::string::npos);
- assert(interiorAfter.find("\\"point\\":{\\"xMeters\\":2,\\"yMeters\\":0}")!=std::string::npos);
+ const auto hostPos=interiorAfter.find(R"("id":"host")");
+ assert(hostPos!=std::string::npos&&interiorAfter.find(R"("start":{"xMeters":0,"yMeters":0.5})",hostPos)!=std::string::npos);
+ const auto branchPos=interiorAfter.find(R"("id":"branch")");
+ assert(branchPos!=std::string::npos&&interiorAfter.find(R"("end":{"xMeters":2,"yMeters":0})",branchPos)!=std::string::npos);
+ assert(interiorAfter.find(R"("point":{"xMeters":2,"yMeters":0})")!=std::string::npos);
  assert(destroySession(interiorJoinSession));
  assert(destroySession(h));assert(!destroySession(h));assert(exportCanonicalSnapshot(h).find("Invalid native handle")!=std::string::npos);return 0;}
