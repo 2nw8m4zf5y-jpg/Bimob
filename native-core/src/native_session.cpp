@@ -92,6 +92,7 @@ std::array<Point2,4> wallFootprint(const Wall&w,const Project&p,const std::vecto
   const Point2 joint=ownAtEnd?w.axis.end:w.axis.start;
   const double dirOwnX=ownAtEnd?-ux:ux,dirOwnY=ownAtEnd?-uy:uy;
   std::vector<NeighborRay>rays;
+  const Wall*interiorHost=nullptr;bool multipleInteriorHosts=false;
   for(const auto&r:joins){
    const bool isA=r.join.wallA==w.id,isB=r.join.wallB==w.id;if(!isA&&!isB)continue;
    if(std::hypot(r.join.joint.x.value-joint.x.value,r.join.joint.y.value-joint.y.value)>jointEps)continue;
@@ -103,8 +104,9 @@ std::array<Point2,4> wallFootprint(const Wall&w,const Project&p,const std::vecto
     rays.push_back({other,dirX,dirY,std::atan2(dirY,dirX)});
    };
    if(proj>endpointEps&&proj<1-endpointEps){
-    // An interior attachment has two geometric rays. Treating it as the
-    // wall's start ray made one side of a T-junction miter incorrectly.
+    // Interior attachment: retain both host directions for the fallback,
+    // and remember the unique host for a proper butt cap at its near face.
+    if(interiorHost&&interiorHost->id!=other->id)multipleInteriorHosts=true;else interiorHost=other;
     addRay(odx/olen,ody/olen);addRay(-odx/olen,-ody/olen);
    }else{
     const bool otherAtEnd=proj>=1-endpointEps;
@@ -112,6 +114,27 @@ std::array<Point2,4> wallFootprint(const Wall&w,const Project&p,const std::vecto
    }
   }
   if(rays.empty())continue;
+  if(interiorHost&&!multipleInteriorHosts){
+   const double hdx=interiorHost->axis.end.x.value-interiorHost->axis.start.x.value;
+   const double hdy=interiorHost->axis.end.y.value-interiorHost->axis.start.y.value;
+   const double hlen=std::hypot(hdx,hdy);
+   if(std::isfinite(hlen)&&hlen>kMinWallLength){
+    const double hostNx=-hdy/hlen,hostNy=hdx/hlen;
+    const double interiorDirX=ownAtEnd?-ux:ux,interiorDirY=ownAtEnd?-uy:uy;
+    const double normalProjection=std::abs(interiorDirX*hostNx+interiorDirY*hostNy);
+    if(normalProjection>1e-9){
+     const double capDistance=(interiorHost->thickness.value*.5)/normalProjection;
+     const double capLimit=3.5*std::max(half,interiorHost->thickness.value*.5);
+     if(std::isfinite(capDistance)&&capDistance<=capLimit){
+      const Point2 cap{Meters{joint.x.value+interiorDirX*capDistance},Meters{joint.y.value+interiorDirY*capDistance}};
+      const Point2 plus{Meters{cap.x.value+nx*half},Meters{cap.y.value+ny*half}};
+      const Point2 minus{Meters{cap.x.value-nx*half},Meters{cap.y.value-ny*half}};
+      if(ownAtEnd){v[1]=plus;v[2]=minus;}else{v[0]=plus;v[3]=minus;}
+      continue;
+     }
+    }
+   }
+  }
   const double ownAngle=std::atan2(dirOwnY,dirOwnX),twoPi=2*std::acos(-1.0);
   auto ccwDelta=[&](double angle){double d=angle-ownAngle;while(d<0)d+=twoPi;while(d>=twoPi)d-=twoPi;if(d<=1e-9)d=twoPi;return d;};
   for(int baseSide:{-1,1}){
