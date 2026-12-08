@@ -281,8 +281,9 @@ class NativeEditorViewModelTest {
   assertEquals("wall",geometry.wallIds.single().substringBefore("-"))
   assertEquals(10,geometry.walls.size)
   assertTrue(geometry.walls.all{it.isFinite()})
-  val wallCommand=e.commands.last{it.contains("CreateWall")}
-  assertTrue(JSONObject(wallCommand).optString("levelId").isNotBlank())
+  val wallBatch=JSONObject(e.commands.last{it.contains("\\"type\\":\\"Batch\\"")}).getJSONArray("commands")
+  val wallCommand=(0 until wallBatch.length()).map{wallBatch.getJSONObject(it)}.first{it.optString("type")=="CreateWall"}
+  assertTrue(wallCommand.optString("levelId").isNotBlank())
   vm.close()
  }
  @Test fun wallMoveDispatchesExactlyOneNativeCommandAtCommitBoundary(){
@@ -388,7 +389,7 @@ class NativeEditorViewModelTest {
   assertEquals(1,geometry.wallIds.size)
   assertEquals(10,geometry.walls.size)
   assertTrue(geometry.walls.all{it.isFinite()})
-  assertTrue(engine.commands.any{JSONObject(it).optString("type")=="CreateWall"})
+  assertTrue(engine.commands.any{it.contains("\\"type\\":\\"CreateWall\\"")})
   val invalid=screenToWorld(Offset(Float.NaN,100f),canvas,zoom,pan)
   assertFalse(invalid.x.isFinite()||invalid.y.isFinite())
   val safe=worldToScreen(WorldPoint(Double.NaN,0.0),Size(400f,400f),zoom,pan)
