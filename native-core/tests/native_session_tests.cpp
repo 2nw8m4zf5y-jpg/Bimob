@@ -183,6 +183,7 @@ int main(){using namespace bimob::bridge;
  assert(roomCall(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomBefore);const auto roomResizeUndoGeometry=exportRenderGeometry(roomSession);assertRoomAxesEqual(roomGeometryBefore,roomResizeUndoGeometry);
  assert(roomCall(R"({"type":"Redo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomResized);const auto roomResizeRedoGeometry=exportRenderGeometry(roomSession);assertRoomAxesEqual(roomResizeGeometry,roomResizeRedoGeometry);
  assert(roomCall(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomBefore);
+ assert(roomCall(R"({"type":"DetachWall","id":"RB"})").find("\"ok\":true")!=std::string::npos);
  assert(roomCall(R"({"type":"MoveWall","id":"RB","deltaX":0,"deltaY":1})").find("\"ok\":true")!=std::string::npos);
  const auto roomMoved=exportCanonicalSnapshot(roomSession);assert(roomMoved.find("\"id\":\"RJ0\"")==std::string::npos&&roomMoved.find("\"id\":\"RJ3\"")==std::string::npos);
  assert(roomMoved.find(R"("axis":{"end":{"xMeters":4,"yMeters":1},"start":{"xMeters":0,"yMeters":1}})")!=std::string::npos);

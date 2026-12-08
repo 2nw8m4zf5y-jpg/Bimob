@@ -42,6 +42,7 @@ Mutation parseMutation(const std::string&j){
  if(type=="CreateWallJoin"){WallJoin join{id,ModelId{field(j,"wallA")},boolean(j,"endA"),ModelId{field(j,"wallB")},boolean(j,"endB"),Point2{Meters{number(j,"x")},Meters{number(j,"y")}}};return commands::createWallJoin(std::move(join));}
   if(type=="CreateWall"){const ModelId levelId{field(j,"levelId")};if(!levelId.valid())throw std::invalid_argument("CreateWall requires an active level.");const double sx=number(j,"startX"),sy=number(j,"startY"),ex=number(j,"endX"),ey=number(j,"endY");if(!std::isfinite(sx)||!std::isfinite(sy)||!std::isfinite(ex)||!std::isfinite(ey))throw std::invalid_argument("Wall coordinates must be finite.");const double length=std::hypot(ex-sx,ey-sy);if(!std::isfinite(length)||length<0.05)throw std::invalid_argument("Wall length must be at least 0.05 metres.");Wall w{id,WallAxis{{Meters{sx},Meters{sy}},{Meters{ex},Meters{ey}}},Meters{number(j,"heightMeters",2.7)},Meters{number(j,"thicknessMeters",.2)},levelId};return commands::createWall(w);}
  if(type=="MoveWall")return commands::moveWall(id,Point2{Meters{number(j,"deltaX")},Meters{number(j,"deltaY")}});
+ if(type=="DetachWall")return commands::detachWall(id);
  if(type=="ResizeWall")return commands::resizeWall(id,Meters{number(j,"lengthMeters")});
  if(type=="RotateWall"){
   return commands::batch({
