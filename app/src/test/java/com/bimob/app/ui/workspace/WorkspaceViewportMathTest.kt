@@ -108,11 +108,21 @@ class WorkspaceViewportMathTest {
   assertEquals(Vec2(.08,.1),result.point)
  }
  @Test fun endpointTieBoundaryIsStrictAtFourPixels(){
-  // Endpoint distance is 5px, nearest edge projection is 1px: exact 4px difference loses.
-  val raw=Vec2(kotlin.math.sqrt(24.0)/100.0,.09)
-  val result=snapWorkspaceCandidate(raw,geometry(),100f,24f,24f)
+  // Distances are exactly 5px to endpoint and 1px to edge: equality at +4px loses.
+  val base=geometry()
+  val axisAtZero=base.walls.single().copy(axisStart=Vec2(0.0,0.0),axisEnd=Vec2(4.0,0.0))
+  val exactGeometry=base.copy(walls=listOf(axisAtZero))
+  val raw=Vec2(kotlin.math.sqrt(24.0)/100.0,.01)
+  val result=snapWorkspaceCandidate(raw,exactGeometry,100f,24f,24f)
   assertEquals(WorkspaceSnapKind.EDGE,result.kind)
-  assertEquals(Vec2(raw.x,.1),result.point)
+  assertEquals(Vec2(raw.x,0.0),result.point)
+ }
+ @Test fun endpointTieBoundaryDistinguishesAdjacentRepresentableDistances(){
+  val justBelow=java.lang.Math.nextAfter(5.0,Double.NEGATIVE_INFINITY)
+  val justAbove=java.lang.Math.nextAfter(5.0,Double.POSITIVE_INFINITY)
+  assertTrue(endpointHasSnapPriority(justBelow,1.0,24.0))
+  assertFalse(endpointHasSnapPriority(5.0,1.0,24.0))
+  assertFalse(endpointHasSnapPriority(justAbove,1.0,24.0))
  }
  @Test fun endpointWinsWhenWithinFourPixelTie(){
   // Endpoint distance is 2px, nearest edge projection is 1px: 1px difference wins.
