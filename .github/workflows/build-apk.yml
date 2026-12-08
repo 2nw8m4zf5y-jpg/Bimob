@@ -54,7 +54,10 @@ jobs:
             if ! grep -q "Archive is not a ZIP archive" "${log}" && ! { grep -q "InstallFailedException" "${log}" && grep -q "ndk;27.0.12077973" "${log}"; }; then
               exit "${status}"
             fi
-            rm -rf "${ANDROID_SDK_ROOT}/ndk/27.0.12077973" "${ANDROID_SDK_ROOT}/.temp" "${ANDROID_SDK_ROOT}/temp"
+            sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+            if [ -n "${sdk_root}" ]; then
+              rm -rf "${sdk_root}/ndk/27.0.12077973" "${sdk_root}/.temp" "${sdk_root}/temp"
+            fi
             if [ "${attempt}" -lt 3 ]; then sleep 15; fi
           done
           exit 1
