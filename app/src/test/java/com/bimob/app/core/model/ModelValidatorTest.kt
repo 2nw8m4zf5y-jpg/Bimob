@@ -62,16 +62,26 @@ class ModelValidatorTest {
         assertTrue(ModelValidator.validate(interiorTProject()).none { it.code.startsWith("wall.join.") })
     }
 
-    @Test fun hostEndpointMoveDoesNotPropagateThroughInteriorJoin() {
+    @Test fun endpointMoveRejectsWhenInteriorJoinWouldLeaveHostAxis() {
         val project = interiorTProject()
-        val result = MoveWallEndpointMutation(ModelId("host"), true, Point2(0.0, 0.5)).apply(project)
-        val host = result.walls.single { it.id == ModelId("host") }
-        val branch = result.walls.single { it.id == ModelId("branch") }
-        assertEquals(Point2(0.0, 0.5), host.axis.start)
-        assertEquals(Point2(4.0, 0.0), host.axis.end)
-        assertEquals(Point2(2.0, 1.0), branch.axis.start)
-        assertEquals(Point2(2.0, 0.0), branch.axis.end)
-        assertEquals(Point2(2.0, 0.0), result.joins.single().point)
+        var rejected = false
+        try {
+            MoveWallEndpointMutation(ModelId("host"), true, Point2(0.0, 0.5)).apply(project)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+        assertEquals(Point2(0.0, 0.0), project.walls.single { it.id == ModelId("host") }.axis.start)
+        assertEquals(Point2(2.0, 0.0), project.walls.single { it.id == ModelId("branch") }.axis.end)
+        assertEquals(Point2(2.0, 0.0), project.joins.single().point)
+    }
+
+    @Test fun reportsInteriorJoinOffAxisAfterEndpointMove() {
+        val project = interiorTProject()
+        val host = project.walls.single { it.id == ModelId("host") }
+        val movedHost = host.copy(axis = WallAxis(Point2(0.0, 0.5), Point2(4.0, 0.0)))
+        val candidate = project.copy(elements = project.elements.map { if (it.id == host.id) movedHost else it })
+        assertTrue(ModelValidator.validate(candidate).any { it.code == "wall.join.point.off_axis" })
     }
 
     @Test fun validEndpointJoinRemainsValid() {
