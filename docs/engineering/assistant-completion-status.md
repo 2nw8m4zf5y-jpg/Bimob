@@ -942,3 +942,5 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
   - Non-axis room anchors do not create persistent endpoint joins because the current anchor-offset semantics produce noncoincident wall endpoints and no approved miter/room-boundary contract exists.
 - TESTS: WRITTEN / NOT EXECUTED at this ledger append. New exact-head CI is required to establish compilation and test results. Device validation remains NOT TESTED.
 - ACCEPTANCE: IMPLEMENTED PARTIALLY / VERIFICATION PENDING / DEVICE VALIDATION PENDING / OWNER ACCEPTANCE PENDING. PR #20 remains OPEN / DRAFT; main/base unchanged.
+
+- Implementation source commit: `da7c7de5409e67bdd59a89ab977d6019ae6da772` (11 files including regression tests and this ledger). The branch head was re-read after the commit and matched this SHA. Exact-head CI had no run/status at first check; verification remains pending.
