@@ -340,6 +340,13 @@ Mutation createWallAutoJoin(Wall value){return [value=std::move(value)](const Pr
   return Result<Project>::success(std::move(c));
 };}
 
+Mutation detachWall(ModelId id){return [id=std::move(id)](const Project&p){
+ auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});
+ if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));
+ c.joins.erase(std::remove_if(c.joins.begin(),c.joins.end(),[&](const WallJoin&j){return j.wallA==id||j.wallB==id;}),c.joins.end());
+ for(bool atEnd:{false,true})if(std::none_of(c.detachedWallEndpoints.begin(),c.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==id&&d.atEnd==atEnd;}))c.detachedWallEndpoints.push_back({id,atEnd});
+ return Result<Project>::success(std::move(c));
+};}
 Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const Project&p){
 #ifndef NDEBUG
  debugWallMoveState(p,id,delta,"before");
