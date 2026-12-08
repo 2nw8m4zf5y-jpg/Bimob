@@ -93,6 +93,7 @@ Result<Project> deleteWallCascade(const Project&source,const ModelId&wallId){
  candidate.openings.erase(std::remove_if(candidate.openings.begin(),candidate.openings.end(),[&](const Opening&o){return o.hostWallId==wallId;}),candidate.openings.end());
  candidate.catalogInstances.erase(std::remove_if(candidate.catalogInstances.begin(),candidate.catalogInstances.end(),[&](const CatalogInstance&i){return i.hostWallId==wallId;}),candidate.catalogInstances.end());
  candidate.joins.erase(std::remove_if(candidate.joins.begin(),candidate.joins.end(),[&](const WallJoin&j){return j.wallA==wallId||j.wallB==wallId;}),candidate.joins.end());
+ candidate.detachedWallEndpoints.erase(std::remove_if(candidate.detachedWallEndpoints.begin(),candidate.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==wallId;}),candidate.detachedWallEndpoints.end());
  return Result<Project>::success(std::move(candidate));
 }
 Result<Project> deleteLevelCascade(const Project&source,const ModelId&levelId){
@@ -254,11 +255,13 @@ Mutation createWallJoin(WallJoin value){return [value=std::move(value)](const Pr
  const auto close=[](const Point2&x,const Point2&y){return std::hypot(x.x.value-y.x.value,x.y.value-y.y.value)<=1e-6;};
  if(!close(expectedA,value.joint)||!close(expectedB,value.joint))return Result<Project>::failure({ErrorCode::InvalidArgument,"Persistent corner join requires matching wall endpoints",value.id.value,{},0,0});
  if(std::any_of(c.joins.begin(),c.joins.end(),[&](const WallJoin&j){return ((j.wallA==value.wallA&&j.wallB==value.wallB)||(j.wallA==value.wallB&&j.wallB==value.wallA))&&close(j.joint,value.joint);}))return Result<Project>::failure({ErrorCode::InvalidArgument,"Duplicate wall join relation",value.id.value,{},0,0});
+ c.detachedWallEndpoints.erase(std::remove_if(c.detachedWallEndpoints.begin(),c.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return (d.wallId==value.wallA&&d.atEnd==value.endA)||(d.wallId==value.wallB&&d.atEnd==value.endB);}),c.detachedWallEndpoints.end());
  c.joins.push_back(value);auto solved=solveWallJoinGeometry(c,value);if(!solved.ok())return Result<Project>::failure(*solved.error());return Result<Project>::success(std::move(c));};}
 Mutation detachWall(ModelId id){return [id=std::move(id)](const Project&p){
  auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});
  if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));
  c.joins.erase(std::remove_if(c.joins.begin(),c.joins.end(),[&](const WallJoin&j){return j.wallA==id||j.wallB==id;}),c.joins.end());
+ for(bool atEnd:{false,true})if(std::none_of(c.detachedWallEndpoints.begin(),c.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==id&&d.atEnd==atEnd;}))c.detachedWallEndpoints.push_back({id,atEnd});
  return Result<Project>::success(std::move(c));
 };}
 Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const Project&p){

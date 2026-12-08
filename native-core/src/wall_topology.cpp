@@ -35,6 +35,7 @@ struct Candidate final {
     Point2 point;
     bool endpoint{};
     bool properIntersection{};
+    bool detachedEndpoint{};
 };
 
 struct Cluster final {
@@ -42,6 +43,9 @@ struct Cluster final {
     Point2 anchor;
     std::vector<std::size_t> candidateIndices;
     bool properIntersection{};
+    bool detachedEndpoint{};
+    std::size_t detachedWallIndex{};
+    double detachedParameter{};
 };
 
 int compareDouble(double lhs, double rhs) noexcept {
@@ -171,7 +175,7 @@ void addIssue(WallTopologyGraph& graph, TopologyIssueCode code,
 void addCandidate(std::vector<Candidate>& candidates, std::size_t wallIndex,
                   const ModelId& levelId, double parameter, Point2 point, bool endpoint, bool proper) {
     const double clamped = std::clamp(parameter, 0.0, 1.0);
-    candidates.push_back({wallIndex, levelId, clamped, point, endpoint, proper});
+    candidates.push_back({wallIndex, levelId, clamped, point, endpoint, proper, false});
 }
 
 void addEndpointContacts(std::vector<Candidate>& candidates, std::size_t lhsIndex,
@@ -357,6 +361,9 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
         }
     }
 
+    const auto isDetachedEndpoint=[&](const ModelId&wallId,bool atEnd){return std::any_of(project.detachedWallEndpoints.begin(),project.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==wallId&&d.atEnd==atEnd;});};
+    for(auto&candidate:candidates){if(!candidate.endpoint)continue;if(candidate.t<=kParameterEpsilon&&isDetachedEndpoint(walls[candidate.wallIndex].wall.id,false))candidate.detachedEndpoint=true;else if(candidate.t>=1.0-kParameterEpsilon&&isDetachedEndpoint(walls[candidate.wallIndex].wall.id,true))candidate.detachedEndpoint=true;}
+
     std::sort(candidates.begin(), candidates.end(), [&](const Candidate& lhs, const Candidate& rhs) {
         if (pointLess(lhs.point, rhs.point)) {
             return true;
@@ -378,6 +385,7 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
         if (lhs.endpoint != rhs.endpoint) {
             return lhs.endpoint;
         }
+        if(lhs.detachedEndpoint!=rhs.detachedEndpoint)return lhs.detachedEndpoint&&!rhs.detachedEndpoint;
         return lhs.properIntersection && !rhs.properIntersection;
     });
 
@@ -387,7 +395,8 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
         std::size_t selectedCluster = clusters.size();
         for (std::size_t clusterIndex = 0; clusterIndex < clusters.size(); ++clusterIndex) {
             const Cluster& cluster = clusters[clusterIndex];
-            if (candidate.levelId != cluster.levelId
+            if (candidate.levelId != cluster.levelId || candidate.detachedEndpoint != cluster.detachedEndpoint
+                || (candidate.detachedEndpoint && (candidate.wallIndex != cluster.detachedWallIndex || std::abs(candidate.t-cluster.detachedParameter)>kParameterEpsilon))
                 || candidate.point.x.value - cluster.anchor.x.value > snapToleranceMeters) {
                 continue;
             }
@@ -399,7 +408,7 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
             }
         }
         if (selectedCluster == clusters.size()) {
-            clusters.push_back({candidate.levelId, candidate.point, {}, candidate.properIntersection});
+            clusters.push_back({candidate.levelId, candidate.point, {}, candidate.properIntersection, candidate.detachedEndpoint, candidate.wallIndex, candidate.t});
         }
         Cluster& cluster = clusters[selectedCluster];
         cluster.candidateIndices.push_back(candidateIndex);

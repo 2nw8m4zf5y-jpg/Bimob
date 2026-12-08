@@ -204,6 +204,9 @@ void explicitDetachPreservesNeighborAxes(){
  const auto before=bus.snapshot()->project;
  assert(before->joins.size()==4);
  assert(bus.execute(commands::detachWall(ModelId{"bottom"})).ok());
+ const Project&detached=*bus.snapshot()->project;assert(detached.detachedWallEndpoints.size()==2);
+ const auto detachedGraph=build_wall_topology_graph(detached,1e-6);assert(detachedGraph.nodes.size()==6&&detachedGraph.edges.size()==4);
+ for(const Point2 corner:{Point2{Meters{0},Meters{0}},Point2{Meters{4},Meters{0}}}){std::vector<const TopologyNode*>at;for(const auto&node:detachedGraph.nodes)if(std::hypot(node.point.x.value-corner.x.value,node.point.y.value-corner.y.value)<=1e-9)at.push_back(&node);assert(at.size()==2&&at[0]->id!=at[1]->id);assert(std::any_of(at.begin(),at.end(),[](const TopologyNode*n){return n->wallIds.size()==1&&n->wallIds.front().value=="bottom";}));}
  assert(bus.execute(commands::moveWall(ModelId{"bottom"},Point2{Meters{0},Meters{-1}})).ok());
  const auto after=bus.snapshot()->project;
  auto find=[&](const Project&project,const char*id)->const Wall&{auto it=std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id.value==id;});assert(it!=project.walls.end());return *it;};

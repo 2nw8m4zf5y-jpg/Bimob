@@ -73,6 +73,10 @@ std::vector<RenderJoin> collectRenderJoins(const Project&p){
   const double den=adx*bdy-ady*bdx;if(std::abs(den)<1e-12)continue;
   const double t=((bx-ax)*bdy-(by-ay)*bdx)/den,u=((bx-ax)*ady-(by-ay)*adx)/den;
   if(t<-eps||t>1+eps||u<-eps||u>1+eps)continue;
+  const auto detachedAt=[&](const ModelId&id,bool atEnd){return std::any_of(p.detachedWallEndpoints.begin(),p.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==id&&d.atEnd==atEnd;});};
+  const bool detachedA=(t<=eps&&detachedAt(a.id,false))||(t>=1-eps&&detachedAt(a.id,true));
+  const bool detachedB=(u<=eps&&detachedAt(b.id,false))||(u>=1-eps&&detachedAt(b.id,true));
+  if(detachedA||detachedB)continue;
   Point2 pt{Meters{ax+t*adx},Meters{ay+t*ady}};
   WallJoin j{ModelId{"auto:"+ids.first+":"+ids.second},a.id,t>=1-eps,b.id,u>=1-eps,pt};
   out.push_back({j.id.value,j});known.emplace(ids);
@@ -219,6 +223,7 @@ Project parseSnapshot(const std::string&s){
  if(!ls||!joins||!es||ls->size()>10000||joins->size()>100000||es->size()>250000)throw std::invalid_argument("Invalid snapshot collections or entity budget");
  for(const auto&v:*ls)p.levels.push_back({ji(v,"id"),js(v,"name"),Meters{jn(v,"elevationMeters")},Meters{jn(v,"heightMeters")}});
  for(const auto&v:*joins)p.joins.push_back({ji(v,"id"),ji(v,"wallA"),jb(v,"endA"),ji(v,"wallB"),jb(v,"endB"),jp(v,"point")});
+ if(const auto*detached=root.get("detachedWallEndpoints")){auto*items=detached->array();if(!items||items->size()>100000)throw std::invalid_argument("Invalid detached endpoint collection");for(const auto&v:*items)p.detachedWallEndpoints.push_back({ji(v,"wallId"),jb(v,"atEnd")});}
  for(const auto&v:*es){auto k=js(v,"kind");
  if(k=="wall"){const auto&a=req(v,"axis");p.walls.push_back({ji(v,"id"),{jp(a,"start"),jp(a,"end")},Meters{jn(v,"heightMeters")},Meters{jn(v,"thicknessMeters")},jni(v,"levelId")});}
  else if(k=="opening"){auto t=js(v,"openingKind");OpeningKind kind=t=="DOOR"?OpeningKind::Door:t=="WINDOW"?OpeningKind::Window:t=="GENERIC"?OpeningKind::Generic:throw std::invalid_argument("Invalid opening kind");p.openings.push_back({ji(v,"id"),ji(v,"hostWallId"),kind,Meters{jn(v,"offsetAlongWallMeters")},Meters{jn(v,"widthMeters")},Meters{jn(v,"heightMeters")},Meters{jn(v,"sillHeightMeters")}});}
