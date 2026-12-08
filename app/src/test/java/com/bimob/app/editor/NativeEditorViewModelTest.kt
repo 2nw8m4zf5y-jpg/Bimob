@@ -116,10 +116,10 @@ class NativeEditorViewModelTest {
  }
  @Test fun snappedWallEndpointCreatesPersistentLJoinInSameNativeBatch(){
   val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("wall-l-atomic","L")
-  assertTrue(vm.createWall(0.0,.1,4.0,.1,.2,"ОСЬ"))
+  assertTrue(vm.createWall(0.0,0.0,4.0,0.0,.2,"ОСЬ"))
   val firstBatch=JSONObject(engine.commands.last{it.contains("\"type\":\"Batch\"")}).getJSONArray("commands")
   val firstWallId=firstBatch.getJSONObject(0).optString("id")
-  assertTrue(vm.createWall(4.0,.1,4.0,2.0,.2,"ОСЬ"))
+  assertTrue(vm.createWall(4.0,0.0,4.0,2.0,.2,"ОСЬ"))
   val secondBatch=JSONObject(engine.commands.last{it.contains("\"type\":\"Batch\"")}).getJSONArray("commands")
   assertEquals(2,secondBatch.length())
   assertEquals("CreateWall",secondBatch.getJSONObject(0).optString("type"))
@@ -127,7 +127,7 @@ class NativeEditorViewModelTest {
   val wallId=secondBatch.getJSONObject(0).optString("id");val join=secondBatch.getJSONObject(1)
   assertEquals(wallId,join.optString("wallA"));assertEquals(firstWallId,join.optString("wallB"))
   assertFalse(join.optBoolean("endA"));assertTrue(join.optBoolean("endB"))
-  assertEquals(4.0,join.optDouble("x"),1e-9);assertEquals(.1,join.optDouble("y"),1e-9)
+  assertEquals(4.0,join.optDouble("x"),1e-9);assertEquals(0.0,join.optDouble("y"),1e-9)
   assertTrue(vm.undo());assertEquals(1,engine.model.walls.size)
   assertTrue(vm.redo());assertEquals(2,engine.model.walls.size)
  }

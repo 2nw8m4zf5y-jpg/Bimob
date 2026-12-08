@@ -989,3 +989,10 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Kotlin decoder tests cover BGR2 wall payload/axis separation and legacy BGR1 decode compatibility.
 - GeometryMapper test uses a deliberately miter-asymmetric footprint and verifies canonical axis endpoint/length come from BGR2 axis fields, not footprint midpoint.
 - These are production decoder/mapper tests; not executed until exact-head CI completes.
+
+
+### REC-1156-04 — CI-discovered snapped L test fixture correction
+
+- Exact source commit `abac628927bbd83fac183db405fcebf2ac815b4c` push run `48004826267` and PR run `48004836848` both FAILED in `:app:testDebugUnitTest`, with one failure `NativeEditorViewModelTest.snappedWallEndpointCreatesPersistentLJoinInSameNativeBatch` at line 124.
+- Root cause VERIFIED from test fixture: FakeEngine exports a hardcoded wall axis at y=0, but this test created the first wall at y=0.1 and asserted an L join at y=0.1. The production endpoint equality check correctly rejected the 0.1m separation. Test inputs/oracle corrected to align with FakeEngine's actual fixed geometry (y=0); production tolerance and join logic unchanged.
+- This is a test-fixture correction, not a claim that the earlier workflow passed. Exact-head BGR2 CI remains pending.
