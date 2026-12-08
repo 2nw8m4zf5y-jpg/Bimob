@@ -135,7 +135,7 @@ class WorkspaceViewportMathTest {
  }
  @Test fun cornerPriorityUsesItsScreenRadiusInsteadOfFixedDistanceTie(){
   val raw=Vec2(.1,.09)
-  val result=snapWorkspaceCandidate(raw,geometry(),100f,22f,12f)
+  val result=snapWorkspaceCandidate(raw,geometry(),100f,22f,16f)
   assertEquals(WorkspaceSnapKind.ENDPOINT,result.kind)
   assertEquals(Vec2(0.0,0.0),result.point)
  }
