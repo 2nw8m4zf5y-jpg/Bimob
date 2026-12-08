@@ -38,7 +38,9 @@ class WorkspaceViewportMathTest {
  @Test fun fifteenDpTouchSnapsToExactCornerAtAllCameraZooms(){
   val corner=Vec2(0.0,0.0)
   for(zoom in listOf(0.1f,1.0f,5.0f)){
-   val raw=Vec2(15.0/zoom.toDouble(),0.0)
+   val cornerWorld=workspaceScreenToWorld(200.0,200.0,400.0,400.0,zoom.toDouble(),0.0,0.0)
+   val raw=workspaceScreenToWorld(215.0,200.0,400.0,400.0,zoom.toDouble(),0.0,0.0)
+   assertEquals(15.0/zoom.toDouble(),kotlin.math.hypot(raw.x-cornerWorld.x,raw.y-cornerWorld.y),0.0)
    assertEquals(24.0/zoom.toDouble(),snapRadiusWorldMeters(24f,zoom)!!,0.0)
    val snap=snapWorkspaceCandidate(raw,geometry(),zoom,24f,24f)
    assertEquals(WorkspaceSnapKind.ENDPOINT,snap.kind);assertEquals(corner,snap.point)
