@@ -309,7 +309,7 @@ Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const
  c.walls[movedIndex].axis.end=newEnd;
  const auto issues=validate(c);
  const auto invalid=std::find_if(issues.begin(),issues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;});
- if(invalid!=issues.end())return Result<Project>::failure({ErrorCode::ValidationFailed,invalid->message,invalid->elementId.value,{},0,0});
+ if(invalid!=issues.end())return Result<Project>::failure({ErrorCode::ValidationFailed,invalid->message,invalid->elementId,{},0,0});
  return Result<Project>::success(std::move(c));
 };}
 Mutation moveWallEndpoint(ModelId id,bool movedStart,Point2 joint){return [id=std::move(id),movedStart,joint](const Project&p){return solveWallJoin(p,id,movedStart,joint);};}
