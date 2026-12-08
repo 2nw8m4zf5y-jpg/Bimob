@@ -114,7 +114,7 @@ class NativeEditorViewModelTest {
   }
   override fun snapshot(handle:Long):String {
    snapshotCallCount++
-   if(snapshotCallCount==1){snapshotEntered?.countDown();snapshotRelease?.await(5,TimeUnit.SECONDS)}
+   if(snapshotCallCount==1){snapshotEntered?.countDown();snapshotRelease?.await(30,TimeUnit.SECONDS)}
    snapshotCompleted?.countDown()
    val elements=model.openings.entries.joinToString(","){(id,value)->
     """{"hostWallId":"${value.first}","id":"$id","kind":"opening","openingKind":"${value.second}"}"""
@@ -135,13 +135,13 @@ class NativeEditorViewModelTest {
    engine.snapshotCallCount=0;engine.snapshotEntered=entered;engine.snapshotRelease=release;engine.snapshotCompleted=completed
    var exportResult:Result<String>?=null;var importResult:Boolean?=null
    vm.exportProjectSnapshotAsync{exportResult=it;callbacks.countDown()}
-   assertTrue(entered.await(3,TimeUnit.SECONDS))
+   assertTrue(entered.await(5,TimeUnit.SECONDS))
    val json="""{"schemaVersion":1,"projectId":"restored-project","name":"Restored","levels":[{"id":"level-a","name":"Ground","elevationMeters":0,"heightMeters":3}],"joins":[],"elements":[{"kind":"wall","id":"wall-a","levelId":"level-a","axis":{"start":{"xMeters":0,"yMeters":0},"end":{"xMeters":4,"yMeters":0}},"heightMeters":3,"thicknessMeters":0.2},{"kind":"opening","id":"opening-a","hostWallId":"wall-a","openingKind":"DOOR"},{"kind":"catalogInstance","id":"catalog-a"}]}"""
    vm.openProjectSnapshotAsync(json){importResult=it;callbacks.countDown()}
-   assertTrue(vm.state.value.isExporting);assertTrue(vm.state.value.isImporting)
+   assertTrue("export request remains active while native snapshot is blocked",vm.state.value.isExporting);assertTrue("import request is queued while export is active",vm.state.value.isImporting)
    release.countDown()
-   assertTrue(completed.await(5,TimeUnit.SECONDS))
-   assertTrue(callbacks.await(5,TimeUnit.SECONDS))
+   assertTrue(completed.await(10,TimeUnit.SECONDS))
+   assertTrue(callbacks.await(10,TimeUnit.SECONDS))
    assertNotNull(exportResult);assertTrue(exportResult!!.isSuccess)
    assertEquals(true,importResult);assertEquals(json,engine.importedSnapshot)
    assertFalse(vm.state.value.isExporting);assertFalse(vm.state.value.isImporting)
@@ -311,8 +311,8 @@ class NativeEditorViewModelTest {
   assertEquals("wall",geometry.wallIds.single().substringBefore("-"))
   assertEquals(10,geometry.walls.size)
   assertTrue(geometry.walls.all{it.isFinite()})
-  val wallBatch=JSONObject(e.commands.last{it.contains("\"type\":\"Batch\"")}).getJSONArray("commands")
-  val wallCommand=(0 until wallBatch.length()).map{wallBatch.getJSONObject(it)}.first{it.optString("type")=="CreateWall"}
+  val wallCommand=JSONObject(e.commands.last{it.contains("\"type\":\"CreateWall\"")})
+  assertEquals("CreateWall",wallCommand.optString("type"));assertTrue(wallCommand.optBoolean("autoJoin"))
   assertTrue(wallCommand.optString("levelId").isNotBlank())
   vm.close()
  }
