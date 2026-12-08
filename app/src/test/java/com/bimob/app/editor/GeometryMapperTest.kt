@@ -16,6 +16,14 @@ class GeometryMapperTest {
   assertEquals("DOOR",typed.openings.single().kind);assertEquals("w",typed.openings.single().hostWallId); assertEquals(0.3,typed.openings.single().elevation,1e-6); assertEquals(0.5,typed.openings.single().offsetAlongWall,1e-6); assertEquals(4.0,typed.openings.single().hostAxisLength,1e-6)
   assertEquals(1.0,typed.catalog.single().rotationRadians,0.0); assertEquals(0.3,typed.catalog.single().elevation,1e-6); assertTrue(typed.catalog.single().hosted); assertEquals("w",typed.catalog.single().hostWallId); assertEquals("asset.test",typed.catalog.single().assetId)
  }
+ @Test fun BGR2CanonicalAxisIsNotReconstructedFromMiteredFootprint(){
+  val g=RenderGeometryBuffer(2,8,listOf("branch"),floatArrayOf(1.4f,-.1f,1.4f,1.0f,1.6f,1.2f,1.6f,.1f,0f,2.7f),
+   emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),floatArrayOf(1.5f,0f,1.5f,1f))
+  val wall=GeometryMapper.map(g,emptyMap()).walls.single()
+  assertEquals(1.5,wall.axisStart.x,0.0);assertEquals(0.0,wall.axisStart.y,0.0)
+  assertEquals(1.5,wall.axisEnd.x,0.0);assertEquals(1.0,wall.axisEnd.y,0.0)
+  assertEquals(1.0,kotlin.math.hypot(wall.axisEnd.x-wall.axisStart.x,wall.axisEnd.y-wall.axisStart.y),0.0)
+ }
  @Test fun rejectsMismatchInsteadOfUnsafeIndexing() {
   val g=RenderGeometryBuffer(1,0,listOf("wall"),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf())
   assertThrows(IllegalArgumentException::class.java){GeometryMapper.map(g,emptyMap())}

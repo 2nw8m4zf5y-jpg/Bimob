@@ -982,3 +982,10 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Added Native session regression for a 1.000m T branch and 3.000m host axis in BGR2, plus Kotlin mapper regression where mitered corners would imply a different endpoint but explicit canonical axis remains 1.000m. Native session parser expectations updated for BGR2 14-float wall records.
 - This fixes canonical axis propagation to UI selection/snap/dimensions; it does not implement interior-attachment persistence or X-junction topology. X remains blocked by owner contract. Room corner render/face trimming and whole-wall detach behavior remain governed by existing Native join code and its tests.
 - TESTS: WRITTEN / NOT EXECUTED at source commit. Exact-head CI is required to verify C++/Kotlin protocol and compilation. Device validation remains NOT EXECUTED.
+
+
+### REC-1156-03 verification oracles
+
+- Kotlin decoder tests cover BGR2 wall payload/axis separation and legacy BGR1 decode compatibility.
+- GeometryMapper test uses a deliberately miter-asymmetric footprint and verifies canonical axis endpoint/length come from BGR2 axis fields, not footprint midpoint.
+- These are production decoder/mapper tests; not executed until exact-head CI completes.
