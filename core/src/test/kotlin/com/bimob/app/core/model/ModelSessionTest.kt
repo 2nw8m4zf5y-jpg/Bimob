@@ -124,6 +124,7 @@ class ModelSessionTest {
     @Test fun seededRotatedRoomMovesPreserveUnselectedCanonicalAxes() {
         val random = kotlin.random.Random(0x1228)
         repeat(200) { case ->
+            try {
             val width = 2.0 + random.nextDouble() * 8.0
             val depth = 2.0 + random.nextDouble() * 8.0
             val angle = random.nextDouble() * 2.0 * Math.PI
@@ -175,6 +176,9 @@ class ModelSessionTest {
             }
             assertEquals(2, after.joins.size)
             assertTrue(after.joins.none { it.wallA == ModelId("w$selected") || it.wallB == ModelId("w$selected") })
+            } catch (failure: AssertionError) {
+                throw AssertionError("seed=0x1228 case=$case", failure)
+            }
         }
     }
 
