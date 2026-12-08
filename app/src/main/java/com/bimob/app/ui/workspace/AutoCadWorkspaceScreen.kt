@@ -287,7 +287,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
     val down = awaitFirstDown(requireUnconsumed = false)
     val slopChange = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
     if (slopChange == null) {
-     latestWorldDragCancel()
+     // A tap never began a drag; do not cancel the active wall-drawing preview.
     } else {
      val startPosition = down.position
      val startRaw = workspaceScreenToWorld(
