@@ -37,6 +37,7 @@ import com.bimob.app.core.persistence.BimobArchiveWriter
 import com.bimob.app.core.persistence.BimobArchiveReader
 import com.bimob.app.core.model.ModelId
 import com.bimob.app.persistence.PrivateFileAtomicStorage
+import com.bimob.app.persistence.ProjectSaveCoordinator
 import com.bimob.app.persistence.NasProjectFileIdentity
 import com.bimob.app.ui.launcher.SavedProjectEntry
 import com.bimob.app.ui.workspace.AutoCadWorkspaceScreen
@@ -57,6 +58,7 @@ class MainActivity:ComponentActivity(){
  private val dir by lazy{File(filesDir,"native_projects").apply{mkdirs()}}
  private val projectStorage by lazy{PrivateFileAtomicStorage(dir)}
  private val projectRepository by lazy{ProjectRepository(projectStorage)}
+ private val projectSaveCoordinator by lazy{ProjectSaveCoordinator()}
  private var pendingNasBytes=ByteArray(0)
  private var pendingName="Импортированный проект"
  private var routeState="launcher"
@@ -168,14 +170,19 @@ class MainActivity:ComponentActivity(){
   dir.listFiles()?.filter{it.isFile&&it.name.matches(Regex("[a-f0-9]{64}\\.nas\\.tmp-\\d+"))}?.forEach{it.delete()}
   return SavedProjectsReadResult(projects.values.sortedWith(compareBy<SavedProjectEntry>{it.name.lowercase()}.thenBy{it.projectId}),unreadable)
  }
- private fun saveSnapshot(name:String,json:String,onPersisted:()->Unit={}){lifecycleScope.launch{val saved=runCatching{withContext(Dispatchers.IO){
-  val bytes=json.toByteArray(Charsets.UTF_8);val project=CanonicalProjectJson.decode(bytes)
-  require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid canonical project snapshot." }
-  require(name.trim()==project.name){ "Project name and canonical snapshot name differ." }
-  val path=projectFileName(project.id.value);projectRepository.save(path,project)
-  val verified=projectRepository.load(path);require(verified.id.value==project.id.value&&verified.name==project.name&&verified==project){ "Saved NAS archive read-back mismatch." }
-  check(prefs.edit().putString(projectIndexKey(project.id.value),project.name).putString("active_project_id",project.id.value).remove("active_name").commit()){ "Unable to persist project index." }
- }};saved.onSuccess{toast("Сохранено");onPersisted()}.onFailure{toast(it.message?: "Ошибка сохранения")}}}
+ private fun saveSnapshot(name:String,json:String,onPersisted:()->Unit={}){
+  lifecycleScope.launch{
+   val saved=projectSaveCoordinator.withExclusiveSave{runCatching{withContext(Dispatchers.IO){
+    val bytes=json.toByteArray(Charsets.UTF_8);val project=CanonicalProjectJson.decode(bytes)
+    require(project.id.value.isNotBlank()&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "Invalid canonical project snapshot." }
+    require(name.trim()==project.name){ "Project name and canonical snapshot name differ." }
+    val path=projectFileName(project.id.value);projectRepository.save(path,project)
+    val verified=projectRepository.load(path);require(verified.id.value==project.id.value&&verified.name==project.name&&verified==project){ "Saved NAS archive read-back mismatch." }
+    check(prefs.edit().putString(projectIndexKey(project.id.value),project.name).putString("active_project_id",project.id.value).remove("active_name").commit()){ "Unable to persist project index." }
+   }}}
+   saved.onSuccess{toast("Сохранено");onPersisted()}.onFailure{toast(it.message?: "Ошибка сохранения")}
+  }
+ }
  private fun loadSavedProject(projectId:String,done:(String,String,String)->Unit){lifecycleScope.launch{
   val result=runCatching{withContext(Dispatchers.IO){val file=File(dir,projectFileName(projectId));require(file.isFile){ "Файл NAS-проекта не найден." };val project=projectRepository.load(file.name);require(project.id.value==projectId&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "NAS project identity or structure is invalid." };Triple(CanonicalProjectJson.encode(project).toString(Charsets.UTF_8),project.id.value,project.name)}}
   result.onSuccess{done(it.first,it.second,it.third)}.onFailure{toast(it.message?: "Не удалось открыть проект")}
