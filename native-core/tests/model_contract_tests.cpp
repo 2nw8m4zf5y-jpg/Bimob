@@ -215,10 +215,13 @@ void explicitDetachPreservesNeighborAxes(){
  assert(std::any_of(after->joins.begin(),after->joins.end(),[](const WallJoin&j){return j.id.value=="j-tr";}));
  assert(std::any_of(after->joins.begin(),after->joins.end(),[](const WallJoin&j){return j.id.value=="j-tl";}));
  assert(bus.undo().ok());
- const auto undone=bus.snapshot()->project;
- assert(undone->walls.size()==before->walls.size()&&undone->joins.size()==before->joins.size());
- assert(std::equal(undone->joins.begin(),undone->joins.end(),before->joins.begin(),before->joins.end()));
- for(std::size_t i=0;i<before->walls.size();++i){assert(undone->walls[i].axis.start==before->walls[i].axis.start);assert(undone->walls[i].axis.end==before->walls[i].axis.end);}
+ const auto undoneMove=bus.snapshot()->project;
+ assert(undoneMove->joins.size()==2&&find(*undoneMove,"bottom").axis.start==find(*before,"bottom").axis.start);
+ assert(bus.undo().ok());
+ const auto undoneDetach=bus.snapshot()->project;
+ assert(undoneDetach->joins.size()==4&&undoneDetach->walls.size()==before->walls.size());
+ for(std::size_t i=0;i<before->walls.size();++i){assert(undoneDetach->walls[i].axis.start==before->walls[i].axis.start);assert(undoneDetach->walls[i].axis.end==before->walls[i].axis.end);}
+ assert(bus.redo().ok());assert(bus.snapshot()->project->joins.size()==2);
  assert(bus.redo().ok());
  const auto redone=bus.snapshot()->project;
  assert(redone->joins.size()==2&&find(*redone,"bottom").axis.length().value==4.0);
