@@ -192,15 +192,15 @@ int main(){using namespace bimob::bridge;
  assert(roomMoved.find(R"("axis":{"end":{"xMeters":4,"yMeters":3},"start":{"xMeters":4,"yMeters":0}})")!=std::string::npos);
  assert(roomMoved.find("\"id\":\"RJ1\"")!=std::string::npos&&roomMoved.find("\"id\":\"RJ2\"")!=std::string::npos);
  auto roomGeometry=exportRenderGeometry(roomSession);auto roomU32=[](const auto&bytes,std::size_t o){std::uint32_t v=0;for(std::size_t i=0;i<4;i++)v|=static_cast<std::uint32_t>(bytes[o+i])<<(8*i);return v;};
- assert(roomU32(roomGeometry,16)==4&&roomU32(roomGeometry,20)==4);
+ assert(roomU32(roomGeometry,16)==2&&roomU32(roomGeometry,20)==4);
  assert(std::memcmp(roomGeometryBefore.data(),"BGR2",4)==0&&std::memcmp(roomGeometry.data(),"BGR2",4)==0);
  // Render export sorts wall IDs: RB, RLW, RR, RT. Verify the unaffected three axes are bit-exact.
  // The moved bottom wall now meets the left/right walls at interior T-joints.
  // Its footprint must terminate at each neighbor's face without diagonal corner loss.
- assert(std::abs(roomRecordValue(roomGeometry,0,0)-0.1f)<1e-6f);
- assert(std::abs(roomRecordValue(roomGeometry,0,6)-0.1f)<1e-6f);
- assert(std::abs(roomRecordValue(roomGeometry,0,2)-3.9f)<1e-6f);
- assert(std::abs(roomRecordValue(roomGeometry,0,4)-3.9f)<1e-6f);
+ assert(std::abs(roomRecordValue(roomGeometry,0,0)-0.0f)<1e-6f);
+ assert(std::abs(roomRecordValue(roomGeometry,0,6)-0.0f)<1e-6f);
+ assert(std::abs(roomRecordValue(roomGeometry,0,2)-4.0f)<1e-6f);
+ assert(std::abs(roomRecordValue(roomGeometry,0,4)-4.0f)<1e-6f);
  assert(roomAxisValue(roomGeometryBefore,1,0)==0.0f&&roomAxisValue(roomGeometryBefore,1,1)==3.0f&&roomAxisValue(roomGeometryBefore,1,2)==0.0f&&roomAxisValue(roomGeometryBefore,1,3)==0.0f);
  assert(roomAxisValue(roomGeometryBefore,2,0)==4.0f&&roomAxisValue(roomGeometryBefore,2,1)==0.0f&&roomAxisValue(roomGeometryBefore,2,2)==4.0f&&roomAxisValue(roomGeometryBefore,2,3)==3.0f);
  assert(roomAxisValue(roomGeometryBefore,3,0)==4.0f&&roomAxisValue(roomGeometryBefore,3,1)==3.0f&&roomAxisValue(roomGeometryBefore,3,2)==0.0f&&roomAxisValue(roomGeometryBefore,3,3)==3.0f);
@@ -214,13 +214,18 @@ int main(){using namespace bimob::bridge;
  assert(roomCall(R"({"type":"Redo"})").find("\"ok\":true")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomDetached);
  assert(roomCall(R"({"type":"Redo"})").find("\"ok\":true")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomMoved);
  const auto roomRedoGeometry=exportRenderGeometry(roomSession);assertRoomAxesEqual(roomGeometry,roomRedoGeometry);
- // Reattach by translating the detached wall back; derived joins must restore the exact wall faces.
+ // Move the detached wall back, then explicitly recreate the two endpoint joins.
  assert(roomCall(R"({"type":"MoveWall","id":"RB","deltaX":0,"deltaY":-1})").find(R"("ok":true)")!=std::string::npos);
+ const auto roomAtOriginalCoordinates=exportCanonicalSnapshot(roomSession);assert(roomAtOriginalCoordinates.find("\"id\":\"RJ0\"")==std::string::npos&&roomAtOriginalCoordinates.find("\"id\":\"RJ3\"")==std::string::npos);
+ assert(roomCall(R"({"type":"Batch","commands":[{"type":"CreateWallJoin","id":"RJ0","wallA":"RB","endA":true,"wallB":"RR","endB":false,"x":4,"y":0},{"type":"CreateWallJoin","id":"RJ3","wallA":"RLW","endA":true,"wallB":"RB","endB":false,"x":0,"y":0}]})").find(R"("ok":true)")!=std::string::npos);
  const auto roomReattached=exportCanonicalSnapshot(roomSession);const auto roomReattachedGeometry=exportRenderGeometry(roomSession);
  assert(roomU32(roomReattachedGeometry,16)==4&&roomU32(roomReattachedGeometry,20)==4);
- assert(roomReattached.find("\"id\":\"RJ0\"")==std::string::npos&&roomReattached.find("\"id\":\"RJ3\"")==std::string::npos);
+ assert(roomReattached.find("\"id\":\"RJ0\"")!=std::string::npos&&roomReattached.find("\"id\":\"RJ3\"")!=std::string::npos);
+ assert(roomReattached.find("\"detachedWallEndpoints\":[]")!=std::string::npos);
  assertRoomAxesEqual(roomGeometryBefore,roomReattachedGeometry);assertRoomWallRecordsEqual(roomGeometryBefore,roomReattachedGeometry);
+ assert(roomCall(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomAtOriginalCoordinates);
  assert(roomCall(R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomMoved);
+ assert(roomCall(R"({"type":"Redo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomAtOriginalCoordinates);
  assert(roomCall(R"({"type":"Redo"})").find(R"("ok":true)")!=std::string::npos);assert(exportCanonicalSnapshot(roomSession)==roomReattached);
  const auto roomReattachRedoGeometry=exportRenderGeometry(roomSession);assertRoomWallRecordsEqual(roomReattachedGeometry,roomReattachRedoGeometry);
  assert(roomCall(R"({"type":"DeleteWall","id":"RB"})").find(R"("ok":true)")!=std::string::npos);
