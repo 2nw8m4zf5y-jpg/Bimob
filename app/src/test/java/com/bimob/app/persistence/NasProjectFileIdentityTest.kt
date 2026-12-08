@@ -4,8 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import java.io.File
 import java.nio.file.Files
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NasProjectFileIdentityTest {
@@ -41,4 +41,36 @@ class NasProjectFileIdentityTest {
     fun blankProjectIdIsRejected() {
         NasProjectFileIdentity.fileName(" ")
     }
+
+    @Test
+    fun deleteRemovesOnlyTheProjectFileForTheStableId() {
+        val root = Files.createTempDirectory("nagaplas-project-delete").toFile()
+        try {
+            val first = NasProjectFileIdentity.fileName("project-a")
+            val second = NasProjectFileIdentity.fileName("project-b")
+            File(root, first).writeBytes("project-a".toByteArray())
+            File(root, second).writeBytes("project-b".toByteArray())
+
+            assertTrue(NasProjectFileIdentity.deleteProjectFile(root, "project-a"))
+            assertFalse(File(root, first).exists())
+            assertTrue(File(root, second).exists())
+            assertFalse(NasProjectFileIdentity.deleteProjectFile(root, "project-a"))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun deleteDoesNotRemoveFilesForDisplayNameOrUnknownIdentity() {
+        val root = Files.createTempDirectory("nagaplas-project-delete-identity").toFile()
+        try {
+            val legacyName = File(root, "HOUSE.nas")
+            legacyName.writeBytes("legacy".toByteArray())
+            assertFalse(NasProjectFileIdentity.deleteProjectFile(root, "HOUSE"))
+            assertTrue(legacyName.exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
 }
