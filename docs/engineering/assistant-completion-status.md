@@ -1171,3 +1171,12 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Canonical product roadmap file was not found in the live repository tree; task scope was taken from the owner's BUILD 1228 investigation prompt. No product roadmap item was re-scoped.
 - A–Z operational register v0.3.9 was reviewed. L14 and M12 remain `IMPLEMENTED_NOT_VERIFIED` because their canonical acceptance criteria and full topology/model-integrity scope remain unresolved. O03/O14/X03-X07/S02 statuses are unchanged. No A–Z status or total count was promoted.
 - Bounded fix status: `VERIFIED_IN_TESTS_AND_DEVICE`. Full original multi-symptom investigation: **PARTIALLY_PROVEN**; owner acceptance remains **PENDING**. PR #20 remains OPEN / DRAFT; main remains unchanged.
+
+
+### BUILD 1228 final documentation-head CI and APK identity (2026-12-08)
+
+- Documentation HEAD `656cd50ab251b2e3071bd69394f8c76cc1372d3e`: push Run #1269 and PR Run #1270 both **SUCCESS**, all 18 workflow steps passed.
+- Exact-head test reports: Native CTest 7/7; Kotlin Core 70/70; Android unit tests 149/149; zero failures, errors or skips. Native and Kotlin parity output validation and strict comparator passed.
+- Exact-head APK artifact #16158717357, ZIP digest `sha256:0ace5d64a302feedfda89953b409a866b3dfdb3d1d532de840877b689e1c322e`. Extracted APK SHA-256 `3a814262648a9209c06b8a85bae02ca667d795478ec08373201c5b73480b04e1`.
+- The exact documentation-head APK is byte-identical to the APK installed and exercised in Ramus. Device evidence remains as recorded above; no additional geometry source changes occurred after code/test HEAD `a22bdeca8a48a5a1e95889a81973b4d308c5d579`.
+- Acceptance remains bounded to the proven interior-T endpoint-propagation fix. Full original multi-symptom acceptance and owner acceptance remain pending.
