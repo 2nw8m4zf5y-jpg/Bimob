@@ -300,7 +300,7 @@ auto topologySession=createSession();assert(topologySession);
  const auto malformedJoinBefore=exportCanonicalSnapshot(malformedJoinSession);
  const char* malformedInteriorJoinSnapshot=R"json({"schemaVersion":1,"projectId":"interior-project","name":"Interior","levels":[{"id":"level","name":"Ground","elevationMeters":0,"heightMeters":3}],"joins":[{"id":"interior-join","wallA":"host","endA":false,"wallB":"branch","endB":true,"point":{"xMeters":2,"yMeters":0}}],"elements":[{"kind":"wall","id":"host","axis":{"start":{"xMeters":0,"yMeters":0},"end":{"xMeters":4,"yMeters":0}},"heightMeters":2.7,"thicknessMeters":0.2,"levelId":"level"},{"kind":"wall","id":"branch","axis":{"start":{"xMeters":2,"yMeters":1},"end":{"xMeters":2,"yMeters":0}},"heightMeters":2.7,"thicknessMeters":0.2,"levelId":"level"}]})json";
  const auto malformedJoinImport=importCanonicalSnapshot(malformedJoinSession,malformedInteriorJoinSnapshot);
- assert(malformedJoinImport.find("\\"ok\\":false")!=std::string::npos);
+ assert(malformedJoinImport.find("\"ok\":false")!=std::string::npos);
  assert(exportCanonicalSnapshot(malformedJoinSession)==malformedJoinBefore);
  assert(destroySession(malformedJoinSession));
  assert(destroySession(h));assert(!destroySession(h));assert(exportCanonicalSnapshot(h).find("Invalid native handle")!=std::string::npos);return 0;}
