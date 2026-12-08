@@ -1086,3 +1086,10 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - CI #1219 failed compiling `native-core/tests/native_session_tests.cpp`: the new 1000 mm regression reused local identifiers already declared by the earlier T-junction session test in `main()` (`tSession`, `tCall`, `tGeometry`, `tSnapshot`, `tRestored`). PR run #1220 is on the same failing SHA.
 - CORRECTION: renamed only the new regression's local identifiers to unique `1000`-suffixed names. All geometric/topological assertions are retained; no test was removed or weakened.
 - Corrective CI on the new exact SHA: NOT EXECUTED yet. No A–Z completion state transition is claimed.
+
+
+### REC-1156-14 — Restore canonical Native test API names (2026-12-08)
+
+- CI #1221 push and #1222 PR failed compiling the 1000 mm regression: identifier substring replacement had altered `exportWallTopologyJson`, `exportCanonicalSnapshot`, and `importCanonicalSnapshot` into nonexistent names inside the new test block.
+- CORRECTION: restored the exact production API names in the test block; unique local identifiers remain `*1000`. No production code or assertions changed.
+- Corrective CI on the new exact SHA: NOT EXECUTED yet. No A–Z completion state transition is claimed.
