@@ -111,7 +111,11 @@ class ModelSessionTest {
         session.addWall("wall", 0.0, 0.0, 3.0, 0.0)
         assertTrue(session.beginGesture("Move wall"))
         repeat(10) { frame -> assertTrue(session.previewMoveWall("wall", frame.toDouble(), 2.0)) }
+        val preview = session.snapshot().walls.single()
+        assertEquals(9.0, preview.startX, 0.0); assertEquals(2.0, preview.startY, 0.0)
+        assertEquals(12.0, preview.endX, 0.0); assertEquals(2.0, preview.endY, 0.0)
         assertTrue(session.endGesture() is CommandResult.Committed)
+        assertEquals(preview, session.snapshot().walls.single())
         assertEquals(9.0, session.snapshot().walls.single().startX, 0.0)
         assertTrue(session.undo() is CommandResult.Committed)
         assertEquals(0.0, session.snapshot().walls.single().startX, 0.0)
