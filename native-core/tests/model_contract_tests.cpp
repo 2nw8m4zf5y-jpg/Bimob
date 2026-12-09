@@ -480,4 +480,55 @@ void moveWallPreservesPersistentJoinAttachmentRole(){
  }
 }
 
-int main(){moveWallPreservesPersistentJoinAttachmentRole();moveWallRejectsTJoinEndpointRoleLoss();nativeAutoJoinCreatesCollinearAndInteriorTConnections();persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
+
+void moveWallThreeInteriorJoinNodeCharacterization(){
+ // Characterization only: common-node preservation after moving one wall is
+ // not specified by the available approved contract. This records the current
+ // per-join intersection behavior for owner review, not product acceptance.
+ Project p{ModelId{"three-wall-move"},"Three wall move",{},{},{},{},{},{}};
+ p.walls.push_back(Wall{ModelId{"moved"},WallAxis{Point2{Meters{-2},Meters{0}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.2},ModelId{}});
+ p.walls.push_back(Wall{ModelId{"vertical"},WallAxis{Point2{Meters{0},Meters{-2}},Point2{Meters{0},Meters{2}}},Meters{2.7},Meters{.2},ModelId{}});
+ p.walls.push_back(Wall{ModelId{"diagonal"},WallAxis{Point2{Meters{-2},Meters{-2}},Point2{Meters{2},Meters{2}}},Meters{2.7},Meters{.2},ModelId{}});
+ p.joins.push_back(WallJoin{ModelId{"join-vertical"},ModelId{"moved"},false,ModelId{"vertical"},false,Point2{Meters{0},Meters{0}}});
+ p.joins.push_back(WallJoin{ModelId{"join-diagonal"},ModelId{"moved"},false,ModelId{"diagonal"},false,Point2{Meters{0},Meters{0}}});
+ assert(validate(p).empty());
+ CommandBus bus(p);
+ const auto moved=bus.execute(commands::moveWall(ModelId{"moved"},Point2{Meters{0},Meters{1}}),{},"move-three-wall-node");
+ assert(moved.ok());
+ const auto project=bus.snapshot()->project;
+ assert(project->joins.size()==2&&validate(*project).empty());
+ assert((project->joins[0].joint==Point2{Meters{0},Meters{1}}));
+ assert((project->joins[1].joint==Point2{Meters{1},Meters{1}}));
+ assert(project->joins[0].joint!=project->joins[1].joint);
+}
+void resizeWallJoinRoleCharacterization(){
+ // Characterization only: endpoint branch resize detaches its end join;
+ // host resize through an interior T joint can leave the host role at End
+ // while the legacy bool remains false. Contract acceptance requires owner decision.
+ const ModelId level{"L"};
+ auto makeT=[&](const std::string&id){
+  Project p{ModelId{id},"Resize T",{},{},{},{},{},{}};
+  p.levels.push_back(Level{level,"Ground",Meters{0},Meters{3}});
+  p.walls.push_back(Wall{ModelId{"host"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{4},Meters{0}}},Meters{2.7},Meters{.2},level});
+  Wall branch{ModelId{"branch"},WallAxis{Point2{Meters{2},Meters{1}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.2},level};
+  auto created=commands::createWallAutoJoin(branch)(p);assert(created.ok());return *created.value();
+ };
+ {
+  CommandBus bus(makeT("resize-branch"));
+  assert(bus.execute(commands::resizeWall(ModelId{"branch"},Meters{1.5})).ok());
+  const auto project=bus.snapshot()->project;
+  assert(project->joins.empty());
+  assert(std::any_of(project->detachedWallEndpoints.begin(),project->detachedWallEndpoints.end(),[](const DetachedWallEndpoint&d){return d.wallId==ModelId{"branch"}&&d.atEnd;}));
+  assert((project->walls[0].axis.start==Point2{Meters{0},Meters{0}}&&project->walls[0].axis.end==Point2{Meters{4},Meters{0}}));
+ }
+ {
+  CommandBus bus(makeT("resize-host"));
+  assert(bus.execute(commands::resizeWall(ModelId{"host"},Meters{2})).ok());
+  const auto project=bus.snapshot()->project;
+  assert(project->joins.size()==1&&validate(*project).empty());
+  assert((project->walls[0].axis.end==Point2{Meters{2},Meters{0}}));
+  assert((project->joins.front().joint==Point2{Meters{2},Meters{0}}));
+  assert(!project->joins.front().endB);
+ }
+}
+int main(){moveWallThreeInteriorJoinNodeCharacterization();resizeWallJoinRoleCharacterization();moveWallPreservesPersistentJoinAttachmentRole();moveWallRejectsTJoinEndpointRoleLoss();nativeAutoJoinCreatesCollinearAndInteriorTConnections();persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
