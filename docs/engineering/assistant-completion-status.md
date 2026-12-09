@@ -1297,3 +1297,26 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - DEVICE: NOT VERIFIED. Ramus PR preview reported `no_build`; APK upload attempt was blocked by container DNS resolution for the Ramus storage host. No emulator installation or UI acceptance is claimed.
 - A–Z scope mapping remains L14/L15, M02/M04/M08/M12, O03/O10/O14, P07/P08, Q03/Q05, R03/R07/R09/R10, S02/S03/S06, X03–X07/X14, Y01–Y05/Y08–Y10. Existing canonical item states and totals were not changed or promoted.
 - Roadmap alignment remains NOT VERIFIED; no official Function ID was invented. No merge, release, protected-branch change, or owner acceptance performed.
+
+
+### Object snapping repair checkpoint — 2026-12-09
+
+- Repository: `2nw8m4zf5y-jpg/Bimob`
+- Fix branch: `fix/object-snapping-precision-gesture-state`
+- Base: `feature/nagaplas-foundation-001` at `f4dc2b262f322b1d0834d9ef7b7e71c11e1853ba`
+- Code/test head at checkpoint: `7928f7f868f2e18b36f6127558ff53125335fa9d`; Draft PR #25.
+- Implemented: exact wall axis from canonical Native Core snapshot is used for Kotlin snap geometry instead of Float32 BGR render-axis coordinates; non-MOVE drag end/cancel no longer clears pending WALL/LINE construction; MOVE snapping resolves translated wall endpoints to nearby same-level endpoints/edges using one rigid translation and incremental delta.
+- Regression tests added: exact snapshot-axis override in `GeometryMapperTest.kt`; VM snapshot-to-typed-axis preservation in `NativeEditorViewModelTest.kt`; non-MOVE preview preservation, moved-endpoint snap, incremental delta, and active-level isolation in `WorkspaceViewportMathTest.kt`.
+- CI Run #1494 / ID `48303165561` SUCCESS on earlier code/test SHA `20d2268fc1664656021f92e17d672c17e777b1ea`: Native build, CTest, Native parity snapshots, Kotlin/Android tests, Kotlin parity validation/comparison and APK upload all passed. It does not include MOVE endpoint snapping.
+- CI Run #1495 / ID `48303705642` is IN_PROGRESS on code/test SHA `7928f7f868f2e18b36f6127558ff53125335fa9d`; Native build, CTest and Native parity steps passed; Kotlin/Android build/test step is still running. No terminal result recorded at this checkpoint.
+- Android device acceptance: NOT EXECUTED. Ramus PR preview returned `no_build`; GitHub App installation intent `7fbed445-f99a-4490-ab0a-9cacf5efc7e1` is pending owner repository selection. Setup link was supplied in the conversation.
+- A–Z mapping: L13, N04, O03, O14, R07–R11, S02/S03, X03–X08/X11. L13 remains `IMPLEMENTED_NOT_VERIFIED`; no item state or total was changed or promoted. Existing L02/L03 DONE evidence remains bounded to its prior segment-classification oracle and is not claimed as acceptance of this snapping repair.
+- Remaining acceptance: exact-head CI for MOVE endpoint snap, Android gesture test after Ramus connection, APK SHA/provenance on final head, independent audit and owner acceptance. No merge or main change.
+
+
+### Object snapping CI verification follow-up — 2026-12-09
+
+- Run #1495 / ID `48303705642` completed SUCCESS on exact code/test SHA `7928f7f868f2e18b36f6127558ff53125335fa9d`. All configured steps passed: Native build, CTest, Native parity snapshots, Kotlin/Android build and tests, Kotlin parity validation/comparison, APK upload. This run includes the MOVE endpoint snapping implementation and its regression tests.
+- Final branch head at this ledger update includes only the operational-ledger evidence commit after that tested code SHA; no source or test files changed after Run #1495.
+- Run #1496 / ID `48304373052` is IN_PROGRESS on ledger commit `dde933159348f330b647f2dfd2fec6590e0df0b2`; Native build, CTest and Native parity steps passed, Kotlin/Android step is in progress.
+- No A–Z state changes; L13 remains `IMPLEMENTED_NOT_VERIFIED` until device-level acceptance. Ramus installation remains pending owner repository selection; Android UI/gesture test is NOT EXECUTED.

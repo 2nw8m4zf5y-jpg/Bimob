@@ -24,6 +24,14 @@ class GeometryMapperTest {
   assertEquals(1.5,wall.axisEnd.x,0.0);assertEquals(1.0,wall.axisEnd.y,0.0)
   assertEquals(1.0,kotlin.math.hypot(wall.axisEnd.x-wall.axisStart.x,wall.axisEnd.y-wall.axisStart.y),0.0)
  }
+ @Test fun exactSnapshotAxisOverridesFloatRenderAxisForSnapping() {
+  val g=RenderGeometryBuffer(2,9,listOf("w"),floatArrayOf(0f,0f,4f,0f,4f,.2f,0f,.2f,.3f,2.7f),
+   emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),floatArrayOf(10.123456f,20.0f,10.987654f,20.5f))
+  val start=Vec2(10.123456789012345,20.000000000000004)
+  val end=Vec2(10.987654321098765,20.500000000000007)
+  val wall=GeometryMapper.map(g,emptyMap(),wallAxisOverrides=mapOf("w" to (start to end))).walls.single()
+  assertEquals(start,wall.axisStart);assertEquals(end,wall.axisEnd)
+ }
  @Test fun rejectsMismatchInsteadOfUnsafeIndexing() {
   val g=RenderGeometryBuffer(1,0,listOf("wall"),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf())
   assertThrows(IllegalArgumentException::class.java){GeometryMapper.map(g,emptyMap())}

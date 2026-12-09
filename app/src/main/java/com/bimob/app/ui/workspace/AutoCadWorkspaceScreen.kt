@@ -257,13 +257,13 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
     val active=moveGesture
     if(active!=null){val committed=editor.commitGesture(active.second);if(committed)status="СТЕНА ПЕРЕМЕЩЕНА" else{val cancelled=editor.cancelGesture(active.second);status=if(cancelled)"ПЕРЕМЕЩЕНИЕ ОТМЕНЕНО: ОШИБКА ФИКСАЦИИ" else "ОШИБКА ФИКСАЦИИ И ОТМЕНЫ"}}
     moveGesture=null
-    clearEndpointPreview()
+    if(shouldClearEndpointPreviewAfterWorldDrag(active!=null))clearEndpointPreview()
    },
    onWorldDragCancel = {
     val active=moveGesture
     if(active!=null){val cancelled=editor.cancelGesture(active.second);status=if(cancelled)"ПЕРЕМЕЩЕНИЕ ОТМЕНЕНО" else "ОШИБКА ОТМЕНЫ ПЕРЕМЕЩЕНИЯ"}
     moveGesture=null
-    clearEndpointPreview()
+    if(shouldClearEndpointPreviewAfterWorldDrag(active!=null))clearEndpointPreview()
    })
    Txt("GRID 104×48 · ${activeTool}",c.muted,5.sp,Modifier.align(Alignment.TopStart).padding(2.dp));Txt("X ${"%.3f".format(cursor.x)}  Y ${"%.3f".format(cursor.y)}",c.accent,5.sp,Modifier.align(Alignment.BottomStart).padding(2.dp))
    state.error?.let{Txt(it,c.dim,5.sp,Modifier.align(Alignment.BottomCenter).background(c.panel).padding(2.dp),max=2)}
@@ -348,8 +348,15 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
        currentLevelId = latestCurrentLevelId
       )
      } else WorkspaceSnapResult(startRaw, WorkspaceSnapKind.NONE)
+     val wallMoveContext = if (latestWallMoveMode) {
+      moveHit.selection?.takeIf { it.kind == EditorElementKind.WALL }?.let { selection ->
+       latestGeometry?.walls?.firstOrNull { it.id == selection.id }?.let { wall ->
+        WorkspaceWallMoveSnapContext(wall.id, startRaw, wall.axisStart, wall.axisEnd)
+       }
+      }
+     } else null
      var dragState: WorkspaceDragSnapState? =
-      WorkspaceDragSnapState(startSnap.point, startSnap, excludeWallId)
+      WorkspaceDragSnapState(startSnap.point, startSnap, excludeWallId, wallMoveContext)
      latestOnCursor(startSnap)
      latestWorldDragStart(startSnap.point, startPosition, IntSize(size.width, size.height), moveHit.selection)
 

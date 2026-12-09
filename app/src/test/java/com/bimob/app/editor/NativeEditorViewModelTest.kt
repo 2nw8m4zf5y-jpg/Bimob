@@ -55,6 +55,7 @@ class NativeEditorViewModelTest {
  )
  private class FakeEngine:NativeEditorEngine {
   var next=1L;var destroyed=0;var revision=1L;var gesture:String?=null
+  val wallAxes=mutableMapOf<String,Pair<Vec2,Vec2>>()
   var model=Model();val undo=mutableListOf<Model>();val redo=mutableListOf<Model>();val commands=mutableListOf<String>()
   var snapshotCallCount=0;var snapshotEntered:CountDownLatch?=null;var snapshotRelease:CountDownLatch?=null;var snapshotCompleted:CountDownLatch?=null;var importedSnapshot:String?=null;var failWallDispatchWithLinkageError=false;var failMoveWallDispatch=false;var failGestureCommit=false;var failGestureCancel=false;var topologyRevisionOffset=0L;val initialIdentities=mutableListOf<Pair<String,String>>()
   private fun copy(m:Model)=Model(m.levels.toMutableList(),m.walls.toMutableList(),m.openings.toMutableMap(),m.catalogs.toMutableList())
@@ -70,7 +71,7 @@ class NativeEditorViewModelTest {
     when {
      json.contains("\"type\":\"Batch\"")->{undo+=copy(model);val batch=JSONObject(json).getJSONArray("commands");for(i in 0 until batch.length()){val command=batch.getJSONObject(i);when(command.optString("type")){"CreateLevel"->model.levels+=command.optString("id");"CreateWall"->model.walls+=command.optString("id");"CreateOpening"->model.openings[command.optString("id")]=command.optString("hostWallId") to command.optString("openingKind");"CreateCatalogInstance"->model.catalogs+=command.optString("id")}};redo.clear();revision++}
      json.contains("CreateLevel")-> {undo+=copy(model);model.levels+=id(json);redo.clear();revision++}
-     json.contains("CreateWall")-> {undo+=copy(model);model.walls+=id(json);redo.clear();revision++}
+     json.contains("CreateWall")-> {undo+=copy(model);val command=JSONObject(json);val wallId=id(json);model.walls+=wallId;wallAxes[wallId]=Vec2(command.optDouble("startX"),command.optDouble("startY")) to Vec2(command.optDouble("endX"),command.optDouble("endY"));redo.clear();revision++}
      json.contains("CreateOpening")-> {undo+=copy(model);model.openings[id(json)]=field(json,"hostWallId") to field(json,"openingKind");redo.clear();revision++}
      json.contains("CreateCatalogInstance")-> {undo+=copy(model);model.catalogs+=id(json);redo.clear();revision++}
      json.contains("DeleteWall")-> {undo+=copy(model);val wall=id(json);model.walls.remove(wall);model.openings.entries.removeAll{it.value.first==wall};redo.clear();revision++}
@@ -116,9 +117,15 @@ class NativeEditorViewModelTest {
    snapshotCallCount++
    if(snapshotCallCount==1){snapshotEntered?.countDown();snapshotRelease?.await(30,TimeUnit.SECONDS)}
    snapshotCompleted?.countDown()
-   val elements=model.openings.entries.joinToString(","){(id,value)->
+   val walls=model.walls.joinToString(","){wallId->
+    val axis=wallAxes[wallId]?: (Vec2(0.0,0.0) to Vec2(4.0,0.0))
+    val level=model.levels.firstOrNull().orEmpty()
+    """{"kind":"wall","id":"$wallId","levelId":"$level","axis":{"start":{"xMeters":${axis.first.x},"yMeters":${axis.first.y}},"end":{"xMeters":${axis.second.x},"yMeters":${axis.second.y}}}}"""
+   }
+   val openings=model.openings.entries.joinToString(","){(id,value)->
     """{"hostWallId":"${value.first}","id":"$id","kind":"opening","openingKind":"${value.second}"}"""
    }
+   val elements=listOf(walls,openings).filter{it.isNotEmpty()}.joinToString(",")
    return """{"elements":[$elements]}"""
   }
   override fun beginGesture(handle:Long,id:String):Boolean{gesture=id;return true}
@@ -146,6 +153,14 @@ class NativeEditorViewModelTest {
    assertEquals(true,importResult);assertEquals(json,engine.importedSnapshot)
    assertFalse(vm.state.value.isExporting);assertFalse(vm.state.value.isImporting)
   }finally{release.countDown();vm?.close();Dispatchers.resetMain()}
+ }
+ @Test fun typedSnapGeometryUsesExactNativeSnapshotAxisInsteadOfFloatRenderCoordinates(){
+  val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("exact-axis","Exact Axis")
+  val start=Vec2(10.123456789012345,20.000000000000004);val end=Vec2(10.987654321098765,20.500000000000007)
+  assertTrue(vm.createWall(start.x,start.y,end.x,end.y))
+  val wall=vm.state.value.typedGeometry!!.walls.single()
+  assertEquals(start,wall.axisStart);assertEquals(end,wall.axisEnd)
+  vm.close()
  }
  @Test fun wallCreationDelegatesEndpointJoinResolutionToNativeCore(){
   val engine=FakeEngine();val vm=NativeEditorViewModel(engine);vm.resetProject("wall-auto-join","Auto Join")

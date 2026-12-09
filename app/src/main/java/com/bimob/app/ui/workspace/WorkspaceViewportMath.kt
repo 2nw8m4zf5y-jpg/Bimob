@@ -202,10 +202,19 @@ internal fun commitWallEndpointOperation(operation: WallEndpointOperationState):
 internal fun commitWallEndpointOperation(operation: WallEndpointOperationState, tapSnap: WorkspaceSnapResult, ortho: Boolean): Vec2 =
     commitWallEndpointOperation(updateWallEndpointOperation(operation, tapSnap, ortho))
 
+internal data class WorkspaceWallMoveSnapContext(
+    val wallId: String,
+    val pointerStart: Vec2,
+    val originalAxisStart: Vec2,
+    val originalAxisEnd: Vec2
+)
+
 internal data class WorkspaceDragSnapState(
     val lastResolvedPoint: Vec2,
     val previousSnap: WorkspaceSnapResult,
-    val excludeWallId: String? = null
+    val excludeWallId: String? = null,
+    val wallMoveContext: WorkspaceWallMoveSnapContext? = null,
+    val lastAppliedMoveDelta: Vec2 = Vec2(0.0, 0.0)
 )
 
 internal data class WorkspaceDragSnapUpdate(
@@ -226,7 +235,7 @@ internal fun updateWorkspaceDragSnap(
     snapEnabled: Boolean,
     currentLevelId: String? = null
 ): WorkspaceDragSnapUpdate {
-    val resolved = if (snapEnabled) {
+    val pointerSnap = if (snapEnabled) {
         snapWorkspaceCandidate(
             raw, geometry, zoomPxPerMeter, thresholdPx, endpointPriorityRadiusPx,
             previousSnap = state.previousSnap, hysteresisPx = hysteresisPx,
@@ -235,11 +244,61 @@ internal fun updateWorkspaceDragSnap(
     } else {
         WorkspaceSnapResult(raw, WorkspaceSnapKind.NONE)
     }
-    val delta = resolvedWorldDragDelta(state.lastResolvedPoint, resolved.point)
+    val moveContext = state.wallMoveContext
+    if (moveContext != null) {
+        val rawTotalDelta = resolvedWorldDragDelta(moveContext.pointerStart, raw)
+        if (!rawTotalDelta.x.isFinite() || !rawTotalDelta.y.isFinite()) {
+            return WorkspaceDragSnapUpdate(
+                state.copy(lastResolvedPoint = pointerSnap.point, previousSnap = clearedWorkspaceSnap()),
+                Vec2(Double.NaN, Double.NaN),
+                pointerSnap
+            )
+        }
+        val proposedStart = Vec2(moveContext.originalAxisStart.x + rawTotalDelta.x, moveContext.originalAxisStart.y + rawTotalDelta.y)
+        val proposedEnd = Vec2(moveContext.originalAxisEnd.x + rawTotalDelta.x, moveContext.originalAxisEnd.y + rawTotalDelta.y)
+        val moveCandidates = ArrayList<Triple<WorkspaceSnapResult, Double, Int>>()
+        if (snapEnabled && zoomPxPerMeter.isFinite() && zoomPxPerMeter > 0f) {
+            listOf(proposedStart, proposedEnd).forEachIndexed { endpointIndex, proposed ->
+                val candidate = snapWorkspaceCandidate(
+                    proposed, geometry, zoomPxPerMeter, thresholdPx, endpointPriorityRadiusPx,
+                    previousSnap = state.previousSnap, hysteresisPx = hysteresisPx,
+                    excludeWallId = moveContext.wallId, currentLevelId = currentLevelId
+                )
+                if (candidate.kind != WorkspaceSnapKind.NONE) {
+                    val distancePx = hypot(proposed.x - candidate.point.x, proposed.y - candidate.point.y) * zoomPxPerMeter.toDouble()
+                    if (distancePx.isFinite()) moveCandidates += Triple(candidate, distancePx, endpointIndex)
+                }
+            }
+        }
+        val chosen = moveCandidates.minWithOrNull(
+            compareBy<Triple<WorkspaceSnapResult, Double, Int>> { it.second }
+                .thenBy { it.first.wallId.orEmpty() }
+                .thenBy { it.third }
+        )
+        val appliedTotalDelta = chosen?.let { target ->
+            val proposed = if (target.third == 0) proposedStart else proposedEnd
+            Vec2(
+                rawTotalDelta.x + target.first.point.x - proposed.x,
+                rawTotalDelta.y + target.first.point.y - proposed.y
+            )
+        } ?: rawTotalDelta
+        val resolved = chosen?.first ?: pointerSnap
+        val nextState = state.copy(
+            lastResolvedPoint = pointerSnap.point,
+            previousSnap = chosen?.first ?: clearedWorkspaceSnap(),
+            lastAppliedMoveDelta = appliedTotalDelta
+        )
+        return WorkspaceDragSnapUpdate(
+            nextState,
+            resolvedWorldDragDelta(state.lastAppliedMoveDelta, appliedTotalDelta),
+            resolved
+        )
+    }
+    val delta = resolvedWorldDragDelta(state.lastResolvedPoint, pointerSnap.point)
     return WorkspaceDragSnapUpdate(
-        state.copy(lastResolvedPoint = resolved.point, previousSnap = resolved),
+        state.copy(lastResolvedPoint = pointerSnap.point, previousSnap = pointerSnap),
         delta,
-        resolved
+        pointerSnap
     )
 }
 
@@ -251,6 +310,9 @@ internal fun resolvedWorldDragDelta(previous: Vec2, current: Vec2): Vec2 =
 
 internal fun shouldApplyWorldDragDelta(delta: Vec2, epsilonMeters: Double = 1e-9): Boolean =
     delta.x.isFinite() && delta.y.isFinite() && epsilonMeters.isFinite() && epsilonMeters >= 0.0 && hypot(delta.x, delta.y) > epsilonMeters
+
+/** A canvas drag only clears wall construction when it was an actual MOVE gesture. */
+internal fun shouldClearEndpointPreviewAfterWorldDrag(moveGestureActive: Boolean): Boolean = moveGestureActive
 
 data class ViewportTransform(val zoom: Float, val panX: Float, val panY: Float)
 
