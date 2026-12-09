@@ -431,6 +431,39 @@ void moveWallPreservesPersistentJoinAttachmentRole(){
   const auto moved=bus.execute(commands::moveWall(ModelId{"host"},Point2{Meters{0},Meters{1}}),{},"move-t-host");
   assert(!moved.ok()&&bus.snapshot()==before);
  }
+ {
+  CommandBus bus(makeMoveWallTJoinProject("branch-away"));
+  const auto before=bus.snapshot();
+  const auto moved=bus.execute(commands::moveWall(ModelId{"branch"},Point2{Meters{0},Meters{1}}),{},"move-t-branch");
+  assert(!moved.ok()&&bus.snapshot()==before);
+ }
+ {
+  CommandBus bus(makeMoveWallTJoinProject("branch-diagonal-role"));
+  const auto before=bus.snapshot();
+  const auto moved=bus.execute(commands::moveWall(ModelId{"branch"},Point2{Meters{0.5},Meters{-1}}),{},"move-t-branch");
+  assert(!moved.ok()&&bus.snapshot()==before);
+ }
+ {
+  CommandBus bus(makeMoveWallTJoinProject("host-perpendicular-interior"));
+  const auto before=bus.snapshot();
+  const auto moved=bus.execute(commands::moveWall(ModelId{"host"},Point2{Meters{0},Meters{0.5}}),{},"move-t-host");
+  assert(!moved.ok()&&bus.snapshot()==before);
+ }
+ {
+  CommandBus bus(makeMoveWallTJoinProject("host-diagonal-role"));
+  const auto before=bus.snapshot();
+  const auto moved=bus.execute(commands::moveWall(ModelId{"host"},Point2{Meters{1},Meters{0.5}}),{},"move-t-host");
+  assert(!moved.ok()&&bus.snapshot()==before);
+ }
+ {
+  CommandBus bus(makeMoveWallTJoinProject("host-parallel"));
+  const auto moved=bus.execute(commands::moveWall(ModelId{"host"},Point2{Meters{1},Meters{0}}),{},"move-t-host");
+  assert(moved.ok());
+  const auto project=bus.snapshot()->project;
+  assert(project->joins.size()==1&&validate(*project).empty());
+  const auto branch=std::find_if(project->walls.begin(),project->walls.end(),[](const Wall&w){return w.id==ModelId{"branch"};});
+  assert(branch!=project->walls.end()&&std::abs(branch->axis.length().value-1.0)<=1e-9);
+ }
 }
 
 int main(){moveWallPreservesPersistentJoinAttachmentRole();moveWallRejectsTJoinEndpointRoleLoss();nativeAutoJoinCreatesCollinearAndInteriorTConnections();persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
