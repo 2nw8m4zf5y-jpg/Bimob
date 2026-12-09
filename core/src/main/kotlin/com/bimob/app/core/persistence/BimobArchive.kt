@@ -135,7 +135,7 @@ data class SaveResult(val digest:String,val journalRotationWarning:String?=null)
 class ProjectRepository(private val storage:AtomicStorage,private val writer:BimobArchiveWriter=BimobArchiveWriter(),private val reader:BimobArchiveReader=BimobArchiveReader(),private val journal:CrashRecoveryJournal?=null) {
     fun save(path:String,project:Project):SaveResult {
         val caps=storage.capabilities
-        require(caps.atomicReplace&&caps.durableFileSync&&caps.stagedReadbackVerification){"Storage does not satisfy atomic-save durability requirements."}
+        require(caps.atomicReplace&&caps.durableFileSync&&caps.stagedReadbackVerification&&caps.directorySync){"Storage does not satisfy atomic-save durability requirements, including directory sync."}
         val bytes=writer.write(project)
         val staged=reader.read(bytes);require(staged==project){"Staged archive round-trip mismatch."}
         storage.writeAtomically(path,bytes)
@@ -152,7 +152,7 @@ class ProjectRepository(private val storage:AtomicStorage,private val writer:Bim
     /** Stores an exact immutable revision snapshot in app-private repository storage. */
     fun save(path:String, revision:ModelRevision):SaveResult {
         val caps=storage.capabilities
-        require(caps.atomicReplace&&caps.durableFileSync&&caps.stagedReadbackVerification){"Storage does not satisfy atomic-save durability requirements."}
+        require(caps.atomicReplace&&caps.durableFileSync&&caps.stagedReadbackVerification&&caps.directorySync){"Storage does not satisfy atomic-save durability requirements, including directory sync."}
         val bytes=ModelRevisionCodec.encode(revision)
         val staged=ModelRevisionCodec.decode(bytes)
         require(staged==revision){"Revision round-trip mismatch."}
