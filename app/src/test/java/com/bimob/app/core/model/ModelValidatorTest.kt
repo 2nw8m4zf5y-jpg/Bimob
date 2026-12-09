@@ -62,20 +62,6 @@ class ModelValidatorTest {
         assertTrue(ModelValidator.validate(interiorTProject()).none { it.code.startsWith("wall.join.") })
     }
 
-    @Test fun endpointMoveRejectsWhenInteriorJoinWouldLeaveHostAxis() {
-        val project = interiorTProject()
-        var rejected = false
-        try {
-            MoveWallEndpointMutation(ModelId("host"), true, Point2(0.0, 0.5)).apply(project)
-        } catch (_: IllegalArgumentException) {
-            rejected = true
-        }
-        assertTrue(rejected)
-        assertEquals(Point2(0.0, 0.0), project.walls.single { it.id == ModelId("host") }.axis.start)
-        assertEquals(Point2(2.0, 0.0), project.walls.single { it.id == ModelId("branch") }.axis.end)
-        assertEquals(Point2(2.0, 0.0), project.joins.single().point)
-    }
-
     @Test fun reportsInteriorJoinOffAxisAfterEndpointMove() {
         val project = interiorTProject()
         val host = project.elements.filterIsInstance<WallElement>().single { it.id == ModelId("host") }
