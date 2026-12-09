@@ -1263,3 +1263,12 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Android install and owner acceptance: NOT EXECUTED / PENDING. No device validation claimed.
 - Independent audit: NOT EXECUTED; current review is engineering self-review only.
 - Status: IMPLEMENTED, CI VERIFICATION PENDING, ANDROID VALIDATION PENDING, OWNER ACCEPTANCE PENDING. No completion item is promoted to DONE based on this checkpoint.
+
+
+### P0 CI failure correction — 2026-12-09
+
+- Failed exact-head workflow Run #1470 / ID `48262973402` on source SHA `e4f6facec347e820a3848c507f8d6b646cb31ef3` completed FAILURE. Native configure/build, CTest, and native parity snapshot validation passed. The first causal failure was `app:compileDebugUnitTestKotlin`: `ModelValidatorTest.kt:69` referenced retired `MoveWallEndpointMutation`, which is no longer available after the legacy mutation engine was moved out of production/test compilation scope. Kotlin errors at lines 69–70 were downstream unresolved-reference/type-inference errors.
+- Correction: removed the obsolete mutation-API test from `app/src/test/java/com/bimob/app/core/model/ModelValidatorTest.kt`. The current validator-specific off-axis topology test remains; no legacy mutation implementation was reintroduced and no production code changed for this compiler failure.
+- Corrective commit: `5f6eff555796e06c5df95c57776eac4bad43afa6`; PR #20 head verified to match this SHA, Draft/open/unmerged. The correction commit has been pushed to the authorized feature branch; main remains untouched.
+- Verification boundary: no workflow run was returned for corrective SHA at checkpoint; exact-head CI is NOT VERIFIED. No APK from corrective SHA exists/was retrieved; APK NOT DELIVERED. Device validation and owner acceptance remain pending. The failed Run #1470 and its logs are preserved as evidence; do not treat rerunning that old-SHA job as validation of the correction.
+- A–Z state: no item promoted to DONE. Test/build-related touched items remain IMPLEMENTED_NOT_VERIFIED until a workflow on the corrective SHA passes.
