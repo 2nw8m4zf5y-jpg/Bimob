@@ -19,7 +19,7 @@ data class CatalogRenderInfo(val hostWallId: String = "", val assetId: String = 
 data class TypedGeometry(val revision: Long, val walls: List<WallItem>, val joins: List<WallJoinItem>, val openings: List<OpeningItem>, val catalog: List<CatalogItem>)
 
 object GeometryMapper {
-    fun map(buffer: RenderGeometryBuffer, openingInfo: Map<String, OpeningRenderInfo>, catalogInfo: Map<String, CatalogRenderInfo> = emptyMap(), wallLevelIds: Map<String, String> = emptyMap()): TypedGeometry {
+    fun map(buffer: RenderGeometryBuffer, openingInfo: Map<String, OpeningRenderInfo>, catalogInfo: Map<String, CatalogRenderInfo> = emptyMap(), wallLevelIds: Map<String, String> = emptyMap(), preciseWallAxes: Map<String, Pair<Vec2, Vec2>>? = null): TypedGeometry {
         require(buffer.formatVersion in 1..2) { "Unsupported geometry format." }
         require(buffer.walls.size == buffer.wallIds.size * 10) { "Wall section/ID count mismatch." }
         if (buffer.formatVersion == 2) {
@@ -30,18 +30,23 @@ object GeometryMapper {
         require(buffer.openings.size == buffer.openingIds.size * 8) { "Opening section/ID count mismatch." }
         require(buffer.catalogInstances.size == buffer.catalogInstanceIds.size * 8) { "Catalog section/ID count mismatch." }
         fun finite(v: Float, label: String): Double { require(v.isFinite()) { "$label contains non-finite data." }; return v.toDouble() }
+        if (preciseWallAxes != null) {
+            require(buffer.wallIds.all { preciseWallAxes.containsKey(it) }) { "Canonical snapshot is missing a wall axis." }
+            require(preciseWallAxes.values.all { (start, end) -> start.x.isFinite() && start.y.isFinite() && end.x.isFinite() && end.y.isFinite() }) { "Canonical wall axes contain non-finite data." }
+        }
         val walls = buffer.wallIds.indices.map { i ->
             val o = i * 10; val v = buffer.walls
             val p = listOf(Vec2(finite(v[o], "Wall"), finite(v[o+1], "Wall")),
                 Vec2(finite(v[o+2], "Wall"), finite(v[o+3], "Wall")),
                 Vec2(finite(v[o+4], "Wall"), finite(v[o+5], "Wall")),
                 Vec2(finite(v[o+6], "Wall"), finite(v[o+7], "Wall")))
-            val axis = if (buffer.formatVersion == 2) {
-                val a = i * 4
-                listOf(Vec2(buffer.wallAxes[a].toDouble(), buffer.wallAxes[a+1].toDouble()),
-                    Vec2(buffer.wallAxes[a+2].toDouble(), buffer.wallAxes[a+3].toDouble()))
-            } else listOf(Vec2((p[0].x+p[3].x)/2,(p[0].y+p[3].y)/2),
-                Vec2((p[1].x+p[2].x)/2,(p[1].y+p[2].y)/2))
+            val axis = preciseWallAxes?.get(buffer.wallIds[i])?.let { listOf(it.first, it.second) }
+                ?: if (buffer.formatVersion == 2) {
+                    val a = i * 4
+                    listOf(Vec2(buffer.wallAxes[a].toDouble(), buffer.wallAxes[a+1].toDouble()),
+                        Vec2(buffer.wallAxes[a+2].toDouble(), buffer.wallAxes[a+3].toDouble()))
+                } else listOf(Vec2((p[0].x+p[3].x)/2,(p[0].y+p[3].y)/2),
+                    Vec2((p[1].x+p[2].x)/2,(p[1].y+p[2].y)/2))
             WallItem(buffer.wallIds[i], p, finite(v[o+8], "Wall"), finite(v[o+9], "Wall"), axis[0], axis[1], wallLevelIds[buffer.wallIds[i]].orEmpty())
         }
         val joins = buffer.wallJoinIds.indices.map { i ->
