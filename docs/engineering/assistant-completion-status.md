@@ -1312,3 +1312,11 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Android device acceptance: NOT EXECUTED. Ramus PR preview returned `no_build`; GitHub App installation intent `7fbed445-f99a-4490-ab0a-9cacf5efc7e1` is pending owner repository selection. Setup link was supplied in the conversation.
 - A–Z mapping: L13, N04, O03, O14, R07–R11, S02/S03, X03–X08/X11. L13 remains `IMPLEMENTED_NOT_VERIFIED`; no item state or total was changed or promoted. Existing L02/L03 DONE evidence remains bounded to its prior segment-classification oracle and is not claimed as acceptance of this snapping repair.
 - Remaining acceptance: exact-head CI for MOVE endpoint snap, Android gesture test after Ramus connection, APK SHA/provenance on final head, independent audit and owner acceptance. No merge or main change.
+
+
+### Object snapping CI verification follow-up — 2026-12-09
+
+- Run #1495 / ID `48303705642` completed SUCCESS on exact code/test SHA `7928f7f868f2e18b36f6127558ff53125335fa9d`. All configured steps passed: Native build, CTest, Native parity snapshots, Kotlin/Android build and tests, Kotlin parity validation/comparison, APK upload. This run includes the MOVE endpoint snapping implementation and its regression tests.
+- Final branch head at this ledger update includes only the operational-ledger evidence commit after that tested code SHA; no source or test files changed after Run #1495.
+- Run #1496 / ID `48304373052` is IN_PROGRESS on ledger commit `dde933159348f330b647f2dfd2fec6590e0df0b2`; Native build, CTest and Native parity steps passed, Kotlin/Android step is in progress.
+- No A–Z state changes; L13 remains `IMPLEMENTED_NOT_VERIFIED` until device-level acceptance. Ramus installation remains pending owner repository selection; Android UI/gesture test is NOT EXECUTED.
