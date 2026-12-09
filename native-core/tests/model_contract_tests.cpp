@@ -368,4 +368,28 @@ void persistentJoinFiniteAxisToleranceIsMeasuredInMeters(){
  const auto issues=validate(outside);
  assert(std::any_of(issues.begin(),issues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;}));
 }
-int main(){nativeAutoJoinCreatesCollinearAndInteriorTConnections();persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
+void moveWallRejectsTJoinEndpointRoleLoss(){
+ Project p{ModelId{"t-move-role-project"},"T move role",{},{},{},{},{},{}};
+ const ModelId level{"L"};
+ p.levels.push_back(Level{level,"Ground",Meters{0},Meters{3}});
+ p.walls.push_back(Wall{ModelId{"host"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{4},Meters{0}}},Meters{2.7},Meters{.2},level});
+ Wall branch{ModelId{"branch"},WallAxis{Point2{Meters{2},Meters{1}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.2},level};
+ auto created=commands::createWallAutoJoin(branch)(p);
+ assert(created.ok());
+ const Project joined=*created.value();
+ assert(joined.joins.size()==1);
+ const auto&join=joined.joins.front();
+ assert(join.wallA==ModelId{"branch"}&&join.endA);
+ assert(join.wallB==ModelId{"host"}&&!join.endB);
+ assert((join.joint==Point2{Meters{2},Meters{0}}));
+ assert(validate(joined).empty());
+ CommandBus bus(joined);
+ const auto before=bus.snapshot();
+ const auto moved=bus.execute(commands::moveWall(ModelId{"branch"},Point2{Meters{0},Meters{-1}}),{},"move-t-branch");
+ // A retained endpoint-to-interior T join must not become a stale endpoint flag.
+ // Reject atomically until the move can preserve or explicitly change its join role.
+ assert(!moved.ok());
+ assert(bus.snapshot()==before);
+}
+
+int main(){moveWallRejectsTJoinEndpointRoleLoss();nativeAutoJoinCreatesCollinearAndInteriorTConnections();persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
