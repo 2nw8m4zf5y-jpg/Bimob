@@ -196,7 +196,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   }
   // Main viewport is M7:CN45. It is not inset by old side-panel padding.
   Box(at(12,6,80,39).background(c.canvas).border(.5.dp,c.grid)){
-   VectorCanvas(Modifier.fillMaxSize(),c,g,state.activeLevelId.takeIf{it.isNotBlank()},state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,pendingWallOperation?.resolvedEndpoint?:pendingResolvedEndpoint,snap,ortho,selectedNodeId?.takeIf{id->state.topology?.nodes?.any{it.id==id}==true},cursorMarkerVisible,objectHitRadiusPx,snapAcquireRadiusPx,endpointPriorityRadiusPx,snapHysteresisPx,activeTool=="MOVE",activeTool,state.selection?.takeIf{it.kind==EditorElementKind.WALL}?.id,{snapResult->val p=snapResult.point;cursorSnap=snapResult;cursor=p;cursorMarkerVisible=true;pendingPoint?.let{if(pendingWallOperation!=null){pendingWallOperation=updateWallEndpointOperation(pendingWallOperation!!,snapResult,ortho);pendingResolvedEndpoint=pendingWallOperation?.resolvedEndpoint}else pendingResolvedEndpoint=p}},{centroid,pan,zoomFactor,width,height->val v=transformViewport(camera.zoom,camera.panX,camera.panY,centroid.x,centroid.y,pan.x,pan.y,zoomFactor,width,height);editor.setCamera(v.zoom,v.panX,v.panY)},{tapSnap,screen,canvasSize->
+   VectorCanvas(Modifier.fillMaxSize(),c,g,state.activeLevelId.takeIf{it.isNotBlank()},state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,pendingWallOperation?.resolvedEndpoint?:pendingResolvedEndpoint,snap,ortho,selectedNodeId?.takeIf{id->state.topology?.nodes?.any{it.id==id}==true},cursorMarkerVisible,objectHitRadiusPx,snapAcquireRadiusPx,endpointPriorityRadiusPx,snapHysteresisPx,activeTool=="MOVE",activeTool,{snapResult->val p=snapResult.point;cursorSnap=snapResult;cursor=p;cursorMarkerVisible=true;pendingPoint?.let{if(pendingWallOperation!=null){pendingWallOperation=updateWallEndpointOperation(pendingWallOperation!!,snapResult,ortho);pendingResolvedEndpoint=pendingWallOperation?.resolvedEndpoint}else pendingResolvedEndpoint=p}},{centroid,pan,zoomFactor,width,height->val v=transformViewport(camera.zoom,camera.panX,camera.panY,centroid.x,centroid.y,pan.x,pan.y,zoomFactor,width,height);editor.setCamera(v.zoom,v.panX,v.panY)},{tapSnap,screen,canvasSize->
     if(com.bimob.app.BuildConfig.DEBUG){
      val raw=workspaceScreenToWorld(screen.x.toDouble(),screen.y.toDouble(),canvasSize.width.toDouble(),canvasSize.height.toDouble(),camera.zoom.toDouble(),camera.panX.toDouble(),camera.panY.toDouble())
      val candidates=JSONArray()
@@ -296,7 +296,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
    toolFeedback?.let{event->val tool=toolFeedbackCatalog[event.toolId];if(tool!=null)Box(at(38,42,28,3).background(c.panel).border(1.dp,c.accent),Alignment.Center){Text(if(event.longPress)tool.description else tool.label,color=c.ink,fontSize=8.sp,maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=androidx.compose.ui.text.style.TextAlign.Center)}}
  }
 }
-@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,currentLevelId:String?,nodes:List<NativeTopologyNode>,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,pendingEndpoint:Vec2?,snapEnabled:Boolean,ortho:Boolean,selectedNodeId:String?,cursorMarkerVisible:Boolean,objectHitRadiusPx:Float,snapThresholdPx:Float,endpointPriorityRadiusPx:Float,snapHysteresisPx:Float,wallMoveMode:Boolean,activeTool:String,selectedWallId:String?,onCursor:(WorkspaceSnapResult)->Unit,onViewportTransform:(Offset,Offset,Float,Float,Float)->Unit,onWorldTap:(WorkspaceSnapResult,Offset,IntSize)->Unit,onWorldDragStart:(Vec2,Offset,IntSize,EditorSelection?)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
+@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,currentLevelId:String?,nodes:List<NativeTopologyNode>,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,pendingEndpoint:Vec2?,snapEnabled:Boolean,ortho:Boolean,selectedNodeId:String?,cursorMarkerVisible:Boolean,objectHitRadiusPx:Float,snapThresholdPx:Float,endpointPriorityRadiusPx:Float,snapHysteresisPx:Float,wallMoveMode:Boolean,activeTool:String,onCursor:(WorkspaceSnapResult)->Unit,onViewportTransform:(Offset,Offset,Float,Float,Float)->Unit,onWorldTap:(WorkspaceSnapResult,Offset,IntSize)->Unit,onWorldDragStart:(Vec2,Offset,IntSize,EditorSelection?)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
  val latestWorldTap by rememberUpdatedState(onWorldTap)
  val latestViewportTransform by rememberUpdatedState(onViewportTransform)
  val latestGeometry by rememberUpdatedState(g)
@@ -403,7 +403,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
         .put("osnapEnabled",latestSnapEnabled)
         .put("activeTool",activeTool)
         .put("activeLevelId",latestCurrentLevelId)
-        .put("selectedWallId",selectedWallId)
+        .put("selectedWallId",moveHit.selection?.takeIf{it.kind==EditorElementKind.WALL}?.id)
         .put("excludeWallId",current.excludeWallId)
        Log.d("NGPS_DRAG",log.toString())
       }
