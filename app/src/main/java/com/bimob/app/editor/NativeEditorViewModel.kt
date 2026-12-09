@@ -382,12 +382,19 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   val info=mutableMapOf<String,OpeningRenderInfo>()
   val catalogInfo=mutableMapOf<String,CatalogRenderInfo>()
   val wallLevelIds=mutableMapOf<String,String>()
+   val preciseWallAxes=mutableMapOf<String,Pair<Vec2,Vec2>>()
   val elements=JSONObject(snap).optJSONArray("elements")?:JSONArray()
   for(i in 0 until elements.length()){
    val element=elements.optJSONObject(i)?:continue
    val id=element.optString("id")
    when(element.optString("kind")){
-    "wall"->{val wallLevel=element.optString("levelId");if(id.isNotBlank()&&wallLevel.isNotBlank())wallLevelIds[id]=wallLevel}
+    "wall"->{
+      val wallLevel=element.optString("levelId");if(id.isNotBlank()&&wallLevel.isNotBlank())wallLevelIds[id]=wallLevel
+      val axis=element.getJSONObject("axis");val start=axis.getJSONObject("start");val end=axis.getJSONObject("end")
+      val startPoint=Vec2(start.getDouble("xMeters"),start.getDouble("yMeters"));val endPoint=Vec2(end.getDouble("xMeters"),end.getDouble("yMeters"))
+      require(startPoint.x.isFinite()&&startPoint.y.isFinite()&&endPoint.x.isFinite()&&endPoint.y.isFinite()) { "Canonical wall axis contains non-finite coordinates." }
+      require(id.isNotBlank()&&preciseWallAxes.put(id,startPoint to endPoint)==null) { "Canonical snapshot contains a blank or duplicate wall ID." }
+     }
     "opening"->{val host=element.optString("hostWallId");val kind=element.optString("openingKind");if(id.isNotBlank()&&host.isNotBlank()&&kind.isNotBlank())info[id]=OpeningRenderInfo(kind,host)}
     "catalogInstance"->{val host=element.optString("hostWallId");val asset=element.optString("assetId");val category=element.optString("category");if(id.isNotBlank())catalogInfo[id]=CatalogRenderInfo(host,asset,category)}
    }
@@ -395,7 +402,7 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   val history=JSONObject(h)
   val sel=mutableState.value.selection?.takeIf{when(it.kind){EditorElementKind.WALL->g.wallIds.contains(it.id);EditorElementKind.OPENING->g.openingIds.contains(it.id);EditorElementKind.CATALOG->g.catalogInstanceIds.contains(it.id)}}
   synchronized(snapshotRequestLock){
-   mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo,wallLevelIds),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info,isImporting=pendingSnapshotImports>0,isExporting=pendingSnapshotExports>0,topology=topology,activeLevelId=levelId)
+   mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo,wallLevelIds,preciseWallAxes),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info,isImporting=pendingSnapshotImports>0,isExporting=pendingSnapshotExports>0,topology=topology,activeLevelId=levelId)
   }
  }catch(e:Exception){publishError(e.message?:"BGR1 export failed.")}catch(e:LinkageError){publishError(e.message?:"Native geometry export linkage failed safely.")}}
  private fun isOk(s:String)=runCatching{JSONObject(s).optBoolean("ok")}.getOrDefault(false)
