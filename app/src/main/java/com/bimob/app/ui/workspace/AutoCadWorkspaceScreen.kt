@@ -255,15 +255,17 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
    },
    onWorldDragEnd = {
     val active=moveGesture
+    val pendingAfterDrag=pendingWallPointAfterDrag(pendingPoint,active!=null)
     if(active!=null){val committed=editor.commitGesture(active.second);if(committed)status="СТЕНА ПЕРЕМЕЩЕНА" else{val cancelled=editor.cancelGesture(active.second);status=if(cancelled)"ПЕРЕМЕЩЕНИЕ ОТМЕНЕНО: ОШИБКА ФИКСАЦИИ" else "ОШИБКА ФИКСАЦИИ И ОТМЕНЫ"}}
     moveGesture=null
-    clearEndpointPreview()
+    if(active!=null)clearEndpointPreview()else{pendingPoint=pendingAfterDrag;cursorSnap=clearedWorkspaceSnap();cursorMarkerVisible=false}
    },
    onWorldDragCancel = {
     val active=moveGesture
+    val pendingAfterDrag=pendingWallPointAfterDrag(pendingPoint,active!=null)
     if(active!=null){val cancelled=editor.cancelGesture(active.second);status=if(cancelled)"ПЕРЕМЕЩЕНИЕ ОТМЕНЕНО" else "ОШИБКА ОТМЕНЫ ПЕРЕМЕЩЕНИЯ"}
     moveGesture=null
-    clearEndpointPreview()
+    if(active!=null)clearEndpointPreview()else{pendingPoint=pendingAfterDrag;cursorSnap=clearedWorkspaceSnap();cursorMarkerVisible=false}
    })
    Txt("GRID 104×48 · ${activeTool}",c.muted,5.sp,Modifier.align(Alignment.TopStart).padding(2.dp));Txt("X ${"%.3f".format(cursor.x)}  Y ${"%.3f".format(cursor.y)}",c.accent,5.sp,Modifier.align(Alignment.BottomStart).padding(2.dp))
    state.error?.let{Txt(it,c.dim,5.sp,Modifier.align(Alignment.BottomCenter).background(c.panel).padding(2.dp),max=2)}
