@@ -42,8 +42,7 @@ class WorkspaceViewportMathTest {
   assertEquals(Vec2(0.0,0.1),snapWorkspaceEndpoint(raw,geometry(),100f,12f))
   assertEquals(raw,snapWorkspaceEndpoint(raw,geometry(),300f,12f))
  }
- @Test fun fifteenDpTouchSnapsToExactCornerAtAllCameraZooms(){
-  val corner=Vec2(0.0,0.0)
+ @Test fun fifteenDpTouchOnWallChoosesCloserEdgeAtAllCameraZooms(){
   for(density in listOf(1.0f,2.75f)){
    val touchPx=15.0*density
    val radiusPx=24.0*density
@@ -51,17 +50,19 @@ class WorkspaceViewportMathTest {
     val cornerScreen=Vec2(200.0,200.0)
     val raw=workspaceScreenToWorld(cornerScreen.x+touchPx,cornerScreen.y,400.0,400.0,zoom.toDouble(),0.0,0.0)
     val radiusWorld=snapRadiusWorldMeters(radiusPx.toFloat(),zoom)!!
-    assertEquals(touchPx/zoom.toDouble(),kotlin.math.hypot(raw.x-corner.x,raw.y-corner.y),1e-12)
+    assertEquals(touchPx/zoom.toDouble(),raw.x,1e-12)
+    assertEquals(0.0,raw.y,1e-12)
     assertEquals(radiusPx/zoom.toDouble(),radiusWorld,0.0)
     val previewSnap=snapWorkspaceCandidate(raw,longCornerGeometry(),zoom,radiusPx.toFloat(),radiusPx.toFloat(),currentLevelId="L")
-    assertEquals(WorkspaceSnapKind.ENDPOINT,previewSnap.kind)
-    assertEquals(corner,previewSnap.point)
+    assertEquals(WorkspaceSnapKind.EDGE,previewSnap.kind)
+    assertEquals(raw.x,previewSnap.point.x,1e-9)
+    assertEquals(0.0,previewSnap.point.y,1e-9)
     val operation=beginWallEndpointOperation(Vec2(-1.0,0.0),previewSnap,false)
     val releaseRaw=workspaceScreenToWorld(cornerScreen.x+touchPx,cornerScreen.y,400.0,400.0,zoom.toDouble(),0.0,0.0)
     val releaseSnap=snapWorkspaceCandidate(releaseRaw,longCornerGeometry(),zoom,radiusPx.toFloat(),radiusPx.toFloat(),currentLevelId="L")
     val previewAtRelease=updateWallEndpointOperation(operation,releaseSnap,false).resolvedEndpoint
     val committed=commitWallEndpointOperation(updateWallEndpointOperation(operation,releaseSnap,false))
-    assertEquals(corner,previewAtRelease)
+    assertEquals(previewSnap.point,previewAtRelease)
     assertEquals(previewAtRelease,committed)
    }
   }
