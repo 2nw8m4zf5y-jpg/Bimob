@@ -44,3 +44,15 @@ internal fun hitTestTypedGeometry(
         ?.let{return EditorSelection(EditorElementKind.WALL,it.id)}
     return null
 }
+
+/** Resolve the MOVE target once so selection and snap exclusion cannot diverge. */
+internal data class MoveWallHitResolution(val selection: EditorSelection?, val excludeWallId: String?)
+
+internal fun resolveMoveWallHit(
+    screen: Offset, geometry: TypedGeometry?, canvas: IntSize, zoom: Float, pan: Offset,
+    radiusPx: Float, wallMoveMode: Boolean
+): MoveWallHitResolution {
+    if (!wallMoveMode) return MoveWallHitResolution(null, null)
+    val hit = geometry?.let { hitTestTypedGeometry(screen, it, canvas, zoom, pan, radiusPx) }
+    return MoveWallHitResolution(hit, hit?.takeIf { it.kind == EditorElementKind.WALL }?.id)
+}

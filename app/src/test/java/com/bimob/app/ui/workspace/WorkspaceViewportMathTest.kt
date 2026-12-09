@@ -2,10 +2,13 @@ package com.bimob.app.ui.workspace
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import com.bimob.app.editor.CatalogItem
 import com.bimob.app.editor.EditorElementKind
 import com.bimob.app.editor.EditorSelection
 import com.bimob.app.editor.hitTestTypedGeometry
 import com.bimob.app.editor.NativeTopologyNode
+import com.bimob.app.editor.OpeningItem
+import com.bimob.app.editor.resolveMoveWallHit
 import com.bimob.app.editor.TypedGeometry
 import com.bimob.app.editor.Vec2
 import com.bimob.app.editor.WallItem
@@ -311,5 +314,59 @@ class WorkspaceViewportMathTest {
   assertEquals("z-active-level",result.wallId)
  }
 
+ @Test fun moveHitSelectionAndSnapExclusionUseTheSameDensityScaledTarget(){
+  val size=IntSize(800,600)
+  val pan=Offset.Zero
+  val zoom=1f
+  val screen=Offset(450f,110f) // 10px from wall-1 and 30px from wall-2.
+  val walls=TypedGeometry(
+   revision=1,
+   walls=listOf(
+    WallItem("wall-1",listOf(Vec2(0.0,199.9),Vec2(100.0,199.9),Vec2(100.0,200.1),Vec2(0.0,200.1)),0.0,2.7,Vec2(0.0,200.0),Vec2(100.0,200.0)),
+    WallItem("wall-2",listOf(Vec2(0.0,159.9),Vec2(100.0,159.9),Vec2(100.0,160.1),Vec2(0.0,160.1)),0.0,2.7,Vec2(0.0,160.0),Vec2(100.0,160.0))
+   ),
+   joins=emptyList(),openings=emptyList(),catalog=emptyList()
+  )
+  for(density in listOf(1f,2f,3f)){
+   val radiusPx=24f*density
+   val resolved=resolveMoveWallHit(screen,walls,size,zoom,pan,radiusPx,true)
+   val expectedWallId=if(density==1f)"wall-1" else "wall-2"
+   assertEquals(EditorSelection(EditorElementKind.WALL,expectedWallId),resolved.selection)
+   assertEquals(expectedWallId,resolved.excludeWallId)
+   val movedWall=walls.walls.single{it.id==expectedWallId}
+   val targetPoints=listOf(movedWall.axisStart,Vec2(50.0,movedWall.axisStart.y))
+   for(target in targetPoints){
+    val initial=WorkspaceSnapResult(target,WorkspaceSnapKind.NONE)
+    val dragState=WorkspaceDragSnapState(target,initial,resolved.excludeWallId)
+    val update=updateWorkspaceDragSnap(dragState,target,walls,zoom,radiusPx,radiusPx,6f*density,true)
+    assertTrue("density="+density+", moved="+expectedWallId+", chosen="+update.resolved.wallId,update.resolved.wallId!=expectedWallId)
+   }
+  }
+ }
+
+ @Test fun moveHitMissLeavesSelectionAndExclusionEmpty(){
+  val empty=TypedGeometry(1,emptyList(),emptyList(),emptyList(),emptyList())
+  val result=resolveMoveWallHit(Offset(100f,100f),empty,IntSize(800,600),72f,Offset.Zero,72f,true)
+  assertNull(result.selection)
+  assertNull(result.excludeWallId)
+  val disabled=resolveMoveWallHit(Offset(400f,300f),geometry(),IntSize(800,600),100f,Offset.Zero,72f,false)
+  assertNull(disabled.selection)
+  assertNull(disabled.excludeWallId)
+ }
+
+ @Test fun moveHitOnOpeningOrCatalogDoesNotExcludeUnderlyingWall(){
+  val host=WallItem("host",listOf(Vec2(0.0,-.1),Vec2(4.0,-.1),Vec2(4.0,.1),Vec2(0.0,.1)),0.0,2.7,Vec2(0.0,0.0),Vec2(4.0,0.0))
+  val opening=OpeningItem("door",Vec2(2.0,0.0),2.0,1.0,2.1,0.0,0.0,4.0,"host","DOOR")
+  val openingGeometry=TypedGeometry(1,listOf(host),emptyList(),listOf(opening),emptyList())
+  val openingHit=resolveMoveWallHit(Offset(400f,200f),openingGeometry,IntSize(400,400),100f,Offset.Zero,24f,true)
+  assertEquals(EditorSelection(EditorElementKind.OPENING,"door"),openingHit.selection)
+  assertNull(openingHit.excludeWallId)
+
+  val catalog=CatalogItem("desk",Vec2(2.0,0.0),0.0,.4,.4,.8,0.0,false,"")
+  val catalogGeometry=TypedGeometry(1,listOf(host),emptyList(),emptyList(),listOf(catalog))
+  val catalogHit=resolveMoveWallHit(Offset(400f,200f),catalogGeometry,IntSize(400,400),100f,Offset.Zero,24f,true)
+  assertEquals(EditorSelection(EditorElementKind.CATALOG,"desk"),catalogHit.selection)
+  assertNull(catalogHit.excludeWallId)
+ }
 }
 

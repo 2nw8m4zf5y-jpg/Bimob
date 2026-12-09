@@ -196,7 +196,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
   }
   // Main viewport is M7:CN45. It is not inset by old side-panel padding.
   Box(at(12,6,80,39).background(c.canvas).border(.5.dp,c.grid)){
-   VectorCanvas(Modifier.fillMaxSize(),c,g,state.activeLevelId.takeIf{it.isNotBlank()},state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,pendingWallOperation?.resolvedEndpoint?:pendingResolvedEndpoint,snap,ortho,selectedNodeId?.takeIf{id->state.topology?.nodes?.any{it.id==id}==true},cursorMarkerVisible,snapAcquireRadiusPx,endpointPriorityRadiusPx,snapHysteresisPx,activeTool=="MOVE",activeTool,state.selection?.takeIf{it.kind==EditorElementKind.WALL}?.id,{snapResult->val p=snapResult.point;cursorSnap=snapResult;cursor=p;cursorMarkerVisible=true;pendingPoint?.let{if(pendingWallOperation!=null){pendingWallOperation=updateWallEndpointOperation(pendingWallOperation!!,snapResult,ortho);pendingResolvedEndpoint=pendingWallOperation?.resolvedEndpoint}else pendingResolvedEndpoint=p}},{centroid,pan,zoomFactor,width,height->val v=transformViewport(camera.zoom,camera.panX,camera.panY,centroid.x,centroid.y,pan.x,pan.y,zoomFactor,width,height);editor.setCamera(v.zoom,v.panX,v.panY)},{tapSnap,screen,canvasSize->
+   VectorCanvas(Modifier.fillMaxSize(),c,g,state.activeLevelId.takeIf{it.isNotBlank()},state.topology?.nodes.orEmpty(),state.selection?.id,camera.zoom,camera.panX,camera.panY,gridOn,true,cursor,pendingPoint,pendingWallOperation?.resolvedEndpoint?:pendingResolvedEndpoint,snap,ortho,selectedNodeId?.takeIf{id->state.topology?.nodes?.any{it.id==id}==true},cursorMarkerVisible,objectHitRadiusPx,snapAcquireRadiusPx,endpointPriorityRadiusPx,snapHysteresisPx,activeTool=="MOVE",activeTool,state.selection?.takeIf{it.kind==EditorElementKind.WALL}?.id,{snapResult->val p=snapResult.point;cursorSnap=snapResult;cursor=p;cursorMarkerVisible=true;pendingPoint?.let{if(pendingWallOperation!=null){pendingWallOperation=updateWallEndpointOperation(pendingWallOperation!!,snapResult,ortho);pendingResolvedEndpoint=pendingWallOperation?.resolvedEndpoint}else pendingResolvedEndpoint=p}},{centroid,pan,zoomFactor,width,height->val v=transformViewport(camera.zoom,camera.panX,camera.panY,centroid.x,centroid.y,pan.x,pan.y,zoomFactor,width,height);editor.setCamera(v.zoom,v.panX,v.panY)},{tapSnap,screen,canvasSize->
     if(com.bimob.app.BuildConfig.DEBUG){
      val raw=workspaceScreenToWorld(screen.x.toDouble(),screen.y.toDouble(),canvasSize.width.toDouble(),canvasSize.height.toDouble(),camera.zoom.toDouble(),camera.panX.toDouble(),camera.panY.toDouble())
      val candidates=JSONArray()
@@ -238,13 +238,12 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
      else->{val node=nearestTopologyNodeHit(p,state.topology?.nodes.orEmpty(),camera.zoom,nodeHitRadiusPx);if(node!=null){selectedNodeId=node.id;status="УЗЕЛ ${node.id} · DEG ${node.degree}"}else{selectedNodeId=null;val hit=state.typedGeometry?.let{hitTestTypedGeometry(screen,it,canvasSize,camera.zoom,Offset(camera.panX,camera.panY),objectHitRadiusPx)};editor.selectElement(hit);status=if(hit==null)"ВЫБОР" else"ОБЪЕКТ ВЫБРАН"}}
     }
    },
-   onWorldDragStart = { p,screen,canvasSize ->
+   onWorldDragStart = { _,_,_,hit ->
     if(activeTool=="MOVE"){
-     val hit=state.typedGeometry?.let{hitTestTypedGeometry(screen,it,canvasSize,camera.zoom,Offset(camera.panX,camera.panY),objectHitRadiusPx)};editor.selectElement(hit)
-     val selected=editor.state.value.selection
-     if(selected?.kind==EditorElementKind.WALL){
+     editor.selectElement(hit)
+     if(hit?.kind==EditorElementKind.WALL){
       val gestureId=editor.beginGesture()
-      if(gestureId!=null){moveGesture=selected.id to gestureId;status="ПЕРЕМЕЩЕНИЕ СТЕНЫ"}
+      if(gestureId!=null){moveGesture=hit.id to gestureId;status="ПЕРЕМЕЩЕНИЕ СТЕНЫ"}
       else{moveGesture=null;status="НЕ УДАЛОСЬ НАЧАТЬ ПЕРЕМЕЩЕНИЕ"}
      }else{moveGesture=null;status="ВЫБЕРИТЕ СТЕНУ ДЛЯ ПЕРЕМЕЩЕНИЯ"}
     }
@@ -297,7 +296,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
    toolFeedback?.let{event->val tool=toolFeedbackCatalog[event.toolId];if(tool!=null)Box(at(38,42,28,3).background(c.panel).border(1.dp,c.accent),Alignment.Center){Text(if(event.longPress)tool.description else tool.label,color=c.ink,fontSize=8.sp,maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=androidx.compose.ui.text.style.TextAlign.Center)}}
  }
 }
-@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,currentLevelId:String?,nodes:List<NativeTopologyNode>,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,pendingEndpoint:Vec2?,snapEnabled:Boolean,ortho:Boolean,selectedNodeId:String?,cursorMarkerVisible:Boolean,snapThresholdPx:Float,endpointPriorityRadiusPx:Float,snapHysteresisPx:Float,wallMoveMode:Boolean,activeTool:String,selectedWallId:String?,onCursor:(WorkspaceSnapResult)->Unit,onViewportTransform:(Offset,Offset,Float,Float,Float)->Unit,onWorldTap:(WorkspaceSnapResult,Offset,IntSize)->Unit,onWorldDragStart:(Vec2,Offset,IntSize)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
+@Composable private fun VectorCanvas(modifier:Modifier,c:WC,g:TypedGeometry?,currentLevelId:String?,nodes:List<NativeTopologyNode>,selected:String?,zoom:Float,px:Float,py:Float,grid:Boolean,weight:Boolean,cursor:Vec2,pendingStart:Vec2?,pendingEndpoint:Vec2?,snapEnabled:Boolean,ortho:Boolean,selectedNodeId:String?,cursorMarkerVisible:Boolean,objectHitRadiusPx:Float,snapThresholdPx:Float,endpointPriorityRadiusPx:Float,snapHysteresisPx:Float,wallMoveMode:Boolean,activeTool:String,selectedWallId:String?,onCursor:(WorkspaceSnapResult)->Unit,onViewportTransform:(Offset,Offset,Float,Float,Float)->Unit,onWorldTap:(WorkspaceSnapResult,Offset,IntSize)->Unit,onWorldDragStart:(Vec2,Offset,IntSize,EditorSelection?)->Unit,onWorldDrag:(Double,Double)->Unit,onWorldDragEnd:()->Unit,onWorldDragCancel:()->Unit){
  val latestWorldTap by rememberUpdatedState(onWorldTap)
  val latestViewportTransform by rememberUpdatedState(onViewportTransform)
  val latestGeometry by rememberUpdatedState(g)
@@ -314,6 +313,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
  val latestSnapThresholdPx by rememberUpdatedState(snapThresholdPx)
  val latestEndpointPriorityRadiusPx by rememberUpdatedState(endpointPriorityRadiusPx)
  val latestSnapHysteresisPx by rememberUpdatedState(snapHysteresisPx)
+ val latestObjectHitRadiusPx by rememberUpdatedState(objectHitRadiusPx)
  val latestWallMoveMode by rememberUpdatedState(wallMoveMode)
  Canvas(modifier.clipToBounds()
   .pointerInput(Unit){awaitEachGesture{awaitFirstDown(requireUnconsumed=false);var event=awaitPointerEvent();while(event.changes.count{it.pressed}<2){if(event.changes.none{it.pressed})return@awaitEachGesture;event=awaitPointerEvent()};do{if(event.changes.count{it.pressed}>=2){val active=event.changes.filter{it.pressed};val cx=active.map{it.position.x}.average().toFloat();val cy=active.map{it.position.y}.average().toFloat();val px0=active.map{it.previousPosition.x}.average().toFloat();val py0=active.map{it.previousPosition.y}.average().toFloat();val currentSpan=active.map{hypot(it.position.x-cx,it.position.y-cy)}.average().toFloat();val previousSpan=active.map{hypot(it.previousPosition.x-px0,it.previousPosition.y-py0)}.average().toFloat();val factor=if(previousSpan>0f)currentSpan/previousSpan else 1f;latestViewportTransform(Offset(cx,cy),Offset(cx-px0,cy-py0),factor,size.width.toFloat(),size.height.toFloat());active.forEach{it.consume()}};event=awaitPointerEvent()}while(event.changes.any{it.pressed})}}
@@ -331,15 +331,16 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
       size.width.toDouble(), size.height.toDouble(),
       latestZoom.toDouble(), latestPanX.toDouble(), latestPanY.toDouble()
      )
-     val hitForMove = latestGeometry?.let {
-      hitTestTypedGeometry(
-       startPosition, it, IntSize(size.width, size.height), latestZoom,
-       Offset(latestPanX, latestPanY), 24f
-      )
-     }
-     val excludeWallId = if (latestWallMoveMode) {
-      hitForMove?.takeIf { it.kind == EditorElementKind.WALL }?.id
-     } else null
+     val moveHit = resolveMoveWallHit(
+      screen = startPosition,
+      geometry = latestGeometry,
+      canvas = IntSize(size.width, size.height),
+      zoom = latestZoom,
+      pan = Offset(latestPanX, latestPanY),
+      radiusPx = latestObjectHitRadiusPx,
+      wallMoveMode = latestWallMoveMode
+     )
+     val excludeWallId = moveHit.excludeWallId
      val startSnap = if (latestSnapEnabled) {
       snapWorkspaceCandidate(
        startRaw, latestGeometry, latestZoom, latestSnapThresholdPx,
@@ -350,7 +351,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
      var dragState: WorkspaceDragSnapState? =
       WorkspaceDragSnapState(startSnap.point, startSnap, excludeWallId)
      latestOnCursor(startSnap)
-     latestWorldDragStart(startSnap.point, startPosition, IntSize(size.width, size.height))
+     latestWorldDragStart(startSnap.point, startPosition, IntSize(size.width, size.height), moveHit.selection)
 
      fun applyResolvedPosition(position: Offset) {
       val raw = workspaceScreenToWorld(
@@ -403,6 +404,7 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
         .put("activeTool",activeTool)
         .put("activeLevelId",latestCurrentLevelId)
         .put("selectedWallId",selectedWallId)
+        .put("excludeWallId",current.excludeWallId)
        Log.d("NGPS_DRAG",log.toString())
       }
       latestOnCursor(update.resolved)
