@@ -7,6 +7,28 @@ import org.junit.Test
 import java.io.File
 
 class ProjectRepositoryRevisionTest {
+    @Test fun projectRepositoryRejectsStorageWithoutDirectorySyncCapability() {
+        val root=File(System.getProperty("java.io.tmpdir"),"bimob-no-dir-sync-"+System.nanoTime())
+        val real=JvmAtomicStorage(root)
+        val incomplete=object:AtomicStorage {
+            override val capabilities=real.capabilities.copy(directorySync=false)
+            override fun read(path:String)=real.read(path)
+            override fun writeAtomically(path:String,bytes:ByteArray)=real.writeAtomically(path,bytes)
+            override fun appendDurably(path:String,bytes:ByteArray)=real.appendDurably(path,bytes)
+            override fun exists(path:String)=real.exists(path)
+            override fun delete(path:String)=real.delete(path)
+        }
+        val project=Project(id=ModelId("no-dir-sync-project"),name="HOUSE",levels=listOf(Level(id=ModelId("no-dir-sync-level"),name="Level 1",elevationMeters=0.0,heightMeters=3.0)))
+        try {
+            ProjectRepository(incomplete).save("project.nas",project)
+            fail("Project save must reject storage without directory fsync.")
+        } catch(e:IllegalArgumentException) {
+            assertTrue(e.message!!.contains("directory sync"))
+        }
+        assertFalse(real.exists("project.nas"))
+        root.deleteRecursively()
+    }
+
     @Test fun nasArchiveRoundTripsNativeCanonicalProjectSnapshot() {
         val root=File(System.getProperty("java.io.tmpdir"),"bimob-nas-native-snapshot-"+System.nanoTime())
         val repo=ProjectRepository(JvmAtomicStorage(root))
