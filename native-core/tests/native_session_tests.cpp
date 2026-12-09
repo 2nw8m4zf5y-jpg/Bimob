@@ -340,5 +340,15 @@ auto topologySession=createSession();assert(topologySession);
  const auto autoMoved=exportCanonicalSnapshot(autoJoinRestored);
  assert(autoMoved.find(R"("xMeters":2.5,"yMeters":0)")!=std::string::npos);
  assert(exportWallTopologyJson(autoJoinRestored).find(R"("degree":3)")!=std::string::npos);
+ // MoveWall must be reversible and survive canonical snapshot save/reopen.
+ assert(dispatchCommandJson(autoJoinRestored,R"({"type":"Undo"})").find(R"("ok":true)")!=std::string::npos);
+ assert(exportCanonicalSnapshot(autoJoinRestored)==autoJoinSnapshot);
+ assert(dispatchCommandJson(autoJoinRestored,R"({"type":"Redo"})").find(R"("ok":true)")!=std::string::npos);
+ assert(exportCanonicalSnapshot(autoJoinRestored)==autoMoved);
+ auto movedSave=exportCanonicalSnapshot(autoJoinRestored);
+ auto movedReopened=createSession();assert(movedReopened);
+ assert(importCanonicalSnapshot(movedReopened,movedSave).find(R"("ok":true)")!=std::string::npos);
+ assert(exportCanonicalSnapshot(movedReopened)==movedSave);
+ assert(destroySession(movedReopened));
  assert(destroySession(autoJoinRestored));assert(destroySession(autoJoinSession));
  assert(destroySession(h));assert(!destroySession(h));assert(exportCanonicalSnapshot(h).find("Invalid native handle")!=std::string::npos);return 0;}
