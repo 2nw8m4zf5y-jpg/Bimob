@@ -4,7 +4,7 @@ on:
   push:
     branches: [ feature/model-core-v1, feature/nagaplas-foundation-001 ]
   pull_request:
-    branches: [ feature/model-core-v1, feature/d1-wall-topology-adapter ]
+    branches: [ feature/model-core-v1, feature/d1-wall-topology-adapter, feature/nagaplas-foundation-001 ]
   workflow_dispatch:
 
 jobs:
