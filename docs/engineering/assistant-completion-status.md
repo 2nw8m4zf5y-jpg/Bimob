@@ -1282,3 +1282,18 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Regression reproduction: test-only commit `2e13377afe8a752d43d0153071f0e67a0e0b0360`, Run #1477 / ID `48284038810`, failed as expected at `native_model_contracts` assertion `!moved.ok()`. Native build passed; CTest 6/7 passed, with the new regression failing. This demonstrates that MoveWall accepted a branch translation that changed the persistent T-join endpoint role.
 - Repair scope: Native MoveWall endpoint/interior role-preservation guard plus Native regression coverage. Host-wall length semantics and multi-wall shared-node semantics remain owner/contract questions; no assumptions or tolerance changes authorized.
 - At this checkpoint: source repair pending; final exact-head CI, APK provenance and device acceptance NOT VERIFIED.
+
+
+### MOVEWALL repair and verification evidence (2026-12-09)
+
+- Reference SHA `50189a939ac9f949eabcea88792429720ac922cc` was the exact remote head of `feature/nagaplas-foundation-001` before work. Current branch remains a descendant; `main` was not modified.
+- Confirmed defect: persistent endpoint-to-interior T join could survive MoveWall with its endpoint flag no longer matching the canonical branch endpoint. Minimal regression failed before repair in Run #1477 / ID `48284038810` on test-only SHA `2e13377afe8a752d43d0153071f0e67a0e0b0360` at assertion `!moved.ok()`.
+- Minimal Native repair in `native-core/src/engine.cpp`: compare Start/End/Interior attachment role of every affected persistent join against pre-move canonical axes and reject role-changing moves atomically. No tolerance changed.
+- CI Run #1478 / ID `48284447078` SUCCESS on repair SHA `0b58b3eaf9abefd597113ccd2d3ea891832abf0e`: Native build, CTest, native parity, Kotlin core/Android tests, parity comparison and APK upload all succeeded.
+- Expanded Native characterization and regression suite on SHA `8ed07b3d8ad0fdf45defe39d141bec590f790b2b`: Run #1486 Native build, CTest and native parity succeeded. Full Kotlin/Android stage was still IN_PROGRESS at this checkpoint.
+- Session regression verifies successful branch MoveWall Undo/Redo and canonical snapshot export/import equality. Direction tests cover branch parallel/perpendicular/diagonal/away and tolerance-edge movement, plus host translations.
+- Characterization (not contract acceptance): host movement can relocate a connected branch endpoint and change branch length; a three-interior-wall node splits into separate per-join intersections; ResizeWall branch endpoint detach and host resize through an interior join are recorded. These remain OWNER DECISION REQUIRED where normative behavior is absent.
+- Verified APK from Run #1478 artifact `16272763388`, source SHA `0b58b3eaf9abefd597113ccd2d3ea891832abf0e`, 22,681,119 bytes, SHA-256 `20132f843e5bf27433065ea1a9d8ddcf56538787c30cf2921c56536e7274fd51`; embedded checksum matched actual bytes. App ID `com.nagaplas.app`, Version Name `0.00747`, Version Code `1`, debug build.
+- DEVICE: NOT VERIFIED. Ramus PR preview reported `no_build`; APK upload attempt was blocked by container DNS resolution for the Ramus storage host. No emulator installation or UI acceptance is claimed.
+- A–Z scope mapping remains L14/L15, M02/M04/M08/M12, O03/O10/O14, P07/P08, Q03/Q05, R03/R07/R09/R10, S02/S03/S06, X03–X07/X14, Y01–Y05/Y08–Y10. Existing canonical item states and totals were not changed or promoted.
+- Roadmap alignment remains NOT VERIFIED; no official Function ID was invented. No merge, release, protected-branch change, or owner acceptance performed.
