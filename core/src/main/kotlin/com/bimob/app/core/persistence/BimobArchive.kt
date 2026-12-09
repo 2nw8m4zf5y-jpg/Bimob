@@ -2,7 +2,6 @@ package com.bimob.app.core.persistence
 
 import com.bimob.app.core.model.Project
 import com.bimob.app.core.model.ModelValidator
-import com.bimob.app.core.model.ModelRevision
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
@@ -132,7 +131,7 @@ interface AtomicStorage {
     fun delete(path:String)
 }
 data class SaveResult(val digest:String,val journalRotationWarning:String?=null)
-class ProjectRepository(private val storage:AtomicStorage,private val writer:BimobArchiveWriter=BimobArchiveWriter(),private val reader:BimobArchiveReader=BimobArchiveReader(),private val journal:CrashRecoveryJournal?=null) {
+class ProjectRepository(internal val storage:AtomicStorage,private val writer:BimobArchiveWriter=BimobArchiveWriter(),private val reader:BimobArchiveReader=BimobArchiveReader(),private val journal:CrashRecoveryJournal?=null) {
     fun save(path:String,project:Project):SaveResult {
         val caps=storage.capabilities
         require(caps.atomicReplace&&caps.durableFileSync&&caps.stagedReadbackVerification&&caps.directorySync){"Storage does not satisfy atomic-save durability requirements, including directory sync."}
@@ -149,20 +148,5 @@ class ProjectRepository(private val storage:AtomicStorage,private val writer:Bim
         return SaveResult(digest,warning)
     }
     fun load(path:String)=reader.read(storage.read(path))
-    /** Stores an exact immutable revision snapshot in app-private repository storage. */
-    fun save(path:String, revision:ModelRevision):SaveResult {
-        val caps=storage.capabilities
-        require(caps.atomicReplace&&caps.durableFileSync&&caps.stagedReadbackVerification&&caps.directorySync){"Storage does not satisfy atomic-save durability requirements, including directory sync."}
-        val bytes=ModelRevisionCodec.encode(revision)
-        val staged=ModelRevisionCodec.decode(bytes)
-        require(staged==revision){"Revision round-trip mismatch."}
-        storage.writeAtomically(path,bytes)
-        val digest=sha(bytes)
-        require(sha(storage.read(path))==digest){"Revision read-back verification failed."}
-        return SaveResult(digest)
-    }
-    fun loadRevision(path:String):ModelRevision = ModelRevisionCodec.decode(storage.read(path))
-    fun revisionExists(path:String):Boolean = storage.exists(path)
-
     fun recover(path:String,project:Project):Project? { val bytes=storage.read(path);val saved=reader.read(bytes);require(saved==project){"Recovery base project does not match saved file."};return journal?.recover(sha(bytes),saved) }
 }
