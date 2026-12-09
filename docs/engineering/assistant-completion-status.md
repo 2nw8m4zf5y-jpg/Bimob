@@ -1235,3 +1235,31 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Regression `ProjectPersistenceCoordinatorTest.concurrentSnapshotsCannotOverlapOrWriteOutOfOrder` verifies operation ordering with a suspending first operation. Exact execution pending.
 - Updated code/test SHA: `f9a67c7dd47fb1bc688ecb79f95efe4cf39effcb`. Push Run #1355 / ID `48067842368` is IN_PROGRESS on this SHA. PR Run #1356 is expected from the current head; verify its exact head and terminal result before acceptance.
 - No A–Z state changes; L13 remains `IMPLEMENTED_NOT_VERIFIED`. Save/load/delete device workflow and owner acceptance remain pending.
+
+## P0 active-path cleanup checkpoint — 2026-12-09
+
+- Repository: `2nw8m4zf5y-jpg/Bimob`
+- Working branch: `feature/nagaplas-foundation-001`
+- Base: `feature/d1-wall-topology-adapter` at `13fc39c0440b930c1519b28572f6caab8c317b0b`
+- Code head before this ledger update: `f5594f467cd9fcf0c94be0968cc51c787f3a2623`
+- Main baseline remains `44cc928ff03f865baa0227014c1320ac64a96554`; main was not changed.
+- PR #20 remains Draft/open/unmerged.
+
+### Implemented changes
+
+- Endpoint snap priority now uses a strict 4px screen-space tie against the nearest edge; endpoint priority remains bounded by the endpoint priority radius.
+- Regression tests cover strict tie boundary, adjacent representable distances, endpoint priority within tie, priority-radius cutoff, and closer-edge selection at 15dp.
+- Native T-junction regression test measures deterministic render records and checks host/branch wall axis lengths before and after branch MoveWall.
+- Project archive storage now fsyncs the parent directory after atomic replacement; production ProjectRepository requires directory-sync capability in addition to atomic replace, file fsync, and staged read-back.
+- GeometryHitTest uses the active WorkspaceViewportMath transform.
+- Removed unreferenced MatrixWorkspaceScreen, NativeEditorViewport, and ProjectFacadeScreen from the active feature branch. NativeEditorViewport math helpers required by tests moved to test sources.
+- Kotlin ModelSession/CommandBus/TypedCommands/WallCommands and related evaluator/recompute/memory helpers moved from core production source to core test source. Revision graph/codec and revision-only persistence moved to test support; production ProjectRepository retains canonical Project archive Save/Load plus optional CrashRecoveryJournal. Migration compatibility is retained.
+
+### Verification and delivery state
+
+- Exact-head CI for code head `f5594f467cd9fcf0c94be0968cc51c787f3a2623`: workflow runs #1468 (push) and #1469 (pull_request) were observed in progress; not counted as success.
+- Earlier failed runs were preserved and classified: #1449 exposed unsupported Android `O_DIRECTORY`; #1457 exposed an outdated 15dp snap expectation; #1460 exposed remaining production references to test-only revision types; #1464 exposed incorrect render-record ordering in the newly added test (render records sort by wall ID). Each issue was corrected in subsequent commits; the final correction is included in the current branch head.
+- APK artifact from the current implementation head: NOT VERIFIED / NOT DELIVERED. No artifact ID or APK SHA-256 established yet.
+- Android install and owner acceptance: NOT EXECUTED / PENDING. No device validation claimed.
+- Independent audit: NOT EXECUTED; current review is engineering self-review only.
+- Status: IMPLEMENTED, CI VERIFICATION PENDING, ANDROID VALIDATION PENDING, OWNER ACCEPTANCE PENDING. No completion item is promoted to DONE based on this checkpoint.
