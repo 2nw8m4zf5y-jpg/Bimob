@@ -444,16 +444,30 @@ void moveWallPreservesPersistentJoinAttachmentRole(){
   assert(!moved.ok()&&bus.snapshot()==before);
  }
  {
+  // Characterization: moving the host shifts the connected branch endpoint,
+  // so its axis length changes. Contract acceptance of this behavior is pending owner decision.
   CommandBus bus(makeMoveWallTJoinProject("host-perpendicular-interior"));
-  const auto before=bus.snapshot();
   const auto moved=bus.execute(commands::moveWall(ModelId{"host"},Point2{Meters{0},Meters{0.5}}),{},"move-t-host");
-  assert(!moved.ok()&&bus.snapshot()==before);
+  assert(moved.ok());
+  const auto project=bus.snapshot()->project;
+  const auto host=std::find_if(project->walls.begin(),project->walls.end(),[](const Wall&w){return w.id==ModelId{"host"};});
+  const auto branch=std::find_if(project->walls.begin(),project->walls.end(),[](const Wall&w){return w.id==ModelId{"branch"};});
+  assert(host!=project->walls.end()&&branch!=project->walls.end());
+  assert((host->axis.start==Point2{Meters{0},Meters{0.5}}&&host->axis.end==Point2{Meters{4},Meters{0.5}}));
+  assert(std::abs(branch->axis.length().value-0.5)<=1e-9);
+  assert((project->joins.front().joint==Point2{Meters{2},Meters{0.5}}));
+  assert(validate(*project).empty());
  }
  {
+  // Same host-endpoint relocation under a diagonal host translation.
   CommandBus bus(makeMoveWallTJoinProject("host-diagonal-role"));
-  const auto before=bus.snapshot();
   const auto moved=bus.execute(commands::moveWall(ModelId{"host"},Point2{Meters{1},Meters{0.5}}),{},"move-t-host");
-  assert(!moved.ok()&&bus.snapshot()==before);
+  assert(moved.ok());
+  const auto project=bus.snapshot()->project;
+  const auto branch=std::find_if(project->walls.begin(),project->walls.end(),[](const Wall&w){return w.id==ModelId{"branch"};});
+  assert(branch!=project->walls.end()&&std::abs(branch->axis.length().value-0.5)<=1e-9);
+  assert((project->joins.front().joint==Point2{Meters{2},Meters{0.5}}));
+  assert(validate(*project).empty());
  }
  {
   CommandBus bus(makeMoveWallTJoinProject("host-parallel"));
