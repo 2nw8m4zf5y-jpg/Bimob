@@ -20,6 +20,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkspaceViewportMathTest {
+  @Test fun moveSnapsTranslatedWallEndpointAndReturnsOnlyIncrementalTranslation() {
+   val moving=WallItem("moving",emptyList(),0.0,2.7,Vec2(0.0,0.0),Vec2(2.0,0.0),levelId="L")
+   val target=WallItem("target",emptyList(),0.0,2.7,Vec2(5.0,0.0),Vec2(5.0,3.0),levelId="L")
+   val geometry=TypedGeometry(1,listOf(moving,target),emptyList(),emptyList(),emptyList())
+   val context=WorkspaceWallMoveSnapContext("moving",Vec2(1.0,0.0),moving.axisStart,moving.axisEnd)
+   val state=WorkspaceDragSnapState(Vec2(1.0,0.0),WorkspaceSnapResult(Vec2(1.0,0.0),WorkspaceSnapKind.NONE),"moving",context)
+   val first=updateWorkspaceDragSnap(state,Vec2(3.8,0.0),geometry,100f,24f,24f,6f,true,"L")
+   assertEquals(WorkspaceSnapKind.ENDPOINT,first.resolved.kind)
+   assertEquals(Vec2(5.0,0.0),first.resolved.point)
+   assertEquals(3.0,first.delta.x,1e-9);assertEquals(0.0,first.delta.y,1e-9)
+   val second=updateWorkspaceDragSnap(first.state,Vec2(3.9,0.0),geometry,100f,24f,24f,6f,true,"L")
+   assertEquals(0.0,second.delta.x,1e-9);assertEquals(3.0,second.state.lastAppliedMoveDelta.x,1e-9)
+  }
+  @Test fun moveEndpointSnapRespectsActiveLevel() {
+   val moving=WallItem("moving",emptyList(),0.0,2.7,Vec2(0.0,0.0),Vec2(2.0,0.0),levelId="L")
+   val otherLevel=WallItem("upper",emptyList(),0.0,2.7,Vec2(5.0,0.0),Vec2(5.0,3.0),levelId="UP")
+   val geometry=TypedGeometry(1,listOf(moving,otherLevel),emptyList(),emptyList(),emptyList())
+   val context=WorkspaceWallMoveSnapContext("moving",Vec2(1.0,0.0),moving.axisStart,moving.axisEnd)
+   val state=WorkspaceDragSnapState(Vec2(1.0,0.0),WorkspaceSnapResult(Vec2(1.0,0.0),WorkspaceSnapKind.NONE),"moving",context)
+   val update=updateWorkspaceDragSnap(state,Vec2(3.8,0.0),geometry,100f,24f,24f,6f,true,"L")
+   assertEquals(WorkspaceSnapKind.NONE,update.resolved.kind)
+   assertEquals(2.8,update.delta.x,1e-9)
+  }
   @Test fun nonMoveCanvasDragPreservesPendingWallConstruction() {
    assertFalse(shouldClearEndpointPreviewAfterWorldDrag(moveGestureActive=false))
    assertTrue(shouldClearEndpointPreviewAfterWorldDrag(moveGestureActive=true))

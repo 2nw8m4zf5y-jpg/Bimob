@@ -348,8 +348,15 @@ private val nagaplasCatalog=mapOf("TABLE" to CatalogPreset.TABLE,"BED" to Catalo
        currentLevelId = latestCurrentLevelId
       )
      } else WorkspaceSnapResult(startRaw, WorkspaceSnapKind.NONE)
+     val wallMoveContext = if (latestWallMoveMode) {
+      moveHit.selection?.takeIf { it.kind == EditorElementKind.WALL }?.let { selection ->
+       latestGeometry?.walls?.firstOrNull { it.id == selection.id }?.let { wall ->
+        WorkspaceWallMoveSnapContext(wall.id, startRaw, wall.axisStart, wall.axisEnd)
+       }
+      }
+     } else null
      var dragState: WorkspaceDragSnapState? =
-      WorkspaceDragSnapState(startSnap.point, startSnap, excludeWallId)
+      WorkspaceDragSnapState(startSnap.point, startSnap, excludeWallId, wallMoveContext)
      latestOnCursor(startSnap)
      latestWorldDragStart(startSnap.point, startPosition, IntSize(size.width, size.height), moveHit.selection)
 
