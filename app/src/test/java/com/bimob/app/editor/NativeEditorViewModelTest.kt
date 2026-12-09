@@ -116,9 +116,13 @@ class NativeEditorViewModelTest {
    snapshotCallCount++
    if(snapshotCallCount==1){snapshotEntered?.countDown();snapshotRelease?.await(30,TimeUnit.SECONDS)}
    snapshotCompleted?.countDown()
-   val elements=model.openings.entries.joinToString(","){(id,value)->
+   val walls=model.walls.joinToString(","){id->
+    """{"id":"$id","kind":"wall","levelId":"${model.levels.firstOrNull().orEmpty()}","axis":{"start":{"xMeters":0,"yMeters":0},"end":{"xMeters":4,"yMeters":0}}}"""
+   }
+   val openings=model.openings.entries.joinToString(","){(id,value)->
     """{"hostWallId":"${value.first}","id":"$id","kind":"opening","openingKind":"${value.second}"}"""
    }
+   val elements=listOf(walls,openings).filter{it.isNotBlank()}.joinToString(",")
    return """{"elements":[$elements]}"""
   }
   override fun beginGesture(handle:Long,id:String):Boolean{gesture=id;return true}

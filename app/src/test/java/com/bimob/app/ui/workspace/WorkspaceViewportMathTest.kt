@@ -368,5 +368,11 @@ class WorkspaceViewportMathTest {
   assertEquals(EditorSelection(EditorElementKind.CATALOG,"desk"),catalogHit.selection)
   assertNull(catalogHit.excludeWallId)
  }
+ @Test fun nonMoveDragPreservesPendingWallStartButMoveDragClearsIt(){
+  val pending=Vec2(12.345678901, -9.87654321)
+  assertEquals(pending,pendingWallPointAfterDrag(pending,false))
+  assertNull(pendingWallPointAfterDrag(pending,true))
+  assertNull(pendingWallPointAfterDrag(null,false))
+ }
 }
 
