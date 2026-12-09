@@ -28,4 +28,18 @@ class GeometryMapperTest {
   val g=RenderGeometryBuffer(1,0,listOf("wall"),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf())
   assertThrows(IllegalArgumentException::class.java){GeometryMapper.map(g,emptyMap())}
  }
+ @Test fun canonicalDoubleAxesOverrideQuantizedBgr2AxesForSnapping(){
+  val g=RenderGeometryBuffer(2,9,listOf("w"),floatArrayOf(1000f,0f,1001f,0f,1001f,.2f,1000f,.2f,0f,2.7f),
+   emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),floatArrayOf(1000f,0f,1001f,0f))
+  val preciseStart=Vec2(1000.00003,0.0);val preciseEnd=Vec2(1001.00003,0.0)
+  val typed=GeometryMapper.map(g,emptyMap(),wallLevelIds=mapOf("w" to "L"),preciseWallAxes=mapOf("w" to (preciseStart to preciseEnd)))
+  assertEquals(1000.00003,typed.walls.single().axisStart.x,0.0)
+  assertEquals(1001.00003,typed.walls.single().axisEnd.x,0.0)
+  assertEquals(0.0,typed.walls.single().axisStart.y,0.0)
+ }
+ @Test fun canonicalDoubleAxesMustCoverEveryRenderedWall(){
+  val g=RenderGeometryBuffer(2,10,listOf("w"),floatArrayOf(0f,0f,1f,0f,1f,.2f,0f,.2f,0f,2.7f),
+   emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),emptyList(),floatArrayOf(),floatArrayOf(0f,0f,1f,0f))
+  assertThrows(IllegalArgumentException::class.java){GeometryMapper.map(g,emptyMap(),preciseWallAxes=emptyMap())}
+ }
 }
