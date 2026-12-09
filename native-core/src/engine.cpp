@@ -366,10 +366,12 @@ Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const
   return std::hypot(point.x.value-(axis.start.x.value+t*dx),point.y.value-(axis.start.y.value+t*dy))<=1e-6;
  };
  const double rx=newEnd.x.value-newStart.x.value,ry=newEnd.y.value-newStart.y.value;
+ std::vector<ModelId> affectedWallIds{id};
  for(auto&join:c.joins){
   const bool movedA=join.wallA==id,movedB=join.wallB==id;
   if(!movedA&&!movedB)continue;
   const ModelId otherId=movedA?join.wallB:join.wallA;
+  if(std::find(affectedWallIds.begin(),affectedWallIds.end(),otherId)==affectedWallIds.end())affectedWallIds.push_back(otherId);
   std::size_t otherIndex=c.walls.size();
   for(std::size_t i=0;i<c.walls.size();++i)if(c.walls[i].id==otherId){otherIndex=i;break;}
   if(otherIndex==c.walls.size())return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin references missing adjacent wall",otherId.value,{},0,0});
@@ -394,8 +396,40 @@ Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const
   if(!atStart&&!atEnd&&!pointOnAxis(newJoint,otherAxis))return Result<Project>::failure({ErrorCode::ValidationFailed,"Moved WallJoin would leave the adjacent finite axis",join.id.value,{},0,0});
   join.joint=newJoint;
  }
+
  c.walls[movedIndex].axis.start=newStart;
  c.walls[movedIndex].axis.end=newEnd;
+ // Preserve each persistent join's original endpoint/interior attachment role.
+ // WallJoin's bool only distinguishes End from non-End; infer Start vs Interior
+ // from the canonical pre-move axis and reject any role change atomically.
+ const auto attachmentRole=[&](const WallAxis&axis,Point2 joint){
+  if(close(axis.start,joint))return 0; // Start
+  if(close(axis.end,joint))return 1;   // End
+  return pointOnAxis(joint,axis)?2:3;   // Interior or invalid
+ };
+ const auto findWall=[](const Project&project,const ModelId&wallId){
+  return std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id==wallId;});
+ };
+ const auto isAffected=[&](const ModelId&wallId){
+  return std::find(affectedWallIds.begin(),affectedWallIds.end(),wallId)!=affectedWallIds.end();
+ };
+ for(const auto&currentJoin:c.joins){
+  if(!isAffected(currentJoin.wallA)&&!isAffected(currentJoin.wallB))continue;
+  const auto originalJoin=std::find_if(p.joins.begin(),p.joins.end(),[&](const WallJoin&j){return j.id==currentJoin.id;});
+  if(originalJoin==p.joins.end())return Result<Project>::failure({ErrorCode::ValidationFailed,"MoveWall cannot resolve original persistent join",currentJoin.id.value,{},0,0});
+  const auto originalA=findWall(p,currentJoin.wallA),originalB=findWall(p,currentJoin.wallB);
+  const auto currentA=findWall(c,currentJoin.wallA),currentB=findWall(c,currentJoin.wallB);
+  if(originalA==p.walls.end()||originalB==p.walls.end()||currentA==c.walls.end()||currentB==c.walls.end())
+   return Result<Project>::failure({ErrorCode::ValidationFailed,"MoveWall join wall disappeared during mutation",currentJoin.id.value,{},0,0});
+  const int beforeA=attachmentRole(originalA->axis,originalJoin->joint);
+  const int beforeB=attachmentRole(originalB->axis,originalJoin->joint);
+  const int afterA=attachmentRole(currentA->axis,currentJoin.joint);
+  const int afterB=attachmentRole(currentB->axis,currentJoin.joint);
+  if(beforeA==3||beforeB==3||afterA!=beforeA||afterB!=beforeB||
+     originalJoin->endA!=(beforeA==1)||originalJoin->endB!=(beforeB==1)||
+     currentJoin.endA!=(afterA==1)||currentJoin.endB!=(afterB==1))
+   return Result<Project>::failure({ErrorCode::ValidationFailed,"MoveWall would change a persistent WallJoin endpoint/interior role",currentJoin.id.value,{},0,0});
+ }
  const auto issues=validate(c);
  const auto invalid=std::find_if(issues.begin(),issues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;});
  if(invalid!=issues.end())return Result<Project>::failure({ErrorCode::ValidationFailed,invalid->message,invalid->elementId,{},0,0});

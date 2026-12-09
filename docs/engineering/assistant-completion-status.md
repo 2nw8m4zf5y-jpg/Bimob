@@ -1272,3 +1272,13 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Corrective commit: `5f6eff555796e06c5df95c57776eac4bad43afa6`; PR #20 head verified to match this SHA, Draft/open/unmerged. The correction commit has been pushed to the authorized feature branch; main remains untouched.
 - Verification boundary: no workflow run was returned for corrective SHA at checkpoint; exact-head CI is NOT VERIFIED. No APK from corrective SHA exists/was retrieved; APK NOT DELIVERED. Device validation and owner acceptance remain pending. The failed Run #1470 and its logs are preserved as evidence; do not treat rerunning that old-SHA job as validation of the correction.
 - A–Z state: no item promoted to DONE. Test/build-related touched items remain IMPLEMENTED_NOT_VERIFIED until a workflow on the corrective SHA passes.
+
+
+### MOVEWALL persistent T-junction role regression (2026-12-09)
+
+- Baseline/reference: `50189a939ac9f949eabcea88792429720ac922cc`; exact remote branch `feature/nagaplas-foundation-001` matched this SHA before the test-only commit.
+- Scope mapping: L14/L15, M02/M04/M08/M12, O03/O10/O14, P07/P08, Q03/Q05, R03/R07/R09/R10, S02/S03/S06, X03–X07/X14, Y01–Y05/Y08–Y10. Existing item states are preserved; no item is promoted to DONE by this checkpoint.
+- Roadmap alignment: current canonical product roadmap not located in the live repository tree. The F001–F120 feature CSV is present but is not treated as the authoritative roadmap. No official Function ID assigned.
+- Regression reproduction: test-only commit `2e13377afe8a752d43d0153071f0e67a0e0b0360`, Run #1477 / ID `48284038810`, failed as expected at `native_model_contracts` assertion `!moved.ok()`. Native build passed; CTest 6/7 passed, with the new regression failing. This demonstrates that MoveWall accepted a branch translation that changed the persistent T-join endpoint role.
+- Repair scope: Native MoveWall endpoint/interior role-preservation guard plus Native regression coverage. Host-wall length semantics and multi-wall shared-node semantics remain owner/contract questions; no assumptions or tolerance changes authorized.
+- At this checkpoint: source repair pending; final exact-head CI, APK provenance and device acceptance NOT VERIFIED.

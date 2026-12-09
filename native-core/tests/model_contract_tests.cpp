@@ -392,4 +392,45 @@ void moveWallRejectsTJoinEndpointRoleLoss(){
  assert(bus.snapshot()==before);
 }
 
-int main(){moveWallRejectsTJoinEndpointRoleLoss();nativeAutoJoinCreatesCollinearAndInteriorTConnections();persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
+Project makeMoveWallTJoinProject(const std::string&projectId){
+ Project p{ModelId{projectId},"MoveWall T join",{},{},{},{},{},{}};
+ const ModelId level{"L"};
+ p.levels.push_back(Level{level,"Ground",Meters{0},Meters{3}});
+ p.walls.push_back(Wall{ModelId{"host"},WallAxis{Point2{Meters{0},Meters{0}},Point2{Meters{4},Meters{0}}},Meters{2.7},Meters{.2},level});
+ Wall branch{ModelId{"branch"},WallAxis{Point2{Meters{2},Meters{1}},Point2{Meters{2},Meters{0}}},Meters{2.7},Meters{.2},level};
+ auto created=commands::createWallAutoJoin(branch)(p);
+ assert(created.ok());
+ return *created.value();
+}
+void moveWallPreservesPersistentJoinAttachmentRole(){
+ {
+  CommandBus bus(makeMoveWallTJoinProject("branch-cross-host"));
+  const auto before=bus.snapshot();
+  const auto moved=bus.execute(commands::moveWall(ModelId{"branch"},Point2{Meters{0},Meters{-1}}),{},"move-t-branch");
+  assert(!moved.ok()&&bus.snapshot()==before);
+ }
+ {
+  CommandBus bus(makeMoveWallTJoinProject("branch-interiorized"));
+  const auto before=bus.snapshot();
+  const auto moved=bus.execute(commands::moveWall(ModelId{"branch"},Point2{Meters{0},Meters{-2e-6}}),{},"move-t-branch");
+  assert(!moved.ok()&&bus.snapshot()==before);
+ }
+ {
+  CommandBus bus(makeMoveWallTJoinProject("branch-tolerance"));
+  const auto moved=bus.execute(commands::moveWall(ModelId{"branch"},Point2{Meters{0},Meters{-0.5e-6}}),{},"move-t-branch");
+  assert(moved.ok());
+  const auto project=bus.snapshot()->project;
+  const auto branch=std::find_if(project->walls.begin(),project->walls.end(),[](const Wall&w){return w.id==ModelId{"branch"};});
+  assert(branch!=project->walls.end()&&project->joins.size()==1);
+  assert(std::hypot(project->joins.front().joint.x.value-branch->axis.end.x.value,
+                     project->joins.front().joint.y.value-branch->axis.end.y.value)<=1e-6);
+ }
+ {
+  CommandBus bus(makeMoveWallTJoinProject("host-endpoint-role"));
+  const auto before=bus.snapshot();
+  const auto moved=bus.execute(commands::moveWall(ModelId{"host"},Point2{Meters{0},Meters{1}}),{},"move-t-host");
+  assert(!moved.ok()&&bus.snapshot()==before);
+ }
+}
+
+int main(){moveWallPreservesPersistentJoinAttachmentRole();moveWallRejectsTJoinEndpointRoleLoss();nativeAutoJoinCreatesCollinearAndInteriorTConnections();persistentJoinFiniteAxisToleranceIsMeasuredInMeters();persistentInteriorJoinMutationIsRejectedAtomically();explicitDetachPreservesNeighborAxes();connectedSquareMoveBy1000mmPreservesAxisAndSharedNodeIds();wallAxisLengthIsIndependentFromJoinThickness();canonicalJsonContracts();typedGestureCoalescingAcrossEntityKinds();typedCommandsAndBatchAtomicity();wallThicknessUndoRedoAndValidation();wallJoinCommandBusDependencyIntegration();cowStress10k();wallJoinCollinearAndNearParallelRegression();wallJoinRejectsHostedOpening();wallJoinMiterClampRegression();wallJoinLevelIsolation();hostedDeleteCascadeUndo();projectCowSharing();historyLimitAndCancel();wallJoinAnchored();bimEntities();g1Contracts();commandHistoryAndRollback();gestureCoalescing();budgets();graphCycleAndEvaluatorFailure();goldenParity();atomicEngineRollback();stress10k();std::cout<<"Native G1/G2 contracts PASS\\n";}
