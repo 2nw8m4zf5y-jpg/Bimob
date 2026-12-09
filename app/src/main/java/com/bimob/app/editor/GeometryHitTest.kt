@@ -1,17 +1,22 @@
 package com.bimob.app.editor
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.*
+import com.bimob.app.ui.workspace.workspaceWorldToScreen
 
 /** Hit testing is performed in screen pixels so target sizes remain stable at every camera zoom. */
 internal fun hitTestTypedGeometry(
     screen: Offset, geometry: TypedGeometry, canvas: IntSize, zoom: Float, pan: Offset, radiusPx: Float = 24f
 ): EditorSelection? {
     if (!screen.x.isFinite() || !screen.y.isFinite() || !zoom.isFinite() || zoom <= 0f || radiusPx <= 0f) return null
-    val size=Size(canvas.width.toFloat(),canvas.height.toFloat())
-    fun point(v:Vec2)=worldToScreen(WorldPoint(v.x,v.y),size,zoom,pan)
+    fun point(v:Vec2):Offset {
+        val mapped=workspaceWorldToScreen(
+            v,canvas.width.toDouble(),canvas.height.toDouble(),
+            zoom.toDouble(),pan.x.toDouble(),pan.y.toDouble()
+        )
+        return Offset(mapped.x.toFloat(),mapped.y.toFloat())
+    }
     fun distanceSegment(p:Offset,a:Offset,b:Offset):Float {
         val dx=b.x-a.x;val dy=b.y-a.y;val l=dx*dx+dy*dy
         val t=if(l<=1e-12f)0f else (((p.x-a.x)*dx+(p.y-a.y)*dy)/l).coerceIn(0f,1f)
