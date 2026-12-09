@@ -1,6 +1,12 @@
 #include "bimob/engine.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <iomanip>
+#include <sstream>
+#if defined(__ANDROID__) && !defined(NDEBUG)
+#include <android/log.h>
+#endif
 #include <exception>
 #include <limits>
 #include <queue>
@@ -32,6 +38,36 @@ std::vector<NodeId> deterministicCycle(const IndexedGraph&x){
  return {};
 }
 std::string cycleText(const std::vector<NodeId>&path){std::string text;for(const auto&node:path){if(!text.empty())text+=" -> ";text+=node;}return text;}
+#ifndef NDEBUG
+std::string debugJsonEscape(const std::string& value){
+ std::string out="\"";for(unsigned char ch:value){switch(ch){case '\\':out+="\\\\";break;case '\"':out+="\\\"";break;case '\n':out+="\\n";break;case '\r':out+="\\r";break;case '\t':out+="\\t";break;default:if(ch<0x20U){char b[7];std::snprintf(b,sizeof(b),"\\u%04x",static_cast<unsigned>(ch));out+=b;}else out+=static_cast<char>(ch);}}out+='\"';return out;
+}
+void debugWallMoveState(const Project& project,const ModelId& wallId,Point2 delta,const char* phase){
+ auto selected=std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id==wallId;});
+ if(selected==project.walls.end())return;
+ std::ostringstream out;out<<std::setprecision(17);
+ auto point=[&](Point2 p){out<<"{\"x\":"<<p.x.value<<",\"y\":"<<p.y.value<<"}";};
+ auto footprint=[&](const Wall&w){
+  const double dx=w.axis.end.x.value-w.axis.start.x.value,dy=w.axis.end.y.value-w.axis.start.y.value,len=std::hypot(dx,dy);
+  out<<"[";
+  if(std::isfinite(len)&&len>0.0){const double nx=-dy/len*w.thickness.value/2.0,ny=dx/len*w.thickness.value/2.0;
+   point({Meters{w.axis.start.x.value+nx},Meters{w.axis.start.y.value+ny}});out<<",";point({Meters{w.axis.end.x.value+nx},Meters{w.axis.end.y.value+ny}});out<<",";point({Meters{w.axis.end.x.value-nx},Meters{w.axis.end.y.value-ny}});out<<",";point({Meters{w.axis.start.x.value-nx},Meters{w.axis.start.y.value-ny}});
+  }out<<"]";
+ };
+ out<<"{\"tag\":\"NGPS_NATIVE_MOVEWALL\",\"phase\":"<<debugJsonEscape(phase)<<",\"wallId\":"<<debugJsonEscape(wallId.value)<<",\"delta\":";point(delta);
+ out<<",\"levelId\":"<<debugJsonEscape(selected->levelId.value)<<",\"axisLength\":"<<std::hypot(selected->axis.end.x.value-selected->axis.start.x.value,selected->axis.end.y.value-selected->axis.start.y.value)<<",\"axisStart\":";point(selected->axis.start);out<<",\"axisEnd\":";point(selected->axis.end);out<<",\"footprintCorners\":";footprint(*selected);
+ out<<",\"neighbors\":[";
+ bool first=true;for(const auto&join:project.joins){const bool a=join.wallA==wallId,b=join.wallB==wallId;if(!a&&!b)continue;const auto&otherId=a?join.wallB:join.wallA;auto other=std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id==otherId;});if(other==project.walls.end())continue;if(!first)out<<",";first=false;
+ out<<"{\"joinId\":"<<debugJsonEscape(join.id.value)<<",\"wallId\":"<<debugJsonEscape(otherId.value)<<",\"levelId\":"<<debugJsonEscape(other->levelId.value)<<",\"axisStart\":";point(other->axis.start);out<<",\"axisEnd\":";point(other->axis.end);out<<",\"axisLength\":"<<std::hypot(other->axis.end.x.value-other->axis.start.x.value,other->axis.end.y.value-other->axis.start.y.value)<<",\"footprintCorners\":";footprint(*other);out<<",\"joint\":";point(join.joint);out<<"}";
+ }out<<"]}";
+ const auto line=out.str();
+ #if defined(__ANDROID__)
+ __android_log_print(ANDROID_LOG_DEBUG,"NGPS_NATIVE","%s",line.c_str());
+ #else
+ std::fprintf(stderr,"%s\n",line.c_str());
+ #endif
+}
+#endif
 }
 bool DependencyGraph::hasNode(const NodeId&n)const{return std::binary_search(nodes.begin(),nodes.end(),n);}
 bool DependencyGraph::hasEdge(const DependencyEdge&e)const{return std::binary_search(edges.begin(),edges.end(),e,[](const auto&a,const auto&b){return std::tie(a.source,a.dependent)<std::tie(b.source,b.dependent);});}
@@ -93,6 +129,7 @@ Result<Project> deleteWallCascade(const Project&source,const ModelId&wallId){
  candidate.openings.erase(std::remove_if(candidate.openings.begin(),candidate.openings.end(),[&](const Opening&o){return o.hostWallId==wallId;}),candidate.openings.end());
  candidate.catalogInstances.erase(std::remove_if(candidate.catalogInstances.begin(),candidate.catalogInstances.end(),[&](const CatalogInstance&i){return i.hostWallId==wallId;}),candidate.catalogInstances.end());
  candidate.joins.erase(std::remove_if(candidate.joins.begin(),candidate.joins.end(),[&](const WallJoin&j){return j.wallA==wallId||j.wallB==wallId;}),candidate.joins.end());
+ candidate.detachedWallEndpoints.erase(std::remove_if(candidate.detachedWallEndpoints.begin(),candidate.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==wallId;}),candidate.detachedWallEndpoints.end());
  return Result<Project>::success(std::move(candidate));
 }
 Result<Project> deleteLevelCascade(const Project&source,const ModelId&levelId){
@@ -107,6 +144,7 @@ Result<WallJoinGeometry> solveWallJoinGeometry(const Project&project,const WallJ
  auto find=[&](const ModelId&id)->const Wall*{auto i=std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id==id;});return i==project.walls.end()?nullptr:&*i;};
  const Wall*a=find(join.wallA),*b=find(join.wallB);
  if(!a||!b||!join.joint.finite()||!a->axis.valid()||!b->axis.valid())return Result<WallJoinGeometry>::failure({ErrorCode::InvalidArgument,"Invalid WallJoin geometry input",join.id.value,{},0,0});
+ if(a->levelId!=b->levelId)return Result<WallJoinGeometry>::failure({ErrorCode::InvalidArgument,"WallJoin cannot connect walls on different levels",join.id.value,{},0,0});
  auto outward=[&](const Wall&w,bool atEnd){double dx=w.axis.end.x.value-w.axis.start.x.value,dy=w.axis.end.y.value-w.axis.start.y.value,len=std::hypot(dx,dy);return std::array<double,4>{atEnd?-dx/len:dx/len,atEnd?-dy/len:dy/len,-(atEnd?-dy/len:dy/len),(atEnd?-dx/len:dx/len)};};
  auto projection=[&](const Wall&w){double dx=w.axis.end.x.value-w.axis.start.x.value,dy=w.axis.end.y.value-w.axis.start.y.value,len2=dx*dx+dy*dy;return ((join.joint.x.value-w.axis.start.x.value)*dx+(join.joint.y.value-w.axis.start.y.value)*dy)/len2;};
  const double pa=projection(*a),pb=projection(*b);constexpr double tol=1e-6;
@@ -174,8 +212,25 @@ Result<Project> solveWallJoin(const Project&source,const ModelId&movedWall,bool 
  if(!newJoint.finite())return Result<Project>::failure({ErrorCode::InvalidArgument,"WallJoin point must be finite",movedWall.value,{},0,0});
  Project candidate=source;auto moved=std::find_if(candidate.walls.begin(),candidate.walls.end(),[&](const Wall&w){return w.id==movedWall;});
  if(moved==candidate.walls.end())return Result<Project>::failure({ErrorCode::InvalidArgument,"Moved wall not found",movedWall.value,{},0,0});
+ const auto sourceIssues=validate(source);const auto invalidJoin=std::find_if(sourceIssues.begin(),sourceIssues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;});
+ if(invalidJoin!=sourceIssues.end())return Result<Project>::failure({ErrorCode::ValidationFailed,invalidJoin->message,invalidJoin->elementId,{},0,0});
+ const Point2 movedEndpointBefore=movedStart?moved->axis.start:moved->axis.end;
  (movedStart?moved->axis.start:moved->axis.end)=newJoint;
- for(auto&join:candidate.joins){bool isA=join.wallA==movedWall&&join.endA==!movedStart;bool isB=join.wallB==movedWall&&join.endB==!movedStart;if(!isA&&!isB)continue;join.joint=newJoint;ModelId otherId=isA?join.wallB:join.wallA;bool otherStart=isA?!join.endB:!join.endA;auto other=std::find_if(candidate.walls.begin(),candidate.walls.end(),[&](const Wall&w){return w.id==otherId;});if(other==candidate.walls.end())return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin references missing adjacent wall",otherId.value,{},0,0});(otherStart?other->axis.start:other->axis.end)=newJoint;}
+ for(auto&join:candidate.joins){
+  bool isA=join.wallA==movedWall&&join.endA==!movedStart;
+  bool isB=join.wallB==movedWall&&join.endB==!movedStart;
+  if(!isA&&!isB)continue;
+  ModelId otherId=isA?join.wallB:join.wallA;bool otherStart=isA?!join.endB:!join.endA;
+  auto other=std::find_if(candidate.walls.begin(),candidate.walls.end(),[&](const Wall&w){return w.id==otherId;});
+  if(other==candidate.walls.end())return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin references missing adjacent wall",otherId.value,{},0,0});
+  if(moved->levelId!=other->levelId)return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin cannot propagate an endpoint across levels",join.id.value,{},0,0});
+  const Point2 otherEndpointBefore=otherStart?other->axis.start:other->axis.end;
+  const auto matchesJoint=[](Point2 p,Point2 q){return std::hypot(p.x.value-q.x.value,p.y.value-q.y.value)<=1e-6;};
+  // Endpoint flags alone are ambiguous for persistent T/X joins. Propagate only
+  // when both flagged endpoints geometrically coincide with the stored joint.
+  if(!matchesJoint(movedEndpointBefore,join.joint)||!matchesJoint(otherEndpointBefore,join.joint))continue;
+  join.joint=newJoint;(otherStart?other->axis.start:other->axis.end)=newJoint;
+ }
  auto issues=validate(candidate);if(!issues.empty())return Result<Project>::failure({ErrorCode::ValidationFailed,issues.front().message,issues.front().elementId,{},0,0});return Result<Project>::success(std::move(candidate));
 }
 
@@ -226,11 +281,185 @@ Mutation moveLevel(ModelId id,Meters elevation){return [id=std::move(id),elevati
 Mutation resizeLevel(ModelId id,Meters height){return [id=std::move(id),height](const Project&p){auto c=p;auto it=std::find_if(c.levels.begin(),c.levels.end(),[&](const Level&x){return x.id==id;});if(it==c.levels.end())return Result<Project>::failure(missing(id,"Level"));it->height=height;return Result<Project>::success(std::move(c));};}
 Mutation deleteLevel(ModelId id){return [id=std::move(id)](const Project&p){return deleteLevelCascade(p,id);};}
 Mutation createWall(Wall value){return [value=std::move(value)](const Project&p){auto c=p;if(std::any_of(c.walls.begin(),c.walls.end(),[&](const Wall&x){return x.id==value.id;}))return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall already exists",value.id.value,{},0,0});c.walls.push_back(value);return Result<Project>::success(std::move(c));};}
-Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const Project&p){if(!delta.finite())return Result<Project>::failure({ErrorCode::InvalidArgument,"Move delta must be finite",id.value,{},0,0});auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));it->axis.start=add(it->axis.start,delta);it->axis.end=add(it->axis.end,delta);auto a=solveWallJoin(c,id,true,it->axis.start);if(!a.ok())return a;return solveWallJoin(*a.value(),id,false,it->axis.end);};}
+Mutation createWallJoin(WallJoin value){return [value=std::move(value)](const Project&p){
+  if(!value.id.valid()||!value.wallA.valid()||!value.wallB.valid()||value.wallA==value.wallB||!value.joint.finite())return Result<Project>::failure({ErrorCode::InvalidArgument,"Invalid wall join identifiers or point",value.id.value,{},0,0});
+  auto c=p;auto a=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==value.wallA;});auto b=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==value.wallB;});
+  if(a==c.walls.end()||b==c.walls.end())return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall join references a missing wall",value.id.value,{},0,0});
+  if(a->levelId!=b->levelId)return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall join cannot connect different levels",value.id.value,{},0,0});
+  if(std::any_of(c.joins.begin(),c.joins.end(),[&](const WallJoin&j){return j.id==value.id;}))return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall join ID already exists",value.id.value,{},0,0});
+  const auto close=[](Point2 x,Point2 y){return std::hypot(x.x.value-y.x.value,x.y.value-y.y.value)<=1e-6;};
+  const auto pointOnAxis=[&](Point2 point,const WallAxis&axis){
+   const double dx=axis.end.x.value-axis.start.x.value,dy=axis.end.y.value-axis.start.y.value,l2=dx*dx+dy*dy;
+   if(!std::isfinite(l2)||l2<=1e-18)return false;
+   const double t=((point.x.value-axis.start.x.value)*dx+(point.y.value-axis.start.y.value)*dy)/l2;
+   if(!std::isfinite(t)||t<-1e-6||t>1.0+1e-6)return false;
+   return std::hypot(point.x.value-(axis.start.x.value+t*dx),point.y.value-(axis.start.y.value+t*dy))<=1e-6;
+  };
+  const auto attachmentMatches=[&](const Wall&w,bool atEnd){
+   if(atEnd)return close(w.axis.end,value.joint);
+   if(close(w.axis.start,value.joint))return true;
+   if(close(w.axis.end,value.joint))return false;
+   return pointOnAxis(value.joint,w.axis);
+  };
+  if(!attachmentMatches(*a,value.endA)||!attachmentMatches(*b,value.endB))return Result<Project>::failure({ErrorCode::InvalidArgument,"Persistent wall join point must lie on both finite wall axes and match any declared endpoint",value.id.value,{},0,0});
+  if(std::any_of(c.joins.begin(),c.joins.end(),[&](const WallJoin&j){return ((j.wallA==value.wallA&&j.wallB==value.wallB)||(j.wallA==value.wallB&&j.wallB==value.wallA))&&close(j.joint,value.joint);}))return Result<Project>::failure({ErrorCode::InvalidArgument,"Duplicate wall join relation",value.id.value,{},0,0});
+  const bool attachedA=(value.endA?close(a->axis.end,value.joint):close(a->axis.start,value.joint));
+  const bool attachedB=(value.endB?close(b->axis.end,value.joint):close(b->axis.start,value.joint));
+  c.detachedWallEndpoints.erase(std::remove_if(c.detachedWallEndpoints.begin(),c.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return (attachedA&&d.wallId==value.wallA&&d.atEnd==value.endA)||(attachedB&&d.wallId==value.wallB&&d.atEnd==value.endB);}),c.detachedWallEndpoints.end());
+  c.joins.push_back(value);auto solved=solveWallJoinGeometry(c,value);if(!solved.ok())return Result<Project>::failure(*solved.error());return Result<Project>::success(std::move(c));};}
+Mutation createWallAutoJoin(Wall value){return [value=std::move(value)](const Project&p){
+  auto created=createWall(value)(p);if(!created.ok())return Result<Project>::failure(*created.error());
+  Project c=std::move(*created.value());
+  const auto close=[](Point2 a,Point2 b){return std::hypot(a.x.value-b.x.value,a.y.value-b.y.value)<=1e-6;};
+  const auto pointOnAxis=[](Point2 point,const WallAxis&axis){
+   const double dx=axis.end.x.value-axis.start.x.value,dy=axis.end.y.value-axis.start.y.value,l2=dx*dx+dy*dy;
+   if(!std::isfinite(l2)||l2<=1e-18)return false;
+   const double t=((point.x.value-axis.start.x.value)*dx+(point.y.value-axis.start.y.value)*dy)/l2;
+   if(!std::isfinite(t)||t<-1e-6||t>1.0+1e-6)return false;
+   return std::hypot(point.x.value-(axis.start.x.value+t*dx),point.y.value-(axis.start.y.value+t*dy))<=1e-6;
+  };
+  for(const auto&existing:p.walls){
+   if(existing.levelId!=value.levelId||existing.id==value.id)continue;
+   std::vector<Point2> joints;
+   const std::array<Point2,2> newEndpoints{{value.axis.start,value.axis.end}};
+   const std::array<Point2,2> existingEndpoints{{existing.axis.start,existing.axis.end}};
+   for(const auto&point:newEndpoints)if(pointOnAxis(point,existing.axis))joints.push_back(point);
+   for(const auto&point:existingEndpoints)if(pointOnAxis(point,value.axis))joints.push_back(point);
+   std::sort(joints.begin(),joints.end(),[](Point2 a,Point2 b){return a.x.value<b.x.value||(a.x.value==b.x.value&&a.y.value<b.y.value);});
+   joints.erase(std::unique(joints.begin(),joints.end(),[&](Point2 a,Point2 b){return close(a,b);}),joints.end());
+   for(std::size_t index=0;index<joints.size();++index){
+    const Point2 joint=joints[index];
+    const bool newEnd=close(joint,value.axis.end);
+    const bool existingEnd=close(joint,existing.axis.end);
+    WallJoin join{ModelId{"auto:"+value.id.value+":"+existing.id.value+":"+std::to_string(index)},value.id,newEnd,existing.id,existingEnd,joint};
+    auto joined=createWallJoin(std::move(join))(c);
+    if(!joined.ok())return Result<Project>::failure(*joined.error());
+    c=std::move(*joined.value());
+   }
+  }
+  return Result<Project>::success(std::move(c));
+};}
+
+Mutation detachWall(ModelId id){return [id=std::move(id)](const Project&p){
+ auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});
+ if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));
+ c.joins.erase(std::remove_if(c.joins.begin(),c.joins.end(),[&](const WallJoin&j){return j.wallA==id||j.wallB==id;}),c.joins.end());
+ for(bool atEnd:{false,true})if(std::none_of(c.detachedWallEndpoints.begin(),c.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==id&&d.atEnd==atEnd;}))c.detachedWallEndpoints.push_back({id,atEnd});
+ return Result<Project>::success(std::move(c));
+};}
+Mutation moveWall(ModelId id,Point2 delta){return [id=std::move(id),delta](const Project&p){
+#ifndef NDEBUG
+ debugWallMoveState(p,id,delta,"before");
+#endif
+ if(!delta.finite())return Result<Project>::failure({ErrorCode::InvalidArgument,"Move delta must be finite",id.value,{},0,0});
+ auto c=p;auto movedIt=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});
+ if(movedIt==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));
+ const std::size_t movedIndex=static_cast<std::size_t>(std::distance(c.walls.begin(),movedIt));
+ const Wall original=*movedIt;
+ const Point2 newStart=add(original.axis.start,delta),newEnd=add(original.axis.end,delta);
+ const auto close=[](Point2 a,Point2 b){return std::hypot(a.x.value-b.x.value,a.y.value-b.y.value)<=1e-6;};
+ const auto pointOnAxis=[](Point2 point,const WallAxis&axis){
+  const double dx=axis.end.x.value-axis.start.x.value,dy=axis.end.y.value-axis.start.y.value,l2=dx*dx+dy*dy;
+  if(!std::isfinite(l2)||l2<=1e-18)return false;
+  const double t=((point.x.value-axis.start.x.value)*dx+(point.y.value-axis.start.y.value)*dy)/l2;
+  if(!std::isfinite(t)||t<-1e-6||t>1.0+1e-6)return false;
+  return std::hypot(point.x.value-(axis.start.x.value+t*dx),point.y.value-(axis.start.y.value+t*dy))<=1e-6;
+ };
+ const double rx=newEnd.x.value-newStart.x.value,ry=newEnd.y.value-newStart.y.value;
+ std::vector<ModelId> affectedWallIds{id};
+ for(auto&join:c.joins){
+  const bool movedA=join.wallA==id,movedB=join.wallB==id;
+  if(!movedA&&!movedB)continue;
+  const ModelId otherId=movedA?join.wallB:join.wallA;
+  if(std::find(affectedWallIds.begin(),affectedWallIds.end(),otherId)==affectedWallIds.end())affectedWallIds.push_back(otherId);
+  std::size_t otherIndex=c.walls.size();
+  for(std::size_t i=0;i<c.walls.size();++i)if(c.walls[i].id==otherId){otherIndex=i;break;}
+  if(otherIndex==c.walls.size())return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin references missing adjacent wall",otherId.value,{},0,0});
+  if(original.levelId!=c.walls[otherIndex].levelId)return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin cannot propagate across levels",join.id.value,{},0,0});
+  if(!pointOnAxis(join.joint,original.axis))return Result<Project>::failure({ErrorCode::ValidationFailed,"WallJoin is not on the moved wall axis",join.id.value,{},0,0});
+  const WallAxis otherAxis=c.walls[otherIndex].axis;
+  const double sx=otherAxis.end.x.value-otherAxis.start.x.value,sy=otherAxis.end.y.value-otherAxis.start.y.value;
+  const double qx=otherAxis.start.x.value-newStart.x.value,qy=otherAxis.start.y.value-newStart.y.value;
+  const double den=rx*sy-ry*sx;
+  Point2 newJoint{};
+  if(std::abs(den)>1e-12){
+   const double t=(qx*sy-qy*sx)/den;
+   if(!std::isfinite(t)||t<-1e-6||t>1.0+1e-6)return Result<Project>::failure({ErrorCode::ValidationFailed,"Moved wall no longer intersects its joined axis within the finite wall",join.id.value,{},0,0});
+   newJoint=Point2{Meters{newStart.x.value+t*rx},Meters{newStart.y.value+t*ry}};
+  }else{
+   if(!close(otherAxis.start,join.joint)&&!close(otherAxis.end,join.joint))return Result<Project>::failure({ErrorCode::ValidationFailed,"Parallel interior WallJoin cannot be translated without changing its host axis",join.id.value,{},0,0});
+   newJoint=add(join.joint,delta);
+  }
+  const bool atStart=close(otherAxis.start,join.joint),atEnd=close(otherAxis.end,join.joint);
+  if(atStart)c.walls[otherIndex].axis.start=newJoint;
+  if(atEnd)c.walls[otherIndex].axis.end=newJoint;
+  if(!atStart&&!atEnd&&!pointOnAxis(newJoint,otherAxis))return Result<Project>::failure({ErrorCode::ValidationFailed,"Moved WallJoin would leave the adjacent finite axis",join.id.value,{},0,0});
+  join.joint=newJoint;
+ }
+
+ c.walls[movedIndex].axis.start=newStart;
+ c.walls[movedIndex].axis.end=newEnd;
+ // Preserve each persistent join's original endpoint/interior attachment role.
+ // WallJoin's bool only distinguishes End from non-End; infer Start vs Interior
+ // from the canonical pre-move axis and reject any role change atomically.
+ const auto attachmentRole=[&](const WallAxis&axis,Point2 joint){
+  if(close(axis.start,joint))return 0; // Start
+  if(close(axis.end,joint))return 1;   // End
+  return pointOnAxis(joint,axis)?2:3;   // Interior or invalid
+ };
+ const auto findWall=[](const Project&project,const ModelId&wallId){
+  return std::find_if(project.walls.begin(),project.walls.end(),[&](const Wall&w){return w.id==wallId;});
+ };
+ const auto isAffected=[&](const ModelId&wallId){
+  return std::find(affectedWallIds.begin(),affectedWallIds.end(),wallId)!=affectedWallIds.end();
+ };
+ for(const auto&currentJoin:c.joins){
+  if(!isAffected(currentJoin.wallA)&&!isAffected(currentJoin.wallB))continue;
+  const auto originalJoin=std::find_if(p.joins.begin(),p.joins.end(),[&](const WallJoin&j){return j.id==currentJoin.id;});
+  if(originalJoin==p.joins.end())return Result<Project>::failure({ErrorCode::ValidationFailed,"MoveWall cannot resolve original persistent join",currentJoin.id.value,{},0,0});
+  const auto originalA=findWall(p,currentJoin.wallA),originalB=findWall(p,currentJoin.wallB);
+  const auto currentA=findWall(c,currentJoin.wallA),currentB=findWall(c,currentJoin.wallB);
+  if(originalA==p.walls.end()||originalB==p.walls.end()||currentA==c.walls.end()||currentB==c.walls.end())
+   return Result<Project>::failure({ErrorCode::ValidationFailed,"MoveWall join wall disappeared during mutation",currentJoin.id.value,{},0,0});
+  const int beforeA=attachmentRole(originalA->axis,originalJoin->joint);
+  const int beforeB=attachmentRole(originalB->axis,originalJoin->joint);
+  const int afterA=attachmentRole(currentA->axis,currentJoin.joint);
+  const int afterB=attachmentRole(currentB->axis,currentJoin.joint);
+  if(beforeA==3||beforeB==3||afterA!=beforeA||afterB!=beforeB||
+     originalJoin->endA!=(beforeA==1)||originalJoin->endB!=(beforeB==1)||
+     currentJoin.endA!=(afterA==1)||currentJoin.endB!=(afterB==1))
+   return Result<Project>::failure({ErrorCode::ValidationFailed,"MoveWall would change a persistent WallJoin endpoint/interior role",currentJoin.id.value,{},0,0});
+ }
+ const auto issues=validate(c);
+ const auto invalid=std::find_if(issues.begin(),issues.end(),[](const ValidationIssue&i){return i.code==ValidationCode::InvalidWallJoin;});
+ if(invalid!=issues.end())return Result<Project>::failure({ErrorCode::ValidationFailed,invalid->message,invalid->elementId,{},0,0});
+#ifndef NDEBUG
+ debugWallMoveState(c,id,delta,"after");
+#endif
+ return Result<Project>::success(std::move(c));
+};}
 Mutation moveWallEndpoint(ModelId id,bool movedStart,Point2 joint){return [id=std::move(id),movedStart,joint](const Project&p){return solveWallJoin(p,id,movedStart,joint);};}
 Mutation setWallHeight(ModelId id,Meters height){return [id=std::move(id),height](const Project&p){if(!std::isfinite(height.value)||height.value<=0.0)return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall height must be positive and finite",id.value,{},0,0});auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));it->height=height;return Result<Project>::success(std::move(c));};}
 Mutation setWallThickness(ModelId id,Meters thickness){return [id=std::move(id),thickness](const Project&p){if(!std::isfinite(thickness.value)||thickness.value<=0.01||thickness.value>5.0)return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall thickness must be finite, > 0.01 m and <= 5.0 m",id.value,{},0,0});auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));it->thickness=thickness;return Result<Project>::success(std::move(c));};}
-Mutation resizeWall(ModelId id,Meters length){return [id=std::move(id),length](const Project&p){if(!std::isfinite(length.value)||length.value<kMinWallLength)return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall length must be finite and >= kMinWallLength",id.value,{},0,0});auto it=std::find_if(p.walls.begin(),p.walls.end(),[&](const Wall&w){return w.id==id;});if(it==p.walls.end())return Result<Project>::failure(missing(id,"Wall"));const auto dx=it->axis.end.x.value-it->axis.start.x.value,dy=it->axis.end.y.value-it->axis.start.y.value;const auto current=it->axis.length().value;if(current<kMinWallLength)return Result<Project>::failure({ErrorCode::ValidationFailed,"Cannot resize invalid wall",id.value,{},0,0});Point2 end{Meters{it->axis.start.x.value+dx/current*length.value},Meters{it->axis.start.y.value+dy/current*length.value}};return solveWallJoin(p,id,false,end);};}
+Mutation resizeWall(ModelId id,Meters length){return [id=std::move(id),length](const Project&p){
+  if(!std::isfinite(length.value)||length.value<kMinWallLength)return Result<Project>::failure({ErrorCode::InvalidArgument,"Wall length must be finite and >= kMinWallLength",id.value,{},0,0});
+  auto c=p;auto it=std::find_if(c.walls.begin(),c.walls.end(),[&](const Wall&w){return w.id==id;});if(it==c.walls.end())return Result<Project>::failure(missing(id,"Wall"));
+  const auto dx=it->axis.end.x.value-it->axis.start.x.value,dy=it->axis.end.y.value-it->axis.start.y.value;const auto current=it->axis.length().value;
+  if(current<kMinWallLength)return Result<Project>::failure({ErrorCode::ValidationFailed,"Cannot resize invalid wall",id.value,{},0,0});
+  const Point2 oldEnd=it->axis.end;Point2 end{Meters{it->axis.start.x.value+dx/current*length.value},Meters{it->axis.start.y.value+dy/current*length.value}};
+  if(std::hypot(end.x.value-oldEnd.x.value,end.y.value-oldEnd.y.value)>1e-12){
+   // Resize is wall-local: detach the moved endpoint relation; never propagate the
+   // dimension change into a neighboring wall's canonical axis.
+   c.joins.erase(std::remove_if(c.joins.begin(),c.joins.end(),[&](const WallJoin&j){
+    const bool ownsEnd=(j.wallA==id&&j.endA)||(j.wallB==id&&j.endB);
+    return ownsEnd&&std::hypot(j.joint.x.value-oldEnd.x.value,j.joint.y.value-oldEnd.y.value)<=1e-6;
+   }),c.joins.end());
+   if(std::none_of(c.detachedWallEndpoints.begin(),c.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==id&&d.atEnd;}))c.detachedWallEndpoints.push_back({id,true});
+  }
+  it->axis.end=end;
+  for(const auto&join:c.joins){auto solved=solveWallJoinGeometry(c,join);if(!solved.ok())return Result<Project>::failure(*solved.error());}
+  return Result<Project>::success(std::move(c));
+ };}
 Mutation deleteWall(ModelId id){return [id=std::move(id)](const Project&p){return deleteWallCascade(p,id);};}
 Mutation createOpening(Opening value){return [value=std::move(value)](const Project&p){auto c=p;if(std::any_of(c.openings.begin(),c.openings.end(),[&](const Opening&x){return x.id==value.id;}))return Result<Project>::failure({ErrorCode::InvalidArgument,"Opening already exists",value.id.value,{},0,0});c.openings.push_back(value);return Result<Project>::success(std::move(c));};}
 Mutation moveOpening(ModelId id,Meters offset,Meters sill){return [id=std::move(id),offset,sill](const Project&p){auto c=p;auto it=std::find_if(c.openings.begin(),c.openings.end(),[&](const Opening&o){return o.id==id;});if(it==c.openings.end())return Result<Project>::failure(missing(id,"Opening"));it->offsetAlongWall=offset;it->sillHeight=sill;return Result<Project>::success(std::move(c));};}

@@ -30,16 +30,22 @@ struct WallEntry final {
 
 struct Candidate final {
     std::size_t wallIndex{};
+    ModelId levelId;
     double t{};
     Point2 point;
     bool endpoint{};
     bool properIntersection{};
+    bool detachedEndpoint{};
 };
 
 struct Cluster final {
+    ModelId levelId;
     Point2 anchor;
     std::vector<std::size_t> candidateIndices;
     bool properIntersection{};
+    bool detachedEndpoint{};
+    std::size_t detachedWallIndex{};
+    double detachedParameter{};
 };
 
 int compareDouble(double lhs, double rhs) noexcept {
@@ -167,25 +173,26 @@ void addIssue(WallTopologyGraph& graph, TopologyIssueCode code,
 }
 
 void addCandidate(std::vector<Candidate>& candidates, std::size_t wallIndex,
-                  double parameter, Point2 point, bool endpoint, bool proper) {
+                  const ModelId& levelId, double parameter, Point2 point, bool endpoint, bool proper) {
     const double clamped = std::clamp(parameter, 0.0, 1.0);
-    candidates.push_back({wallIndex, clamped, point, endpoint, proper});
+    candidates.push_back({wallIndex, levelId, clamped, point, endpoint, proper, false});
 }
 
 void addEndpointContacts(std::vector<Candidate>& candidates, std::size_t lhsIndex,
-                         std::size_t rhsIndex, const Segment2d& lhs, const Segment2d& rhs) {
+                         std::size_t rhsIndex, const ModelId& lhsLevelId, const ModelId& rhsLevelId,
+                         const Segment2d& lhs, const Segment2d& rhs) {
     const Point2d lhsEndpoints[] = {lhs.a, lhs.b};
     const Point2d rhsEndpoints[] = {rhs.a, rhs.b};
     for (const Point2d point : lhsEndpoints) {
         if (pointOnSegment(point, rhs)) {
-            addCandidate(candidates, lhsIndex, parameterAt(point, lhs), pointMeters(point), true, false);
-            addCandidate(candidates, rhsIndex, parameterAt(point, rhs), pointMeters(point), true, false);
+            addCandidate(candidates, lhsIndex, lhsLevelId, parameterAt(point, lhs), pointMeters(point), true, false);
+            addCandidate(candidates, rhsIndex, rhsLevelId, parameterAt(point, rhs), pointMeters(point), true, false);
         }
     }
     for (const Point2d point : rhsEndpoints) {
         if (pointOnSegment(point, lhs)) {
-            addCandidate(candidates, lhsIndex, parameterAt(point, lhs), pointMeters(point), true, false);
-            addCandidate(candidates, rhsIndex, parameterAt(point, rhs), pointMeters(point), true, false);
+            addCandidate(candidates, lhsIndex, lhsLevelId, parameterAt(point, lhs), pointMeters(point), true, false);
+            addCandidate(candidates, rhsIndex, rhsLevelId, parameterAt(point, rhs), pointMeters(point), true, false);
         }
     }
 }
@@ -305,8 +312,8 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
         if (!wall.graphEligible) {
             continue;
         }
-        addCandidate(candidates, wallIndex, 0.0, wall.wall.axis.start, true, false);
-        addCandidate(candidates, wallIndex, 1.0, wall.wall.axis.end, true, false);
+        addCandidate(candidates, wallIndex, wall.wall.levelId, 0.0, wall.wall.axis.start, true, false);
+        addCandidate(candidates, wallIndex, wall.wall.levelId, 1.0, wall.wall.axis.end, true, false);
     }
 
     for (std::size_t lhsIndex = 0; lhsIndex < walls.size(); ++lhsIndex) {
@@ -316,7 +323,8 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
         }
         for (std::size_t rhsIndex = lhsIndex + 1U; rhsIndex < walls.size(); ++rhsIndex) {
             const WallEntry& rhsWall = walls[rhsIndex];
-            if (!rhsWall.graphEligible || !rhsWall.geometryCoordinatesEligible) {
+            if (!rhsWall.graphEligible || !rhsWall.geometryCoordinatesEligible
+                || lhsWall.wall.levelId != rhsWall.wall.levelId) {
                 continue;
             }
             const Segment2d& lhs = lhsWall.spec.axis;
@@ -342,16 +350,19 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
                 double rhsT{};
                 if (properIntersectionPoint(lhs, rhs, intersectionMm, lhsT, rhsT)) {
                     const Point2 intersectionMeters = pointMeters(intersectionMm);
-                    addCandidate(candidates, lhsIndex, lhsT, intersectionMeters, false, true);
-                    addCandidate(candidates, rhsIndex, rhsT, intersectionMeters, false, true);
+                    addCandidate(candidates, lhsIndex, lhsWall.wall.levelId, lhsT, intersectionMeters, false, true);
+                    addCandidate(candidates, rhsIndex, rhsWall.wall.levelId, rhsT, intersectionMeters, false, true);
                 }
             }
             if (kind == IntersectionKind::EndpointTouch || kind == IntersectionKind::CollinearOverlap
                 || sameSegment(lhs, rhs)) {
-                addEndpointContacts(candidates, lhsIndex, rhsIndex, lhs, rhs);
+                addEndpointContacts(candidates, lhsIndex, rhsIndex, lhsWall.wall.levelId, rhsWall.wall.levelId, lhs, rhs);
             }
         }
     }
+
+    const auto isDetachedEndpoint=[&](const ModelId&wallId,bool atEnd){return std::any_of(project.detachedWallEndpoints.begin(),project.detachedWallEndpoints.end(),[&](const DetachedWallEndpoint&d){return d.wallId==wallId&&d.atEnd==atEnd;});};
+    for(auto&candidate:candidates){if(!candidate.endpoint)continue;if(candidate.t<=kParameterEpsilon&&isDetachedEndpoint(walls[candidate.wallIndex].wall.id,false))candidate.detachedEndpoint=true;else if(candidate.t>=1.0-kParameterEpsilon&&isDetachedEndpoint(walls[candidate.wallIndex].wall.id,true))candidate.detachedEndpoint=true;}
 
     std::sort(candidates.begin(), candidates.end(), [&](const Candidate& lhs, const Candidate& rhs) {
         if (pointLess(lhs.point, rhs.point)) {
@@ -374,6 +385,7 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
         if (lhs.endpoint != rhs.endpoint) {
             return lhs.endpoint;
         }
+        if(lhs.detachedEndpoint!=rhs.detachedEndpoint)return lhs.detachedEndpoint&&!rhs.detachedEndpoint;
         return lhs.properIntersection && !rhs.properIntersection;
     });
 
@@ -383,7 +395,9 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
         std::size_t selectedCluster = clusters.size();
         for (std::size_t clusterIndex = 0; clusterIndex < clusters.size(); ++clusterIndex) {
             const Cluster& cluster = clusters[clusterIndex];
-            if (candidate.point.x.value - cluster.anchor.x.value > snapToleranceMeters) {
+            if (candidate.levelId != cluster.levelId || candidate.detachedEndpoint != cluster.detachedEndpoint
+                || (candidate.detachedEndpoint && (candidate.wallIndex != cluster.detachedWallIndex || std::abs(candidate.t-cluster.detachedParameter)>kParameterEpsilon))
+                || candidate.point.x.value - cluster.anchor.x.value > snapToleranceMeters) {
                 continue;
             }
             const double distance = std::hypot(candidate.point.x.value - cluster.anchor.x.value,
@@ -394,7 +408,7 @@ WallTopologyGraph build_wall_topology_graph(const Project& project, double snapT
             }
         }
         if (selectedCluster == clusters.size()) {
-            clusters.push_back({candidate.point, {}, candidate.properIntersection});
+            clusters.push_back({candidate.levelId, candidate.point, {}, candidate.properIntersection, candidate.detachedEndpoint, candidate.wallIndex, candidate.t});
         }
         Cluster& cluster = clusters[selectedCluster];
         cluster.candidateIndices.push_back(candidateIndex);

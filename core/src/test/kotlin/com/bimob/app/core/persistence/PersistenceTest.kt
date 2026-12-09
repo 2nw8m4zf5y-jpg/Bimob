@@ -198,7 +198,7 @@ class PersistenceTest {
 
     @Test fun canonicalJsonMatchesGoldenBytesAndSha256() {
         val minimal=Project(id=ModelId("p"),name="x",schemaVersion=1,site=Site(ModelId("s"),"site"))
-        val expected="""{"buildings":[],"elements":[],"joins":[],"levels":[],"materials":[],"name":"x","projectId":"p","schemaVersion":1,"site":{"id":"s","name":"site"},"types":[]}"""
+        val expected="""{"buildings":[],"detachedWallEndpoints":[],"elements":[],"joins":[],"levels":[],"materials":[],"name":"x","projectId":"p","schemaVersion":1,"site":{"id":"s","name":"site"},"types":[]}"""
         val bytes=CanonicalProjectJson.encode(minimal)
         assertEquals(expected,String(bytes,java.nio.charset.StandardCharsets.UTF_8))
     }

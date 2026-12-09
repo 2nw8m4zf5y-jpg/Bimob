@@ -11,8 +11,9 @@
 namespace {
 using namespace bimob;
 
-Wall makeWall(std::string id, Point2 start, Point2 end, double thickness = 0.2) {
-    return {ModelId{std::move(id)}, WallAxis{start, end}, Meters{2.7}, Meters{thickness}, ModelId{}};
+Wall makeWall(std::string id, Point2 start, Point2 end, double thickness = 0.2,
+              ModelId levelId = ModelId{}) {
+    return {ModelId{std::move(id)}, WallAxis{start, end}, Meters{2.7}, Meters{thickness}, std::move(levelId)};
 }
 
 Project makeProject(std::vector<Wall> walls) {
@@ -187,6 +188,26 @@ void invalidToleranceFallsBackAndReports() {
     assert(graph.nodes.size() == 2U);
 }
 
+void levelIsolationPreventsCrossLevelIntersectionsAndSnaps() {
+    const Project project = makeProject({
+        makeWall("level-a-horizontal", {Meters{0}, Meters{0}}, {Meters{2}, Meters{0}}, 0.2, ModelId{"level-a"}),
+        makeWall("level-b-crossing", {Meters{1}, Meters{-1}}, {Meters{1}, Meters{1}}, 0.2, ModelId{"level-b"}),
+        makeWall("level-b-near-end", {Meters{0.0005}, Meters{0}}, {Meters{0.0005}, Meters{1}}, 0.2, ModelId{"level-b"})
+    });
+    const WallTopologyGraph graph = build_wall_topology_graph(project, 0.001);
+    assert(graph.nodes.size() == 6U);
+    assert(graph.edges.size() == 3U);
+    for (const TopologyNode& node : graph.nodes) {
+        bool hasLevelA = false;
+        bool hasLevelB = false;
+        for (const ModelId& wallId : node.wallIds) {
+            hasLevelA = hasLevelA || wallId.value == "level-a-horizontal";
+            hasLevelB = hasLevelB || wallId.value == "level-b-crossing" || wallId.value == "level-b-near-end";
+        }
+        assert(!(hasLevelA && hasLevelB));
+    }
+}
+
 void permutationDoesNotChangeIdsOrGraph() {
     const std::vector<Wall> walls{
         makeWall("wall-a", {Meters{0}, Meters{0}}, {Meters{4}, Meters{0}}),
@@ -233,6 +254,7 @@ int main() {
     overlapsAndDuplicatesKeepProjection();
     invalidWallsAreOmittedWithoutDroppingValidWalls();
     endpointSnapIsDeterministic();
+    levelIsolationPreventsCrossLevelIntersectionsAndSnaps();
     invalidToleranceFallsBackAndReports();
     permutationDoesNotChangeIdsOrGraph();
     std::cout << "wall topology contract tests passed\n";

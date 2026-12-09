@@ -1,6 +1,8 @@
 package com.bimob.app.core.model
 
 import com.bimob.app.core.persistence.ProjectRepository
+import com.bimob.app.core.persistence.save
+import com.bimob.app.core.persistence.loadRevision
 import com.bimob.app.core.persistence.BimobArchiveWriter
 import com.bimob.app.core.persistence.SaveResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,12 +88,8 @@ class ModelSession internal constructor(
     fun previewMoveWall(id: String, deltaX: Double, deltaY: Double): Boolean = synchronized(lock) {
         val base = gestureBase ?: return false
         val wallId = ModelId(id)
-        updateGesture { _ -> base.project.copy(elements = base.project.elements.map { element ->
-            if (element is WallElement && element.id == wallId) element.copy(axis = WallAxis(
-                Point2(element.axis.start.xMeters + deltaX, element.axis.start.yMeters + deltaY),
-                Point2(element.axis.end.xMeters + deltaX, element.axis.end.yMeters + deltaY)
-            )) else element
-        }) }.also { if (it) gestureMutation = MoveWallCommand(wallId, deltaX, deltaY) }
+        val command = MoveWallCommand(wallId, deltaX, deltaY)
+        updateGesture { _ -> command.apply(base.project) }.also { if (it) gestureMutation = command }
     }
 
     fun endGesture(): CommandResult = synchronized(lock) { endGestureInternal(gestureMutation) }

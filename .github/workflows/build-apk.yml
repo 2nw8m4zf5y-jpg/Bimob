@@ -2,9 +2,9 @@ name: Build NAGAPLAS APK
 
 on:
   push:
-    branches: [ feature/model-core-v1 ]
+    branches: [ feature/model-core-v1, feature/nagaplas-foundation-001 ]
   pull_request:
-    branches: [ feature/model-core-v1 ]
+    branches: [ feature/model-core-v1, feature/d1-wall-topology-adapter ]
   workflow_dispatch:
 
 jobs:
@@ -41,7 +41,31 @@ jobs:
       - name: Validate native parity snapshot outputs
         run: python3 scripts/validate_native_parity_outputs.py
       - name: Build and test Kotlin core and Android app
-        run: gradle :core:test testDebugUnitTest assembleDebug
+        run: |
+          for attempt in 1 2 3; do
+            set +e
+            gradle :core:test testDebugUnitTest assembleDebug 2>&1 | tee "/tmp/nagaplas-android-build-${attempt}.log"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "${status}" -eq 0 ]; then
+              exit 0
+            fi
+            log="/tmp/nagaplas-android-build-${attempt}.log"
+            if ! grep -q "Archive is not a ZIP archive" "${log}" && ! { grep -q "InstallFailedException" "${log}" && grep -q "ndk;27.0.12077973" "${log}"; }; then
+              exit "${status}"
+            fi
+            sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+            if [ -n "${sdk_root}" ]; then
+              rm -rf "${sdk_root}/ndk/27.0.12077973" "${sdk_root}/.temp" "${sdk_root}/temp"
+            fi
+            if [ "${attempt}" -lt 3 ]; then sleep 15; fi
+          done
+          exit 1
+      - name: Record APK SHA-256
+        run: |
+          cd app/build/outputs/apk/debug
+          sha256sum app-debug.apk > app-debug.apk.sha256
+          test -s app-debug.apk.sha256
       - name: Upload Kotlin test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -50,6 +74,8 @@ jobs:
           path: |
             core/build/test-results/test/
             core/build/reports/tests/test/
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: warn
       - name: Upload native test reports
         if: always()
@@ -60,8 +86,12 @@ jobs:
           if-no-files-found: error
       - name: Validate Kotlin parity snapshot outputs
         run: python3 scripts/validate_kotlin_parity_outputs.py
+      - name: Compare Native and Kotlin parity snapshots
+        run: python3 scripts/compare_native_kotlin_parity.py
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Nagaplas-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
