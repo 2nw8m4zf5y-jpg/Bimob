@@ -2,7 +2,7 @@ name: Build NAGAPLAS APK
 
 on:
   push:
-    branches: [ feature/model-core-v1, feature/nagaplas-foundation-001 ]
+    branches: [ feature/model-core-v1, feature/nagaplas-foundation-001, fix/object-snapping-precision-gesture-state ]
   pull_request:
     branches: [ feature/model-core-v1, feature/d1-wall-topology-adapter ]
   workflow_dispatch:

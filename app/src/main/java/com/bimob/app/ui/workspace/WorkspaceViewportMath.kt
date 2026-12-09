@@ -252,6 +252,9 @@ internal fun resolvedWorldDragDelta(previous: Vec2, current: Vec2): Vec2 =
 internal fun shouldApplyWorldDragDelta(delta: Vec2, epsilonMeters: Double = 1e-9): Boolean =
     delta.x.isFinite() && delta.y.isFinite() && epsilonMeters.isFinite() && epsilonMeters >= 0.0 && hypot(delta.x, delta.y) > epsilonMeters
 
+/** A canvas drag only clears wall construction when it was an actual MOVE gesture. */
+internal fun shouldClearEndpointPreviewAfterWorldDrag(moveGestureActive: Boolean): Boolean = moveGestureActive
+
 data class ViewportTransform(val zoom: Float, val panX: Float, val panY: Float)
 
 /**

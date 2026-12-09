@@ -20,6 +20,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkspaceViewportMathTest {
+  @Test fun nonMoveCanvasDragPreservesPendingWallConstruction() {
+   assertFalse(shouldClearEndpointPreviewAfterWorldDrag(moveGestureActive=false))
+   assertTrue(shouldClearEndpointPreviewAfterWorldDrag(moveGestureActive=true))
+  }
  private fun geometry()=TypedGeometry(
   revision=1,
   walls=listOf(WallItem("w1",listOf(Vec2(0.0,0.0),Vec2(4.0,0.0),Vec2(4.0,.2),Vec2(0.0,.2)),0.0,2.7,Vec2(0.0,0.1),Vec2(4.0,0.1))),
