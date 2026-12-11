@@ -163,12 +163,12 @@ def contract_output_issues(answer_text, files):
     source_parts = {
         os.path.basename(path)
         for path, _ in files
-        if re.fullmatch(r"PART-\d{3}\.md", os.path.basename(path))
+        if re.fullmatch(r"PART-\d{3}(?:\.md)?", os.path.basename(path))
     }
-    citation_pattern = re.compile(r"\b(PART-\d{3}\.md)\s*:\s*(\d+)\s*[-–]\s*(\d+)\b")
+    citation_pattern = re.compile(r"\b(PART-\d{3})(?:\.md)?\s*:\s*(\d+)\s*[-–]\s*(\d+)\b")
     citations = list(citation_pattern.finditer(answer_text or ""))
     issues = []
-    cited_parts = {m.group(1) for m in citations}
+    cited_parts = {m.group(1) + ".md" for m in citations}
     for part in sorted(source_parts - cited_parts):
         issues.append("Нет точных ссылок на строки файла " + part)
     findings = list(re.finditer(

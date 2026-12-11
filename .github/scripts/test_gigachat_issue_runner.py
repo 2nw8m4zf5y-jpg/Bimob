@@ -23,6 +23,12 @@ class ContractOutputGateTests(unittest.TestCase):
             answer, [("docs/audit/PART-001.md", "source")]
         ))
 
+    def test_accepts_part_reference_without_md_extension(self):
+        answer = "**ID: B01**\\nEvidence PART-001:18-22."
+        self.assertEqual([], runner.contract_output_issues(
+            answer, [("docs/audit/PART-001.md", "source")]
+        ))
+
     def test_requires_each_transmitted_part_to_be_cited(self):
         answer = "**ID: B01**\nPART-001.md:1-4"
         issues = runner.contract_output_issues(answer, [
