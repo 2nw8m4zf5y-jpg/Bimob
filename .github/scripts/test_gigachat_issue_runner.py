@@ -48,7 +48,7 @@ class ContractOutputGateTests(unittest.TestCase):
     def test_rejects_citation_outside_source_line_range(self):
         issues = runner.contract_output_issues(
             "**ID: B01**\nEvidence PART-001.md:1-99.",
-            [("docs/audit/PART-001.md", "one line\nsecond line")]
+            [("docs/audit/PART-001.md", "0001 | one line\n0002 | second line")]
         )
         self.assertTrue(any("выходит за допустимые строки" in issue for issue in issues))
 
