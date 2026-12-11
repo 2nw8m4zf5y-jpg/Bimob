@@ -1,6 +1,8 @@
 name: NAGAPLAS GigaChat Issue Runner
 
 on:
+  push:
+    branches: [integration/gigachat-readonly]
   issues:
     types: [opened, edited]
   issue_comment:
@@ -15,8 +17,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python syntax
+        run: python3 -m py_compile .github/scripts/gigachat_issue_runner.py
+
   analyze:
     if: >-
+      github.event_name != 'push' &&
       github.event.issue.pull_request == null &&
       github.event.sender.login == github.repository_owner &&
       (
