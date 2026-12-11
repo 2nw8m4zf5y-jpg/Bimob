@@ -8,6 +8,30 @@ runner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runner)
 
 
+class ContractOutputGateTests(unittest.TestCase):
+    def test_rejects_findings_without_line_citations(self):
+        issues = runner.contract_output_issues(
+            "## FINDINGS\n**ID: B01**\nProblem and consequence.",
+            [("docs/audit/PART-001.md", "source")]
+        )
+        self.assertTrue(any("PART-001.md" in issue for issue in issues))
+        self.assertTrue(any("B01" in issue for issue in issues))
+
+    def test_accepts_exact_line_citation_for_each_finding_and_part(self):
+        answer = "## FINDINGS\n**ID: B01**\nEvidence PART-001.md:18-22."
+        self.assertEqual([], runner.contract_output_issues(
+            answer, [("docs/audit/PART-001.md", "source")]
+        ))
+
+    def test_requires_each_transmitted_part_to_be_cited(self):
+        answer = "**ID: B01**\nPART-001.md:1-4"
+        issues = runner.contract_output_issues(answer, [
+            ("docs/audit/PART-001.md", "one"),
+            ("docs/audit/PART-002.md", "two")
+        ])
+        self.assertTrue(any("PART-002.md" in issue for issue in issues))
+
+
 class ModeSelectionTests(unittest.TestCase):
     def test_default_mode_preserves_implementation_review(self):
         self.assertEqual("implementation_review", runner.requested_mode("ordinary issue"))
@@ -21,7 +45,7 @@ class ModeSelectionTests(unittest.TestCase):
 
     def test_duplicate_mode_is_rejected(self):
         with self.assertRaises(ValueError):
-            runner.requested_mode("GIGACHAT_MODE: contract_review\\nGIGACHAT_MODE: implementation_review")
+            runner.requested_mode("GIGACHAT_MODE: contract_review\nGIGACHAT_MODE: implementation_review")
 
 
 class TriggerTests(unittest.TestCase):

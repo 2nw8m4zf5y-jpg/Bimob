@@ -29,7 +29,7 @@ CONTRACT_SYSTEM = (
     "Не требуй исходный код как условие аудита самого контракта и не отвечай, что аудит невозможен без реализации. "
     "Разделяй VERIFIED (факт наличия в переданном тексте), PROVEN (математически доказано только при явно перечисленных предпосылках), "
     "REPORTED, INFERRED, HYPOTHESIS, UNDERSPECIFIED, UNKNOWN и CONTRADICTED. "
-    "Для каждого существенного finding укажи уникальный ID, severity BLOCKER/MAJOR/MINOR/OBSERVATION, точный файл и диапазон строк, "
+    "Для каждого существенного finding укажи уникальный ID, severity BLOCKER/MAJOR/MINOR/OBSERVATION и точную ссылку строго в формате PART-NNN.md:СТРОКА-СТРОКА. "
     "проблему, контрпример или сценарий, последствие, недостающую предпосылку и минимальную кандидатную правку контракта. "
     "Не принимай решения за владельца: tolerance, rounding bounds, degenerate policy, product semantics и нормативный приоритет "
     "остаются OWNER DECISION, если источник их не определяет. Не выдумывай строки, формулы, тестовые результаты или источники. "
@@ -156,6 +156,31 @@ def target_ref(body):
     ):
         raise ValueError("Для анализа укажи корректную рабочую ветку, не main/master/release.")
     return ref
+
+
+def contract_output_issues(answer_text, files):
+    """Reject contract findings without exact source-line citations."""
+    source_parts = {
+        os.path.basename(path)
+        for path, _ in files
+        if re.fullmatch(r"PART-\d{3}\.md", os.path.basename(path))
+    }
+    citation_pattern = re.compile(r"\b(PART-\d{3}\.md)\s*:\s*(\d+)\s*[-–]\s*(\d+)\b")
+    citations = list(citation_pattern.finditer(answer_text or ""))
+    issues = []
+    cited_parts = {m.group(1) for m in citations}
+    for part in sorted(source_parts - cited_parts):
+        issues.append("Нет точных ссылок на строки файла " + part)
+    findings = list(re.finditer(
+        r"(?im)^\s*(?:\d+\.\s*)?(?:\*\*)?ID:\s*([A-Za-z0-9_-]+)",
+        answer_text or ""
+    ))
+    for index, match in enumerate(findings):
+        end = findings[index + 1].start() if index + 1 < len(findings) else len(answer_text)
+        block = answer_text[match.start():end]
+        if not citation_pattern.search(block):
+            issues.append("Finding " + match.group(1) + " не содержит точной ссылки PART-NNN.md:строка-строка")
+    return issues
 
 
 def requested_mode(body):
@@ -399,7 +424,47 @@ def main():
     answer_text = (choices[0].get("message") or {}).get("content", "").strip() if choices else ""
     if not answer_text:
         raise ValueError("GigaChat вернул пустой ответ.")
-    usage = answer.get("usage") or {}
+    usage_first = answer.get("usage") or {}
+    if mode == "contract_review":
+        output_issues = contract_output_issues(answer_text, files)
+        if output_issues:
+            repair_user_text = (
+                user_text + "\n\nКРИТИЧЕСКАЯ ПРОВЕРКА КАЧЕСТВА: предыдущий ответ не прошёл обязательную проверку ссылок. "
+                "Перепиши отчёт целиком. Каждое finding с ID обязано содержать точную ссылку на строки в формате PART-NNN.md:СТРОКА-СТРОКА. "
+                "Каждый реально переданный PART-файл должен быть процитирован. Не выдумывай номера строк: сверяй их только с переданным текстом. "
+                "Не удаляй findings ради прохождения проверки. Если точная ссылка не подтверждается, пометь finding как UNKNOWN/UNDERSPECIFIED и объясни почему. "
+                "\nОшибки предыдущего ответа: " + "; ".join(output_issues) +
+                "\nПРЕДЫДУЩИЙ ОТВЕТ ДЛЯ ИСПРАВЛЕНИЯ:\n" + answer_text
+            )
+            repair_tokens = count_tokens(access, model, system_prompt + "\n\n" + repair_user_text, tls)
+            if repair_tokens is None or repair_tokens > MAX_PROMPT_TOKENS:
+                raise ValueError("CONTRACT_REVIEW_QUALITY_GATE: невозможно безопасно повторить ответ в лимите токенов.")
+            repair = request_json(
+                f"{GIGA}/v1/chat/completions", "POST",
+                {"model": model, "messages": [{"role": "system", "content": system_prompt},
+                                              {"role": "user", "content": repair_user_text}],
+                 "stream": False, "temperature": 0.1,
+                 "max_tokens": MAX_CONTRACT_OUTPUT_TOKENS, "repetition_penalty": 1},
+                {"Authorization": f"Bearer {access}"}, tls, timeout=180
+            )
+            repair_choices = repair.get("choices") or []
+            answer_text = (repair_choices[0].get("message") or {}).get("content", "").strip() if repair_choices else ""
+            if not answer_text:
+                raise ValueError("CONTRACT_REVIEW_QUALITY_GATE: повторный ответ пуст.")
+            remaining_issues = contract_output_issues(answer_text, files)
+            if remaining_issues:
+                raise ValueError("CONTRACT_REVIEW_QUALITY_GATE: " + "; ".join(remaining_issues))
+            repair_usage = repair.get("usage") or {}
+            usage = {
+                key: (usage_first.get(key, 0) if isinstance(usage_first.get(key, 0), int) else 0)
+                     + (repair_usage.get(key, 0) if isinstance(repair_usage.get(key, 0), int) else 0)
+                for key in ("prompt_tokens", "completion_tokens", "total_tokens")
+            }
+            prompt_tokens += repair_tokens
+        else:
+            usage = usage_first
+    else:
+        usage = usage_first
     missing_list = "\n".join("- " + p for p in missing) or "- Нет"
     excluded_list = "\n".join("- " + p for p in excluded) or "- Нет"
     report = (
