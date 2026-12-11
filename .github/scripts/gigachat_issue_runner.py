@@ -54,7 +54,7 @@ def requested_paths(body):
         return []
     result = []
     for line in m.group(1).splitlines():
-        line = re.sub(r"^\s*[-*]\s*", "", line.strip()).strip()
+        line = re.sub(r"^\s*[-*]\s*", "", line.strip()).strip(chr(96) + " ")
         if line and not line.startswith("http"):
             result.append(line)
     return list(dict.fromkeys(result))
