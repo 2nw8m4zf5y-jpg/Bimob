@@ -30,9 +30,11 @@ SECRET_PATTERNS = (
     ("aws_access_key", re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
     ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b")),
     ("authorization_header", re.compile(r"(?im)^\s*authorization\s*:\s*(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]{12,}")),
+    ("api_key_header", re.compile(r"(?im)^\s*x-api-key\s*:\s*[A-Za-z0-9._~+/=-]{12,}")),
+    ("url_credentials", re.compile(r"\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]{8,}@")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")),
     ("credential_assignment", re.compile(
-        r"""(?im)\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?key|password|passwd|authorization|auth[_-]?key)\b\s*[:=]\s*["']?([A-Za-z0-9_./+=-]{12,})"""
+        r"""(?im)\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?key|aws[_-]?secret[_-]?access[_-]?key|password|passwd|authorization|auth[_-]?key|secret|token)\b\s*[:=]\s*["']?([A-Za-z0-9_./+=-]{12,})"""
     )),
 )
 PLACEHOLDER_VALUES = {
