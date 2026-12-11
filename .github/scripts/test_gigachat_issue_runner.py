@@ -53,11 +53,11 @@ class SecretScannerTests(unittest.TestCase):
         self.assertIn("github_token", runner.secret_findings(sample))
 
     def test_generic_credential_assignment_is_detected(self):
-        sample = 'api_key = "AbCdEf0123456789_XYZ"'
+        sample = "api_key = " + '"' + "AbCdEf" + "0123456789_XYZ" + '"'
         self.assertIn("credential_assignment", runner.secret_findings(sample))
 
     def test_private_key_marker_is_detected(self):
-        self.assertIn("private_key", runner.secret_findings("-----BEGIN RSA PRIVATE KEY-----"))
+        self.assertIn("private_key", runner.secret_findings("-" * 5 + "BEGIN RSA PRIVATE KEY" + "-" * 5))
 
     def test_authorization_header_is_detected(self):
         sample = "Authorization: Bearer " + ("a" * 32)
@@ -71,6 +71,18 @@ class SecretScannerTests(unittest.TestCase):
 
     def test_environment_lookup_is_not_flagged(self):
         self.assertEqual([], runner.secret_findings('token = os.environ.get("GIGACHAT_AUTH_KEY")'))
+
+    def test_url_credentials_are_detected(self):
+        sample = "https://user:" + "Password123456" + "@example.invalid/path"
+        self.assertIn("url_credentials", runner.secret_findings(sample))
+
+    def test_bare_token_assignment_is_detected(self):
+        sample = "token = " + '"' + ("T" * 32) + '"'
+        self.assertIn("credential_assignment", runner.secret_findings(sample))
+
+    def test_runner_and_test_sources_do_not_contain_detectable_secrets(self):
+        for path in (MODULE_PATH, pathlib.Path(__file__)):
+            self.assertEqual([], runner.secret_findings(path.read_text(encoding="utf-8")), str(path))
 
 
 class PathSafetyTests(unittest.TestCase):
