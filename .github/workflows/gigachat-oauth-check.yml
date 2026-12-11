@@ -1,0 +1,87 @@
+name: GigaChat OAuth smoke check
+
+on:
+  push:
+    branches:
+      - integration/gigachat-readonly
+
+permissions: {}
+
+jobs:
+  oauth-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exchange Authorization Key and verify model catalog
+        shell: bash
+        env:
+          GIGACHAT_AUTH_KEY: ${{ secrets.GIGACHAT_AUTH_KEY }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import uuid
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          auth_key = os.environ.get("GIGACHAT_AUTH_KEY", "")
+          if not auth_key:
+              print("RESULT=BLOCKED; GIGACHAT_AUTH_KEY secret is missing")
+              raise SystemExit(2)
+
+          oauth_request = Request(
+              "https://ngw.devices.sberbank.ru:9443/api/v2/oauth",
+              data=urlencode({"scope": "GIGACHAT_API_PERS"}).encode("ascii"),
+              headers={
+                  "Content-Type": "application/x-www-form-urlencoded",
+                  "Accept": "application/json",
+                  "RqUID": str(uuid.uuid4()),
+                  "Authorization": f"Basic {auth_key}",
+              },
+              method="POST",
+          )
+
+          try:
+              with urlopen(oauth_request, timeout=30) as response:
+                  token_payload = json.load(response)
+
+              access_token = token_payload.get("access_token")
+              if not isinstance(access_token, str) or not access_token:
+                  print("RESULT=FAIL; OAuth response did not contain an access token")
+                  raise SystemExit(1)
+
+              print("OAUTH=PASS; access_token_received=true; token_value=NOT_LOGGED")
+
+              models_request = Request(
+                  "https://api.giga.chat/v1/models",
+                  headers={
+                      "Accept": "application/json",
+                      "Authorization": f"Bearer {access_token}",
+                  },
+                  method="GET",
+              )
+              with urlopen(models_request, timeout=30) as response:
+                  models_payload = json.load(response)
+
+              models = models_payload.get("data")
+              if not isinstance(models, list):
+                  print("RESULT=FAIL; model catalog response has unexpected shape")
+                  raise SystemExit(1)
+
+              print(f"MODEL_CATALOG=PASS; model_count={len(models)}")
+              print("GENERATION_REQUESTS=0; LLM_TOKENS_INTENTIONALLY_NOT_CONSUMED")
+
+          except HTTPError as error:
+              print(f"RESULT=FAIL; http_status={error.code}; response_body=NOT_LOGGED")
+              raise SystemExit(1)
+          except URLError as error:
+              print(f"RESULT=FAIL; network_or_tls_error={type(error.reason).__name__}")
+              raise SystemExit(1)
+          except SystemExit:
+              raise
+          except Exception as error:
+              print(f"RESULT=FAIL; error_type={type(error).__name__}")
+              raise SystemExit(1)
+          PY
