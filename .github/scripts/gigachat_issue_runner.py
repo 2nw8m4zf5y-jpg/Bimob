@@ -80,16 +80,30 @@ def command_body(event, event_name):
 
 
 def has_explicit_command(body):
-    """Only a standalone command line outside Markdown code fences is executable."""
+    """Only a standalone command line outside Markdown fences and HTML comments is executable."""
     fence = None
+    in_html_comment = False
     for line in (body or "").splitlines():
-        stripped = line.strip()
+        current_line = line
+        if in_html_comment:
+            if "-->" not in current_line:
+                continue
+            current_line = current_line.split("-->", 1)[1]
+            in_html_comment = False
+        if "<!--" in current_line:
+            before, after = current_line.split("<!--", 1)
+            if "-->" not in after:
+                in_html_comment = True
+                current_line = before
+            else:
+                current_line = before + after.split("-->", 1)[1]
+        stripped = current_line.strip()
         marker = re.match(r"^(\x60{3,}|~{3,})", stripped)
         if marker:
-            current = marker.group(1)[0]
+            mark = marker.group(1)
             if fence is None:
-                fence = current
-            elif current == fence:
+                fence = (mark[0], len(mark))
+            elif mark[0] == fence[0] and len(mark) >= fence[1]:
                 fence = None
             continue
         if fence is None and stripped == COMMAND:
