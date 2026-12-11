@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          CA_BUNDLE="\${RUNNER_TEMP}/russian_trusted_root_ca_pem.crt"
+          CA_BUNDLE="${RUNNER_TEMP}/russian_trusted_root_ca_pem.crt"
           curl --fail --silent --show-error --location \
             --proto '=https' --tlsv1.2 --max-time 30 \
             --output "$CA_BUNDLE" \
