@@ -14,7 +14,7 @@ class ContractOutputGateTests(unittest.TestCase):
             "## FINDINGS\n**ID: B01**\nProblem and consequence.",
             [("docs/audit/PART-001.md", "source")]
         )
-        self.assertTrue(any("ссылок" in issue for issue in issues))
+        self.assertTrue(any("ссылки" in issue for issue in issues))
         self.assertTrue(any("B01" in issue for issue in issues))
 
     def test_accepts_exact_line_citation_for_each_finding_and_part(self):
