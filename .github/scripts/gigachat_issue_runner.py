@@ -42,19 +42,19 @@ def event_data():
         return json.load(f)
 
 def target_ref(body):
-    m = re.search(r"(?im)^\\s*(?:branch|ветка)\\s*:\\s*([A-Za-z0-9._/-]+)\\s*$", body or "")
+    m = re.search(r"(?im)^\s*(?:branch|ветка)\s*:\s*([A-Za-z0-9._/-]+)\s*$", body or "")
     ref = m.group(1) if m else DEFAULT_REF
     if ref in ("main", "master") or ref.startswith("release/") or ".." in ref:
         raise ValueError("Для анализа укажи рабочую ветку, не main/master/release.")
     return ref
 
 def requested_paths(body):
-    m = re.search(r"(?ims)^#{1,4}\\s*(?:файлы для анализа|files to analyze)\\s*\\n(.*?)(?=^#{1,4}\\s|\\Z)", body or "")
+    m = re.search(r"(?ims)^#{1,4}\s*(?:файлы для анализа|files to analyze)\s*\n(.*?)(?=^#{1,4}\s|\Z)", body or "")
     if not m:
         return []
     result = []
     for line in m.group(1).splitlines():
-        line = re.sub(r"^\\s*[-*]\\s*", "", line.strip()).strip()
+        line = re.sub(r"^\s*[-*]\s*", "", line.strip()).strip()
         if line and not line.startswith("http"):
             result.append(line)
     return list(dict.fromkeys(result))
@@ -102,14 +102,14 @@ def read_files(ref, wanted):
             break
         data = subprocess.run(["git", "show", f"{sha}:{path}"], capture_output=True,
                               timeout=15).stdout
-        if not data or b"\\x00" in data:
+        if not data or b"\x00" in data:
             continue
         text = data.decode("utf-8", errors="replace")
         if len(text) > MAX_FILE_CHARS:
-            text = text[:MAX_FILE_CHARS] + "\\n[FILE TRUNCATED: per-file limit]"
+            text = text[:MAX_FILE_CHARS] + "\n[FILE TRUNCATED: per-file limit]"
         room = MAX_CONTEXT_CHARS - total
         if len(text) > room:
-            text = text[:room] + "\\n[FILE TRUNCATED: total context limit]"
+            text = text[:room] + "\n[FILE TRUNCATED: total context limit]"
         result.append((path, text))
         total += len(text)
     return sha, result, missing
@@ -160,7 +160,7 @@ def main():
     if isinstance(old_comments, list) and any(marker in (x.get("body") or "") for x in old_comments):
         print("DUPLICATE_EVENT=SKIPPED")
         return
-    comment(repo, number, token, marker + "\\n**GigaChat:** команда принята. Выполняю READ-ONLY анализ ветки " + ref + ".")
+    comment(repo, number, token, marker + "\n**GigaChat:** команда принята. Выполняю READ-ONLY анализ ветки " + ref + ".")
     sha, files, missing = read_files(ref, files_wanted)
     if not files:
         raise ValueError("Не найдено доступных текстовых файлов. Проверь ветку и раздел «Файлы для анализа».")
@@ -189,14 +189,14 @@ def main():
     model = preferred or ("GigaChat" if "GigaChat" in ids else (ids[0] if ids else ""))
     if not model:
         raise ValueError("Каталог GigaChat не содержит моделей.")
-    context = "\\n\\n".join("===== FILE: " + p + " =====\\n" + t for p, t in files)
+    context = "\n\n".join("===== FILE: " + p + " =====\n" + t for p, t in files)
     user_text = (
-        f"GitHub Issue #{number}: {issue_data.get('title','')}\\n\\n"
-        f"ЗАДАНИЕ ИЗ ISSUE:\\n{issue_body}\\n\\nКОМАНДА:\\n{body_command}\\n\\n"
-        f"ВЕТКА: {ref}\\nCOMMIT: {sha}\\n\\nПЕРЕДАННЫЕ ФАЙЛЫ:\\n{context}\\n\\n"
+        f"GitHub Issue #{number}: {issue_data.get('title','')}\n\n"
+        f"ЗАДАНИЕ ИЗ ISSUE:\n{issue_body}\n\nКОМАНДА:\n{body_command}\n\n"
+        f"ВЕТКА: {ref}\nCOMMIT: {sha}\n\nПЕРЕДАННЫЕ ФАЙЛЫ:\n{context}\n\n"
         "Подготовь инженерный анализ. Не выполняй изменения."
     )
-    prompt_tokens = count_tokens(access, model, SYSTEM + "\\n\\n" + user_text, tls)
+    prompt_tokens = count_tokens(access, model, SYSTEM + "\n\n" + user_text, tls)
     if prompt_tokens is None:
         prompt_tokens = (len(SYSTEM) + len(user_text) + 3) // 4
         count_note = "оценка по символам"
@@ -217,20 +217,20 @@ def main():
     if not answer_text:
         raise ValueError("GigaChat вернул пустой ответ.")
     usage = answer.get("usage") or {}
-    file_list = "\\n".join("- " + p for p, _ in files)
-    missing_list = "\\n".join("- " + p for p in missing) or "- Нет"
+    file_list = "\n".join("- " + p for p, _ in files)
+    missing_list = "\n".join("- " + p for p in missing) or "- Нет"
     report = (
-        marker + "\\n## GigaChat: результат анализа\\n\\n"
-        f"**Модель:** {model}  \\n**Ветка:** {ref}  \\n**Commit:** {sha}  \\n"
-        f"**Файлов передано:** {len(files)}  \\n**Входные токены:** {prompt_tokens} ({count_note})  \\n"
+        marker + "\n## GigaChat: результат анализа\n\n"
+        f"**Модель:** {model}  \n**Ветка:** {ref}  \n**Commit:** {sha}  \n"
+        f"**Файлов передано:** {len(files)}  \n**Входные токены:** {prompt_tokens} ({count_note})  \n"
         f"**Фактический usage:** prompt {usage.get('prompt_tokens','UNKNOWN')}, "
-        f"completion {usage.get('completion_tokens','UNKNOWN')}, total {usage.get('total_tokens','UNKNOWN')}\\n\\n"
-        f"### Анализ\\n\\n{answer_text}\\n\\n### Переданные файлы\\n{file_list}\\n\\n"
-        f"### Запрошенные, но не найденные файлы\\n{missing_list}\\n\\n"
+        f"completion {usage.get('completion_tokens','UNKNOWN')}, total {usage.get('total_tokens','UNKNOWN')}\n\n"
+        f"### Анализ\n\n{answer_text}\n\n### Переданные файлы\n{file_list}\n\n"
+        f"### Запрошенные, но не найденные файлы\n{missing_list}\n\n"
         "_READ-ONLY: репозиторий не изменялся. Выводы относятся только к указанному commit и перечисленным файлам._"
     )
     if len(report) > 60000:
-        report = report[:59000] + "\\n\\n[Ответ сокращён до лимита комментария GitHub.]"
+        report = report[:59000] + "\n\n[Ответ сокращён до лимита комментария GitHub.]"
     comment(repo, number, token, report)
     print(f"GIGACHAT=PASS; issue={number}; model={model}; source_sha={sha}; files={len(files)}")
     print("TOKEN_USAGE=" + json.dumps(usage, ensure_ascii=False, sort_keys=True))
@@ -254,7 +254,7 @@ if __name__ == "__main__":
             token = os.environ.get("GITHUB_TOKEN", "")
             if number and repo and token:
                 comment(repo, number, token,
-                        "**GigaChat Bridge: ошибка выполнения.**\\n\\nТип ошибки: "
+                        "**GigaChat Bridge: ошибка выполнения.**\n\nТип ошибки: "
                         + error_name(exc) + ". Секреты и тела ответов API не публикуются.")
         except Exception:
             pass
