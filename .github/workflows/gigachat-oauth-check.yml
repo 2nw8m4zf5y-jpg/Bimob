@@ -12,15 +12,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Install the official Russian Trusted Root CA for this process
+        shell: bash
+        run: |
+          set -euo pipefail
+          CA_BUNDLE="${RUNNER_TEMP}/russian_trusted_root_ca_pem.crt"
+          curl --fail --silent --show-error --location \
+            --proto '=https' --tlsv1.2 --max-time 30 \
+            --output "$CA_BUNDLE" \
+            "https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt"
+          test "$(grep -c -- '-----BEGIN CERTIFICATE-----' "$CA_BUNDLE")" -eq 1
+          openssl x509 -in "$CA_BUNDLE" -noout -subject -checkend 0 | grep -F "Russian Trusted Root CA" >/dev/null
+          openssl x509 -in "$CA_BUNDLE" -noout -text | grep -q "CA:TRUE"
+          echo "RUSSIAN_ROOT_CA=VERIFIED; TLS_VERIFICATION_REMAINS_ENABLED"
+
       - name: Exchange Authorization Key and verify model catalog
         shell: bash
         env:
           GIGACHAT_AUTH_KEY: ${{ secrets.GIGACHAT_AUTH_KEY }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          CA_BUNDLE="${RUNNER_TEMP}/russian_trusted_root_ca_pem.crt"
+          GIGACHAT_CA_BUNDLE="$CA_BUNDLE" python3 - <<'PY'
           import json
           import os
+          import ssl
           import uuid
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
@@ -30,6 +46,9 @@ jobs:
           if not auth_key:
               print("RESULT=BLOCKED; GIGACHAT_AUTH_KEY secret is missing")
               raise SystemExit(2)
+
+          tls_context = ssl.create_default_context()
+          tls_context.load_verify_locations(cafile=os.environ["GIGACHAT_CA_BUNDLE"])
 
           oauth_request = Request(
               "https://ngw.devices.sberbank.ru:9443/api/v2/oauth",
@@ -44,7 +63,7 @@ jobs:
           )
 
           try:
-              with urlopen(oauth_request, timeout=30) as response:
+              with urlopen(oauth_request, timeout=30, context=tls_context) as response:
                   token_payload = json.load(response)
 
               access_token = token_payload.get("access_token")
@@ -62,7 +81,7 @@ jobs:
                   },
                   method="GET",
               )
-              with urlopen(models_request, timeout=30) as response:
+              with urlopen(models_request, timeout=30, context=tls_context) as response:
                   models_payload = json.load(response)
 
               models = models_payload.get("data")
