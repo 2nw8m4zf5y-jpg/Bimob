@@ -11,7 +11,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: gigachat-issue-\${{ github.event.issue.number }}
+  group: gigachat-issue-${{ github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
@@ -52,8 +52,8 @@ jobs:
         id: command
         shell: bash
         env:
-          GITHUB_EVENT_NAME: \${{ github.event_name }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: python3 .github/scripts/gigachat_issue_runner.py --check-trigger
 
       - name: Install and verify official Russian Trusted Root CA
@@ -61,7 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          CA_BUNDLE="\${RUNNER_TEMP}/russian_trusted_root_ca_pem.crt"
+          CA_BUNDLE="${RUNNER_TEMP}/russian_trusted_root_ca_pem.crt"
           curl --fail --silent --show-error --location \
             --proto '=https' --tlsv1.2 --max-time 30 \
             --output "$CA_BUNDLE" \
@@ -75,9 +75,9 @@ jobs:
         if: steps.command.outputs.triggered == 'true'
         shell: bash
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          GIGACHAT_AUTH_KEY: \${{ secrets.GIGACHAT_AUTH_KEY }}
-          GIGACHAT_CA_BUNDLE: \${{ runner.temp }}/russian_trusted_root_ca_pem.crt
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIGACHAT_AUTH_KEY: ${{ secrets.GIGACHAT_AUTH_KEY }}
+          GIGACHAT_CA_BUNDLE: ${{ runner.temp }}/russian_trusted_root_ca_pem.crt
           GIGACHAT_SCOPE: GIGACHAT_API_PERS
         run: |
           set -euo pipefail
