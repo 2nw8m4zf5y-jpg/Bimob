@@ -1,0 +1,511 @@
+{
+  "registry_id": "NAGAPLAS-TEST-REGISTRY",
+  "version": "1.0.3",
+  "status": "DRAFT",
+  "registration_rules": {
+    "definition_vs_execution": "SEPARATE",
+    "placeholder_rule": "PLACEHOLDER_DOES_NOT_PASS_SCHEMA_AS_FULL_DEFINITION",
+    "status_separation": "DEFINITION_VALIDITY_SEPARATE_FROM_EXECUTION_RESULT",
+    "origin_separation": "REGISTERED_NOT_EQUAL_APPROVED",
+    "approval_governance": "APPROVAL_REQUIRES_APPROVAL_RECORD",
+    "validation_governance": "VALID_REQUIRES_MATCHING_VALIDATION_RECORD",
+    "evidence_link_governance": "PASS_REQUIRES_VERIFIED_EVIDENCE",
+    "version_consistency_governance": "VALIDATION_APPROVAL_REQUIRE_CURRENT_VERSION",
+    "count_reconciliation_governance": "RECONCILIATION_INCOMPLETE_UNTIL_EXACT_IDS",
+    "category_marker_governance": "CATEGORY_MARKERS_DO_NOT_COUNT_TOWARD_CLAIMED",
+    "valid_level_governance": "DEFINITION_VALID_AND_REGISTRY_VALID_ARE_SEPARATE",
+    "reconciliation_governance": "DISPOSITION_DEFINES_RECONCILED_NOT_UNRESOLVED",
+    "mapping_governance": "ONE_SOURCE_ID_TO_ONE_REGISTRY_ID"
+  },
+  "source_inventory": {
+    "inventory_id": "NAGAPLAS-TEST-ID-INVENTORY",
+    "inventory_type": "TEST_ID_INVENTORY",
+    "source_document_ref": "NOT_RECOVERED",
+    "source_document_format": "NOT_AVAILABLE",
+    "inventory_version": "NOT_RECOVERED",
+    "verification_status": "UNVERIFIED",
+    "claimed_count": 96,
+    "inventory_checksum": null,
+    "verified_at": null,
+    "verified_by": null
+  },
+  "mapping_documents": [],
+  "test_definitions": [
+    {
+      "test_id": "TEST.AI.REQUEST_ID.REQUIRED.001",
+      "registration_status": "REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "definition_origin": "CONTRACT_DERIVED",
+      "approval_status": "PENDING",
+      "approval_record_ref": null,
+      "test_type": "INTEGRATION",
+      "traceability": {
+        "requirement_refs": [
+          "SF-01"
+        ],
+        "contract_refs": [
+          {
+            "doc_id": "CS-01",
+            "section_id": "A-07",
+            "resolution_status": "UNRESOLVED"
+          },
+          {
+            "doc_id": "AI-COPILOT-CONTRACT-V1.2",
+            "section_id": "safety_and_concurrency_policy.transaction_integrity_v1_2.idempotency",
+            "resolution_status": "SOURCE_VERIFIED"
+          }
+        ],
+        "critical_refs": [
+          {
+            "ref_type": "CONTRACT",
+            "ref_id": "CS-01",
+            "section_id": "A-07"
+          },
+          {
+            "ref_type": "CONTRACT",
+            "ref_id": "AI-COPILOT-CONTRACT-V1.2",
+            "section_id": "safety_and_concurrency_policy.transaction_integrity_v1_2.idempotency"
+          }
+        ],
+        "included_feature_refs": [],
+        "deferred_limited_feature_refs": [],
+        "change_record_refs": [
+          "CR-AI-COPILOT-006"
+        ],
+        "pilot_refs": [
+          {
+            "doc_id": "PASS-A-PILOT-SELECTION",
+            "section_id": "PILOT-3-DEPENDENCY-CLOSURE",
+            "resolution_status": "UNRESOLVED"
+          }
+        ],
+        "evidence_refs": []
+      },
+      "preconditions": [
+        "CR-AI-COPILOT-006 implemented",
+        "AI Contract schema updated",
+        "8 write tools enumerated",
+        "3 read tools enumerated"
+      ],
+      "input": {
+        "tools": [
+          "create_walls",
+          "insert_hosted_opening",
+          "split_wall",
+          "transform_elements",
+          "modify_element_parameters",
+          "update_room_metadata",
+          "delete_elements",
+          "undo_last_ai_transaction"
+        ],
+        "action": "invoke_without_request_id"
+      },
+      "execution_path": [
+        "AI Agent",
+        "F098",
+        "Core",
+        "Schema Validation"
+      ],
+      "expected_result": {
+        "all_8_write_tools_reject_without_request_id": true,
+        "all_3_read_tools_accept_without_request_id": true
+      },
+      "definition_version": "1.0.1",
+      "notes": "Tests the acceptance of modified schema (CR-006 implemented). Does not prove existing behavior of AI Contract v1.2."
+    },
+    {
+      "test_id": "TEST.AI.UNDO.IDEMPOTENCY.001",
+      "registration_status": "REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "definition_origin": "PROJECT_DESIGNED",
+      "approval_status": "PENDING",
+      "approval_record_ref": null,
+      "test_type": "NEGATIVE",
+      "traceability": {
+        "requirement_refs": [
+          "AR-09-ASSUMPTION"
+        ],
+        "contract_refs": [
+          {
+            "doc_id": "CS-01",
+            "section_id": "A-07",
+            "resolution_status": "UNRESOLVED"
+          },
+          {
+            "doc_id": "CS-04",
+            "section_id": "13",
+            "resolution_status": "UNRESOLVED"
+          }
+        ],
+        "critical_refs": [
+          {
+            "ref_type": "CONTRACT",
+            "ref_id": "CS-01",
+            "section_id": "A-07"
+          },
+          {
+            "ref_type": "CONTRACT",
+            "ref_id": "CS-04",
+            "section_id": "13"
+          }
+        ],
+        "included_feature_refs": [],
+        "deferred_limited_feature_refs": [],
+        "change_record_refs": [
+          "CR-AI-COPILOT-007"
+        ],
+        "pilot_refs": [
+          {
+            "doc_id": "PASS-A-PILOT-SELECTION",
+            "section_id": "PILOT-3-DEPENDENCY-CLOSURE",
+            "resolution_status": "UNRESOLVED"
+          }
+        ],
+        "evidence_refs": []
+      },
+      "preconditions": [
+        "Committed transaction exists",
+        "Undo request previously processed"
+      ],
+      "input": {
+        "action": "repeat_undo_with_same_request_id",
+        "alternative": "new_request_id_for_already_undone_transaction"
+      },
+      "execution_path": [
+        "AI Agent",
+        "F098",
+        "undo_last_ai_transaction",
+        "Core"
+      ],
+      "expected_result": {
+        "same_request_id_returns_original_result": true,
+        "new_request_id_rejected_for_undone_transaction": true
+      },
+      "definition_version": "1.0.0"
+    },
+    {
+      "test_id": "TEST.PILOT2.DEFERRED.DEPS.001",
+      "registration_status": "REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "definition_origin": "PROJECT_DESIGNED",
+      "approval_status": "PENDING",
+      "approval_record_ref": null,
+      "test_type": "INTEGRATION",
+      "traceability": {
+        "requirement_refs": [
+          "SF-04"
+        ],
+        "contract_refs": [],
+        "critical_refs": [
+          {
+            "ref_type": "PILOT",
+            "ref_id": "PASS-A-PILOT-SELECTION",
+            "section_id": "PILOT-2-SCOPE-CLASSIFICATION"
+          }
+        ],
+        "included_feature_refs": [
+          "F001",
+          "F065",
+          "F103",
+          "F022"
+        ],
+        "deferred_limited_feature_refs": [
+          "F040",
+          "F075"
+        ],
+        "change_record_refs": [],
+        "pilot_refs": [
+          {
+            "doc_id": "PASS-A-PILOT-SELECTION",
+            "section_id": "PILOT-2-SCOPE-CLASSIFICATION",
+            "resolution_status": "UNRESOLVED"
+          }
+        ],
+        "evidence_refs": []
+      },
+      "preconditions": [
+        "Pilot 2 scope: F001, F065, F103, F022",
+        "F040 fixed elevation_mm",
+        "F075 single default material"
+      ],
+      "input": {
+        "action": "execute_composite_wall_creation_with_limited_deps"
+      },
+      "execution_path": [
+        "UI",
+        "F022",
+        "Composite Transaction",
+        "Core"
+      ],
+      "expected_result": {
+        "no_masked_absence_of_dependencies": true,
+        "no_fictitious_production_data": true,
+        "no_incorrect_model_from_fixed_elevation": true,
+        "no_false_multilayer_completeness": true,
+        "explicit_limitations_in_preview": true
+      },
+      "definition_version": "1.0.0"
+    },
+    {
+      "test_id": "TEST.PILOT3.CLOSURE.001",
+      "registration_status": "REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "definition_origin": "PROJECT_DESIGNED",
+      "approval_status": "PENDING",
+      "approval_record_ref": null,
+      "test_type": "INTEGRATION",
+      "traceability": {
+        "requirement_refs": [
+          "SF-05"
+        ],
+        "contract_refs": [],
+        "critical_refs": [
+          {
+            "ref_type": "PILOT",
+            "ref_id": "PASS-A-PILOT-SELECTION",
+            "section_id": "PILOT-3-DEPENDENCY-CLOSURE"
+          }
+        ],
+        "included_feature_refs": [
+          "F098",
+          "F022",
+          "F001",
+          "F065",
+          "F073",
+          "F097",
+          "F103"
+        ],
+        "deferred_limited_feature_refs": [
+          "F040",
+          "F075"
+        ],
+        "change_record_refs": [],
+        "pilot_refs": [
+          {
+            "doc_id": "PASS-A-PILOT-SELECTION",
+            "section_id": "PILOT-3-DEPENDENCY-CLOSURE",
+            "resolution_status": "UNRESOLVED"
+          }
+        ],
+        "evidence_refs": []
+      },
+      "preconditions": [
+        "Pilot 3 closure: F098, F022, F001, F065, F073, F097, F103",
+        "F040, F075 deferred limited"
+      ],
+      "input": {
+        "action": "verify_full_dependency_closure"
+      },
+      "execution_path": [
+        "Traceability Validation",
+        "Test Registry"
+      ],
+      "expected_result": {
+        "all_included_features_present": true,
+        "deferred_features_explicitly_marked": true,
+        "f073_pinned_protection_covered": true
+      },
+      "definition_version": "1.0.0"
+    },
+    {
+      "test_id": "TEST.PILOT3.PINNED.NEGATIVE.001",
+      "registration_status": "REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "definition_origin": "PROJECT_DESIGNED",
+      "approval_status": "PENDING",
+      "approval_record_ref": null,
+      "test_type": "NEGATIVE",
+      "traceability": {
+        "requirement_refs": [
+          "F-04-04"
+        ],
+        "contract_refs": [
+          {
+            "doc_id": "CS-01",
+            "section_id": "A-08",
+            "resolution_status": "UNRESOLVED"
+          },
+          {
+            "doc_id": "CS-04",
+            "section_id": "8",
+            "resolution_status": "UNRESOLVED"
+          }
+        ],
+        "critical_refs": [
+          {
+            "ref_type": "CONTRACT",
+            "ref_id": "CS-01",
+            "section_id": "A-08"
+          },
+          {
+            "ref_type": "CONTRACT",
+            "ref_id": "CS-04",
+            "section_id": "8"
+          }
+        ],
+        "included_feature_refs": [
+          "F073",
+          "F098",
+          "F103"
+        ],
+        "deferred_limited_feature_refs": [],
+        "change_record_refs": [],
+        "pilot_refs": [
+          {
+            "doc_id": "PASS-A-PILOT-SELECTION",
+            "section_id": "PILOT-3-DEPENDENCY-CLOSURE",
+            "resolution_status": "UNRESOLVED"
+          }
+        ],
+        "evidence_refs": []
+      },
+      "preconditions": [
+        "Pinned element exists (W_PINNED_001)",
+        "Non-pinned element exists (W_FREE_001)",
+        "Project valid",
+        "Composite operation affects both"
+      ],
+      "input": {
+        "operation": "COMPOSITE",
+        "affected_elements": {
+          "pinned": [
+            "W_PINNED_001"
+          ],
+          "non_pinned": [
+            "W_FREE_001"
+          ]
+        },
+        "ai_command": "attempt_to_modify_via_F098"
+      },
+      "execution_path": [
+        "AI",
+        "F098",
+        "Target Command",
+        "Core"
+      ],
+      "expected_result": {
+        "core_rejection": true,
+        "partial_commit_forbidden": true,
+        "non_pinned_element_also_unchanged": true,
+        "no_commit": true,
+        "no_model_change": true,
+        "original_revision_preserved": true
+      },
+      "definition_version": "1.0.0",
+      "notes": "Composite operation required to prove Core rejects entire transaction, not just the pinned element."
+    },
+    {
+      "test_id": "TEST.AI.REQUEST_ID.REQUIRED.002",
+      "registration_status": "REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "definition_origin": "PROJECT_DESIGNED",
+      "approval_status": "PENDING",
+      "approval_record_ref": null,
+      "test_type": "UNIT",
+      "traceability": {
+        "requirement_refs": [
+          "SF-01"
+        ],
+        "contract_refs": [
+          {
+            "doc_id": "AI-COPILOT-CONTRACT-V1.2",
+            "section_id": "openai_tools",
+            "resolution_status": "SOURCE_VERIFIED"
+          }
+        ],
+        "critical_refs": [
+          {
+            "ref_type": "CONTRACT",
+            "ref_id": "AI-COPILOT-CONTRACT-V1.2",
+            "section_id": "openai_tools"
+          }
+        ],
+        "included_feature_refs": [],
+        "deferred_limited_feature_refs": [],
+        "change_record_refs": [
+          "CR-AI-COPILOT-006"
+        ],
+        "pilot_refs": [],
+        "evidence_refs": []
+      },
+      "preconditions": [
+        "AI Contract v1.2 schema loaded"
+      ],
+      "input": {
+        "action": "schema_introspection"
+      },
+      "execution_path": [
+        "Schema Parser",
+        "Test Assertion"
+      ],
+      "expected_result": {
+        "request_id_present_in_required_for_8_write_tools": true,
+        "request_id_absent_for_3_read_tools": true
+      },
+      "definition_version": "1.0.0",
+      "notes": "Created during Registry formation. Not derived from prior contract; validates schema structure directly."
+    },
+    {
+      "test_id": "TEST.LEGACY.PLACEHOLDER.IR.001",
+      "registration_status": "NOT_REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "execution_status": "NOT_RUN",
+      "category_marker": true,
+      "counts_toward_claimed": false,
+      "reason": "Category marker for IR-series. Not a Test ID. Exact count UNKNOWN."
+    },
+    {
+      "test_id": "TEST.LEGACY.PLACEHOLDER.AR.001",
+      "registration_status": "NOT_REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "execution_status": "NOT_RUN",
+      "category_marker": true,
+      "counts_toward_claimed": false,
+      "reason": "Category marker for AR-series. Not a Test ID. Exact count UNKNOWN."
+    },
+    {
+      "test_id": "TEST.LEGACY.PLACEHOLDER.NIR.001",
+      "registration_status": "NOT_REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "execution_status": "NOT_RUN",
+      "category_marker": true,
+      "counts_toward_claimed": false,
+      "reason": "Category marker for NIR-series. Not a Test ID. Exact count UNKNOWN."
+    },
+    {
+      "test_id": "TEST.LEGACY.PLACEHOLDER.B.001",
+      "registration_status": "NOT_REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "execution_status": "NOT_RUN",
+      "category_marker": true,
+      "counts_toward_claimed": false,
+      "reason": "Category marker for B-series (BLOCKING). Not a Test ID. Exact count UNKNOWN."
+    },
+    {
+      "test_id": "TEST.LEGACY.PLACEHOLDER.M.001",
+      "registration_status": "NOT_REGISTERED",
+      "validation_status": "NOT_VALIDATED",
+      "execution_status": "NOT_RUN",
+      "category_marker": true,
+      "counts_toward_claimed": false,
+      "reason": "Category marker for M-series (MAJOR). Not a Test ID. Exact count UNKNOWN."
+    }
+  ],
+  "test_execution_records": [],
+  "evidence": [],
+  "definition_validation_results": [],
+  "approval_records": [],
+  "count_reconciliation": {
+    "claimed_count": 96,
+    "registered_full_count": 6,
+    "reconstruction_placeholder_count": 0,
+    "placeholder_category_count": 5,
+    "recovered_test_id_count": 0,
+    "unreconciled_estimate": 96,
+    "reconciliation_status": "INCOMPLETE_UNTIL_EXACT_IDS_RECOVERED"
+  },
+  "source_id_reconciliation": {
+    "records": [],
+    "status": "INCOMPLETE"
+  }
+}
