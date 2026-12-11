@@ -69,6 +69,9 @@ class SecretScannerTests(unittest.TestCase):
     def test_github_secret_reference_is_not_flagged(self):
         self.assertEqual([], runner.secret_findings("password: secrets.DATABASE_PASSWORD"))
 
+    def test_environment_lookup_is_not_flagged(self):
+        self.assertEqual([], runner.secret_findings('token = os.environ.get("GIGACHAT_AUTH_KEY")'))
+
 
 class PathSafetyTests(unittest.TestCase):
     def test_path_traversal_is_rejected(self):
