@@ -1,0 +1,84 @@
+import importlib.util
+import pathlib
+import unittest
+
+MODULE_PATH = pathlib.Path(__file__).with_name("gigachat_issue_runner.py")
+SPEC = importlib.util.spec_from_file_location("gigachat_issue_runner", MODULE_PATH)
+runner = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(runner)
+
+
+class TriggerTests(unittest.TestCase):
+    def event(self, event_name, body, sender="2nw8m4zf5y-jpg", pull_request=False):
+        issue = {"number": 27, "body": body}
+        if pull_request:
+            issue["pull_request"] = {"url": "https://api.github.com/repos/example/example/pulls/1"}
+        event = {"sender": {"login": sender}, "issue": issue}
+        if event_name == "issue_comment":
+            event["comment"] = {"body": body, "id": 123}
+        return event
+
+    def test_exact_standalone_command_is_accepted_in_issue_body(self):
+        event = self.event("issues", "Task description\n/gigachat analyze\nMore details")
+        self.assertTrue(runner.is_authorized_trigger(event, "issues", "2nw8m4zf5y-jpg/Bimob"))
+
+    def test_command_mentioned_in_prose_is_rejected(self):
+        event = self.event("issue_comment", "Please run /gigachat analyze when ready.")
+        self.assertFalse(runner.is_authorized_trigger(event, "issue_comment", "2nw8m4zf5y-jpg/Bimob"))
+
+    def test_command_inside_markdown_fence_is_rejected(self):
+        event = self.event("issue_comment", "Example:\n~~~text\n/gigachat analyze\n~~~")
+        self.assertFalse(runner.is_authorized_trigger(event, "issue_comment", "2nw8m4zf5y-jpg/Bimob"))
+
+    def test_quoted_command_is_rejected(self):
+        event = self.event("issue_comment", "> /gigachat analyze")
+        self.assertFalse(runner.is_authorized_trigger(event, "issue_comment", "2nw8m4zf5y-jpg/Bimob"))
+
+    def test_non_owner_is_rejected(self):
+        event = self.event("issue_comment", "/gigachat analyze", sender="someone-else")
+        self.assertFalse(runner.is_authorized_trigger(event, "issue_comment", "2nw8m4zf5y-jpg/Bimob"))
+
+    def test_pull_request_comment_is_rejected(self):
+        event = self.event("issue_comment", "/gigachat analyze", pull_request=True)
+        self.assertFalse(runner.is_authorized_trigger(event, "issue_comment", "2nw8m4zf5y-jpg/Bimob"))
+
+    def test_unrelated_event_is_rejected(self):
+        event = self.event("issue_comment", "/gigachat analyze")
+        self.assertFalse(runner.is_authorized_trigger(event, "pull_request", "2nw8m4zf5y-jpg/Bimob"))
+
+
+class SecretScannerTests(unittest.TestCase):
+    def test_github_token_is_detected(self):
+        sample = "token = 'ghp_" + ("A" * 36) + "'"
+        self.assertIn("github_token", runner.secret_findings(sample))
+
+    def test_generic_credential_assignment_is_detected(self):
+        sample = 'api_key = "AbCdEf0123456789_XYZ"'
+        self.assertIn("credential_assignment", runner.secret_findings(sample))
+
+    def test_private_key_marker_is_detected(self):
+        self.assertIn("private_key", runner.secret_findings("-----BEGIN RSA PRIVATE KEY-----"))
+
+    def test_authorization_header_is_detected(self):
+        sample = "Authorization: Bearer " + ("a" * 32)
+        self.assertIn("authorization_header", runner.secret_findings(sample))
+
+    def test_documented_placeholder_is_not_flagged(self):
+        self.assertEqual([], runner.secret_findings('api_key = "YOUR_API_KEY"'))
+
+    def test_github_secret_reference_is_not_flagged(self):
+        self.assertEqual([], runner.secret_findings("password: secrets.DATABASE_PASSWORD"))
+
+
+class PathSafetyTests(unittest.TestCase):
+    def test_path_traversal_is_rejected(self):
+        self.assertFalse(runner.allowed("../.env"))
+        self.assertFalse(runner.allowed("/tmp/secret.txt"))
+        self.assertFalse(runner.allowed("docs/../secret.md"))
+
+    def test_normal_document_is_allowed(self):
+        self.assertTrue(runner.allowed("docs/ADR-006.md"))
+
+
+if __name__ == "__main__":
+    unittest.main()
