@@ -30,6 +30,14 @@ class TriggerTests(unittest.TestCase):
         event = self.event("issue_comment", "Example:\n~~~text\n/gigachat analyze\n~~~")
         self.assertFalse(runner.is_authorized_trigger(event, "issue_comment", "2nw8m4zf5y-jpg/Bimob"))
 
+    def test_shorter_fence_does_not_close_longer_fence(self):
+        event = self.event("issue_comment", "Example:\n~~~~text\n~~~\n/gigachat analyze")
+        self.assertFalse(runner.is_authorized_trigger(event, "issue_comment", "2nw8m4zf5y-jpg/Bimob"))
+
+    def test_command_inside_html_comment_is_rejected(self):
+        event = self.event("issue_comment", "Example:\n<!--\n/gigachat analyze\n-->")
+        self.assertFalse(runner.is_authorized_trigger(event, "issue_comment", "2nw8m4zf5y-jpg/Bimob"))
+
     def test_quoted_command_is_rejected(self):
         event = self.event("issue_comment", "> /gigachat analyze")
         self.assertFalse(runner.is_authorized_trigger(event, "issue_comment", "2nw8m4zf5y-jpg/Bimob"))
