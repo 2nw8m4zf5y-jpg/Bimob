@@ -169,8 +169,11 @@ def contract_output_issues(answer_text, files):
     citations = list(citation_pattern.finditer(answer_text or ""))
     issues = []
     cited_parts = {m.group(1) + ".md" for m in citations}
-    for part in sorted(source_parts - cited_parts):
-        issues.append("Нет точных ссылок на строки файла " + part)
+    unknown_parts = sorted(cited_parts - source_parts)
+    for part in unknown_parts:
+        issues.append("Ссылка ведёт на непереданный файл " + part)
+    if source_parts and not citations:
+        issues.append("В отчёте нет ни одной точной ссылки на строки переданных PART-файлов")
     findings = list(re.finditer(
         r"(?im)^\s*(?:\d+\.\s*)?(?:\*\*)?ID:\s*([A-Za-z0-9_-]+)",
         answer_text or ""
