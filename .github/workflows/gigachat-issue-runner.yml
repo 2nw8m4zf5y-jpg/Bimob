@@ -1,6 +1,8 @@
 name: NAGAPLAS GigaChat Issue Runner
 
 on:
+  push:
+    branches: [fix/gigachat-runner-guardrails]
   pull_request:
     types: [opened, synchronize, reopened]
   issues:
@@ -11,12 +13,12 @@ on:
 permissions: {}
 
 concurrency:
-  group: gigachat-issue-${{ github.event.issue.number }}
+  group: gigachat-issue-${{ github.event.issue.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
   validate:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
