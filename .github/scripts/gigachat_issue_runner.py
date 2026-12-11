@@ -177,10 +177,19 @@ def contract_output_issues(answer_text, files):
         part = citation.group(1) + ".md"
         if part not in source_by_name:
             continue
+        numbered_lines = []
+        for line in source_by_name[part].splitlines():
+            prefix = re.match(r"^(\d{4})\s*\|", line)
+            if prefix:
+                numbered_lines.append(int(prefix.group(1)))
+        if not numbered_lines:
+            continue
         first, last = int(citation.group(2)), int(citation.group(3))
-        line_count = len(source_by_name[part].splitlines())
-        if first < 1 or last < first or last > line_count:
-            issues.append(f"Ссылка {part}:{first}-{last} выходит за допустимые строки 1-{line_count}")
+        min_line, max_line = min(numbered_lines), max(numbered_lines)
+        if first < min_line or last < first or last > max_line:
+            issues.append(
+                f"Ссылка {part}:{first}-{last} выходит за допустимые строки {min_line}-{max_line}"
+            )
 
     findings = list(re.finditer(
         r"(?im)^\s*(?:\d+\.\s*)?(?:\*\*)?ID:\s*([A-Za-z0-9_-]+)"
@@ -194,26 +203,37 @@ def contract_output_issues(answer_text, files):
         if not citation_pattern.search(block):
             issues.append("Finding " + finding_id + " не содержит точной ссылки PART-NNN.md:строка-строка")
 
-    primary = source_by_name.get("PART-001.md", "")
-    register_match = re.search(
-        r"(?im)^\s*\d{4}\s*\|\s*#+\s*\d+\.\s*Реестр требований[^\n]*\n(.*?)(?=^\s*\d{4}\s*\|\s*#+\s|\Z)",
-        primary
-    )
+    def payload_line(line):
+        return re.sub(r"^\d{4}\s*\|\s?", "", line)
+
     expected_ids = set()
-    if register_match:
-        for line in register_match.group(1).splitlines():
-            match_id = re.search(r"\|\s*(R-\d{2})\s*\|", line)
+    in_source_register = False
+    for line in source_by_name.get("PART-001.md", "").splitlines():
+        content = payload_line(line)
+        if re.match(r"^##\s*3\.\s*Реестр требований", content):
+            in_source_register = True
+            continue
+        if in_source_register and re.match(r"^##\s", content):
+            break
+        if in_source_register:
+            match_id = re.search(r"\|\s*(R-\d{2})\s*\|", content)
             if match_id:
                 expected_ids.add(match_id.group(1))
 
-    report_register = re.search(
-        r"(?ims)^\s*#{1,6}\s*.*CLAUSE\s+REGISTER[^\n]*\n(.*?)(?=^\s*#{1,6}\s|\Z)",
-        answer_text or ""
-    )
-    if expected_ids and not report_register:
+    report_register_lines = []
+    in_report_register = False
+    for line in (answer_text or "").splitlines():
+        if re.match(r"^\s*#{1,6}\s*.*CLAUSE\s+REGISTER", line, re.I):
+            in_report_register = True
+            continue
+        if in_report_register and re.match(r"^\s*#{1,6}\s", line):
+            break
+        if in_report_register:
+            report_register_lines.append(line)
+    if expected_ids and not in_report_register:
         issues.append("Отсутствует отдельный раздел CLAUSE REGISTER для полного реестра требований PART-001")
-    elif expected_ids and report_register:
-        covered = set(re.findall(r"\bR-\d{2}\b", report_register.group(1)))
+    elif expected_ids:
+        covered = set(re.findall(r"\bR-\d{2}\b", "\n".join(report_register_lines)))
         missing_ids = sorted(expected_ids - covered)
         if missing_ids:
             issues.append("В CLAUSE REGISTER пропущены исходные ID: " + ", ".join(missing_ids))
