@@ -11,7 +11,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: gigachat-issue-\${{ github.event.issue.number }}
+  group: gigachat-issue-${{ github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
@@ -36,9 +36,9 @@ jobs:
         run: |
           set -euo pipefail
           CA_BUNDLE="\${RUNNER_TEMP}/russian_trusted_root_ca_pem.crt"
-          curl --fail --silent --show-error --location \\
-            --proto '=https' --tlsv1.2 --max-time 30 \\
-            --output "$CA_BUNDLE" \\
+          curl --fail --silent --show-error --location \
+            --proto '=https' --tlsv1.2 --max-time 30 \
+            --output "$CA_BUNDLE" \
             "https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt"
           test "$(grep -c -- '-----BEGIN CERTIFICATE-----' "$CA_BUNDLE")" -eq 1
           openssl x509 -in "$CA_BUNDLE" -noout -subject -checkend 0 | grep -F "Russian Trusted Root CA" >/dev/null
@@ -48,9 +48,9 @@ jobs:
       - name: Run read-only GigaChat analysis
         shell: bash
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          GIGACHAT_AUTH_KEY: \${{ secrets.GIGACHAT_AUTH_KEY }}
-          GIGACHAT_CA_BUNDLE: \${{ runner.temp }}/russian_trusted_root_ca_pem.crt
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIGACHAT_AUTH_KEY: ${{ secrets.GIGACHAT_AUTH_KEY }}
+          GIGACHAT_CA_BUNDLE: ${{ runner.temp }}/russian_trusted_root_ca_pem.crt
           GIGACHAT_SCOPE: GIGACHAT_API_PERS
         run: |
           set -euo pipefail
