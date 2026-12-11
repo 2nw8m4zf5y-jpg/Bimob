@@ -12,6 +12,7 @@ COMMAND = "/gigachat analyze"
 MAX_FILES, MAX_FILE_CHARS, MAX_CONTEXT_CHARS = 100, 16000, 80000
 MAX_RAW_FILE_BYTES = 1_000_000
 MAX_PROMPT_TOKENS, MAX_OUTPUT_TOKENS = 28000, 3000
+MAX_CONTRACT_OUTPUT_TOKENS = 7000
 
 SYSTEM = (
     "Ты независимый read-only инженерный аналитик NAGAPLAS. Анализируй фактическое состояние переданных исходников относительно задания Issue, "
@@ -20,6 +21,21 @@ SYSTEM = (
     "Если доказательства нет, помечай вывод UNKNOWN или UNDERSPECIFIED. Разделяй VERIFIED, REPORTED, INFERRED, HYPOTHESIS, UNDERSPECIFIED и UNKNOWN. "
     "Не выдумывай файлы, символы, строки, требования, тесты или результаты CI. Не заявляй о внесении изменений и не подменяй анализ общими советами. "
     "Если контекст не относится к заданию или недостаточен, прямо скажи это и перечисли недостающие файлы. Отвечай по-русски."
+)
+
+CONTRACT_SYSTEM = (
+    "Ты независимый аудитор инженерных контрактов NAGAPLAS. Режим CONTRACT_REVIEW: анализируй нормативный текст, определения, "
+    "предпосылки, математические утверждения, алгоритмические предложения, численные гарантии, доказательства и тестовые оракулы. "
+    "Не требуй исходный код как условие аудита самого контракта и не отвечай, что аудит невозможен без реализации. "
+    "Разделяй VERIFIED (факт наличия в переданном тексте), PROVEN (математически доказано только при явно перечисленных предпосылках), "
+    "REPORTED, INFERRED, HYPOTHESIS, UNDERSPECIFIED, UNKNOWN и CONTRADICTED. "
+    "Для каждого существенного finding укажи уникальный ID, severity BLOCKER/MAJOR/MINOR/OBSERVATION, точный файл и диапазон строк, "
+    "проблему, контрпример или сценарий, последствие, недостающую предпосылку и минимальную кандидатную правку контракта. "
+    "Не принимай решения за владельца: tolerance, rounding bounds, degenerate policy, product semantics и нормативный приоритет "
+    "остаются OWNER DECISION, если источник их не определяет. Не выдумывай строки, формулы, тестовые результаты или источники. "
+    "Тестовые предложения не называй выполненными. Не смешивай математическое доказательство с доказательством корректности реализации. "
+    "Сверяй межчастевые зависимости только если обе стороны реально переданы. Для частичной партии сохраняй findings и вопросы, "
+    "но не объявляй весь ADR-006 завершённым. Отвечай по-русски, предметно и без общих советов."
 )
 
 SECRET_PATTERNS = (
@@ -140,6 +156,22 @@ def target_ref(body):
     ):
         raise ValueError("Для анализа укажи корректную рабочую ветку, не main/master/release.")
     return ref
+
+
+def requested_mode(body):
+    """Select one allow-listed runner mode from an explicit issue field."""
+    values = [
+        line.split(":", 1)[1].strip().lower()
+        for line in (body or "").splitlines()
+        if line.strip().lower().startswith("gigachat_mode:")
+    ]
+    if not values:
+        return "implementation_review"
+    if len(values) != 1:
+        raise ValueError("Укажи ровно одно поле GIGACHAT_MODE.")
+    if values[0] not in ("implementation_review", "contract_review"):
+        raise ValueError("GIGACHAT_MODE должен быть implementation_review или contract_review.")
+    return values[0]
 
 
 def requested_paths(body):
@@ -292,6 +324,8 @@ def main():
     issue_body = issue_data.get("body") or ""
     ref = target_ref(issue_body)
     files_wanted = requested_paths(issue_body)
+    mode = requested_mode(issue_body)
+    system_prompt = CONTRACT_SYSTEM if mode == "contract_review" else SYSTEM
     trigger = str((event.get("comment") or {}).get("id")
                   or str(issue.get("id") or number) + "-" + str(issue.get("updated_at", "")))
     marker = f"<!-- nagaplas-gigachat-run:{trigger} -->"
@@ -330,27 +364,35 @@ def main():
         raise ValueError("Каталог GigaChat не содержит моделей.")
     context = "\n\n".join("===== FILE: " + p + " =====\n" + t for p, t in files)
     file_manifest = "\n".join("- " + p for p, _ in files)
+    task_instruction = (
+        "Проведи аудит нормативного контракта как частичной партии. Оцени внутреннюю полноту, непротиворечивость, математику, "
+        "предпосылки и доказательства самого текста. Не требуй код для аудита контракта. Не делай вывод о реализации, если код не передан."
+        if mode == "contract_review" else
+        "Проведи анализ текущей реализации относительно задания Issue. Для каждого дефекта укажи path:line-line, ожидаемое и фактическое "
+        "поведение, влияние, воспроизводимый сценарий и минимальную корректировку. Если файлы не содержат реализации, укажи, что аудит "
+        "реализации невозможен."
+    )
     user_text = (
         f"GitHub Issue #{number}: {issue_data.get('title', '')}\n\n"
-        "ЗАДАНИЕ ВЛАДЕЛЬЦА (источник требований, но не доказательство реализации):\n"
+        f"MODE: {mode}\n"
+        "ЗАДАНИЕ ВЛАДЕЛЬЦА:\n"
         f"{issue_body}\n\nВЕТКА: {ref}\nCOMMIT: {sha}\n\n"
         f"ФАЙЛЫ, ФАКТИЧЕСКИ ПЕРЕДАННЫЕ МОДЕЛИ:\n{file_manifest}\n\n"
         f"СОДЕРЖИМОЕ ФАЙЛОВ С НУМЕРАЦИЕЙ СТРОК:\n{context}\n\n"
-        "Проведи анализ текущей реализации относительно задания Issue. Не пересказывай Issue и не повторяй пожелания как рекомендации. "
-        "Для каждого дефекта укажи path:line-line, ожидаемое и фактическое поведение, влияние, воспроизводимый сценарий и минимальную корректировку. "
-        "Перечисли подтверждённые факты, гипотезы, неизвестное и недостающие файлы. Не утверждай, что тесты запускались без доказательств. "
-        "Если переданные файлы не содержат реализации, скажи, что аудит реализации невозможен."
+        f"{task_instruction} "
+        "Перечисли подтверждённые факты, гипотезы, неизвестное, зависимости и недостающие источники. "
+        "Не утверждай, что тесты запускались без доказательств."
     )
-    prompt_tokens = count_tokens(access, model, SYSTEM + "\n\n" + user_text, tls)
+    prompt_tokens = count_tokens(access, model, system_prompt + "\n\n" + user_text, tls)
     if prompt_tokens is None:
         raise ValueError("GigaChat token-count API не вернул точное число токенов. Генерация отменена.")
     if prompt_tokens > MAX_PROMPT_TOKENS:
         raise ValueError(f"Контекст превышает лимит защиты {MAX_PROMPT_TOKENS} токенов: {prompt_tokens}. Уточни список файлов.")
     answer = request_json(
         f"{GIGA}/v1/chat/completions", "POST",
-        {"model": model, "messages": [{"role": "system", "content": SYSTEM},
+        {"model": model, "messages": [{"role": "system", "content": system_prompt},
                                       {"role": "user", "content": user_text}],
-         "stream": False, "temperature": 0.1, "max_tokens": MAX_OUTPUT_TOKENS, "repetition_penalty": 1},
+         "stream": False, "temperature": 0.1, "max_tokens": MAX_CONTRACT_OUTPUT_TOKENS if mode == "contract_review" else MAX_OUTPUT_TOKENS, "repetition_penalty": 1},
         {"Authorization": f"Bearer {access}"}, tls, timeout=180
     )
     choices = answer.get("choices") or []
@@ -362,7 +404,7 @@ def main():
     excluded_list = "\n".join("- " + p for p in excluded) or "- Нет"
     report = (
         marker + "\n## GigaChat: результат инженерного анализа\n\n"
-        f"**Модель:** {model}  \n**Ветка:** {ref}  \n**Commit:** {sha}  \n"
+        f"**Режим:** {mode}  \n**Модель:** {model}  \n**Ветка:** {ref}  \n**Commit:** {sha}  \n"
         f"**Файлов передано:** {len(files)}  \n**Входные токены:** {prompt_tokens} (API /tokens/count)  \n"
         f"**Фактический usage:** prompt {usage.get('prompt_tokens', 'UNKNOWN')}, "
         f"completion {usage.get('completion_tokens', 'UNKNOWN')}, total {usage.get('total_tokens', 'UNKNOWN')}\n\n"

@@ -8,6 +8,22 @@ runner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runner)
 
 
+class ModeSelectionTests(unittest.TestCase):
+    def test_default_mode_preserves_implementation_review(self):
+        self.assertEqual("implementation_review", runner.requested_mode("ordinary issue"))
+
+    def test_contract_review_mode_is_explicit(self):
+        self.assertEqual("contract_review", runner.requested_mode("GIGACHAT_MODE: contract_review"))
+
+    def test_unknown_mode_is_rejected(self):
+        with self.assertRaises(ValueError):
+            runner.requested_mode("GIGACHAT_MODE: autonomous_development")
+
+    def test_duplicate_mode_is_rejected(self):
+        with self.assertRaises(ValueError):
+            runner.requested_mode("GIGACHAT_MODE: contract_review\\nGIGACHAT_MODE: implementation_review")
+
+
 class TriggerTests(unittest.TestCase):
     def event(self, event_name, body, sender="2nw8m4zf5y-jpg", pull_request=False):
         issue = {"number": 27, "body": body}
