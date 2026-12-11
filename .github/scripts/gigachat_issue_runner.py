@@ -29,7 +29,8 @@ CONTRACT_SYSTEM = (
     "Не требуй исходный код как условие аудита самого контракта и не отвечай, что аудит невозможен без реализации. "
     "Разделяй VERIFIED (факт наличия в переданном тексте), PROVEN (математически доказано только при явно перечисленных предпосылках), "
     "REPORTED, INFERRED, HYPOTHESIS, UNDERSPECIFIED, UNKNOWN и CONTRADICTED. "
-    "Для каждого существенного finding укажи уникальный ID, severity BLOCKER/MAJOR/MINOR/OBSERVATION и точную ссылку строго в формате PART-NNN.md:СТРОКА-СТРОКА. "
+    "Для каждого существенного finding укажи уникальный ID, severity BLOCKER/MAJOR/MINOR/OBSERVATION и точную ссылку строго в формате PART-NNN.md:СТРОКА-СТРОКА. " 
+    "Если в PART-001 передан явный реестр требований R-xx, перенеси в CLAUSE REGISTER каждый ID этого реестра без пропусков. "
     "проблему, контрпример или сценарий, последствие, недостающую предпосылку и минимальную кандидатную правку контракта. "
     "Не принимай решения за владельца: tolerance, rounding bounds, degenerate policy, product semantics и нормативный приоритет "
     "остаются OWNER DECISION, если источник их не определяет. Не выдумывай строки, формулы, тестовые результаты или источники. "
@@ -159,32 +160,64 @@ def target_ref(body):
 
 
 def contract_output_issues(answer_text, files):
-    """Reject contract findings without exact source-line citations."""
-    source_parts = {
-        os.path.basename(path)
-        for path, _ in files
-        if re.fullmatch(r"PART-\d{3}(?:\.md)?", os.path.basename(path))
+    """Validate contract-review citations and coverage of an explicit source clause register."""
+    source_by_name = {
+        os.path.basename(path): text
+        for path, text in files
+        if re.fullmatch(r"PART-\d{3}\.md", os.path.basename(path))
     }
     citation_pattern = re.compile(r"\b(PART-\d{3})(?:\.md)?\s*:\s*(\d+)\s*[-–]\s*(\d+)\b")
     citations = list(citation_pattern.finditer(answer_text or ""))
     issues = []
     cited_parts = {m.group(1) + ".md" for m in citations}
-    unknown_parts = sorted(cited_parts - source_parts)
-    for part in unknown_parts:
+    for part in sorted(cited_parts - set(source_by_name)):
         issues.append("Ссылка ведёт на непереданный файл " + part)
-    if source_parts and not citations:
-        issues.append("В отчёте нет ни одной точной ссылки на строки переданных PART-файлов")
+
+    for citation in citations:
+        part = citation.group(1) + ".md"
+        if part not in source_by_name:
+            continue
+        first, last = int(citation.group(2)), int(citation.group(3))
+        line_count = len(source_by_name[part].splitlines())
+        if first < 1 or last < first or last > line_count:
+            issues.append(f"Ссылка {part}:{first}-{last} выходит за допустимые строки 1-{line_count}")
+
     findings = list(re.finditer(
-        r"(?im)^\s*(?:\d+\.\s*)?(?:\*\*)?ID:\s*([A-Za-z0-9_-]+)",
+        r"(?im)^\s*(?:\d+\.\s*)?(?:\*\*)?ID:\s*([A-Za-z0-9_-]+)"
+        r"|^\s*#{1,6}\s*(?:BLOCKER|MAJOR|MINOR|OBSERVATION)\s+([A-Z][A-Z0-9_-]+)",
         answer_text or ""
     ))
     for index, match in enumerate(findings):
-        end = findings[index + 1].start() if index + 1 < len(findings) else len(answer_text)
-        block = answer_text[match.start():end]
+        block_end = findings[index + 1].start() if index + 1 < len(findings) else len(answer_text)
+        block = answer_text[match.start():block_end]
+        finding_id = match.group(1) or match.group(2)
         if not citation_pattern.search(block):
-            issues.append("Finding " + match.group(1) + " не содержит точной ссылки PART-NNN.md:строка-строка")
-    return issues
+            issues.append("Finding " + finding_id + " не содержит точной ссылки PART-NNN.md:строка-строка")
 
+    primary = source_by_name.get("PART-001.md", "")
+    register_match = re.search(
+        r"(?im)^\s*\d{4}\s*\|\s*#+\s*\d+\.\s*Реестр требований[^\n]*\n(.*?)(?=^\s*\d{4}\s*\|\s*#+\s|\Z)",
+        primary
+    )
+    expected_ids = set()
+    if register_match:
+        for line in register_match.group(1).splitlines():
+            match_id = re.search(r"\|\s*(R-\d{2})\s*\|", line)
+            if match_id:
+                expected_ids.add(match_id.group(1))
+
+    report_register = re.search(
+        r"(?ims)^\s*#{1,6}\s*.*CLAUSE\s+REGISTER[^\n]*\n(.*?)(?=^\s*#{1,6}\s|\Z)",
+        answer_text or ""
+    )
+    if expected_ids and not report_register:
+        issues.append("Отсутствует отдельный раздел CLAUSE REGISTER для полного реестра требований PART-001")
+    elif expected_ids and report_register:
+        covered = set(re.findall(r"\bR-\d{2}\b", report_register.group(1)))
+        missing_ids = sorted(expected_ids - covered)
+        if missing_ids:
+            issues.append("В CLAUSE REGISTER пропущены исходные ID: " + ", ".join(missing_ids))
+    return issues
 
 def requested_mode(body):
     """Select one allow-listed runner mode from an explicit issue field."""

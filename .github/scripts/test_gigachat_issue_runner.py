@@ -44,6 +44,48 @@ class ContractOutputGateTests(unittest.TestCase):
         self.assertTrue(any("непереданный файл" in issue for issue in issues))
 
 
+
+    def test_rejects_citation_outside_source_line_range(self):
+        issues = runner.contract_output_issues(
+            "**ID: B01**\nEvidence PART-001.md:1-99.",
+            [("docs/audit/PART-001.md", "one line\nsecond line")]
+        )
+        self.assertTrue(any("выходит за допустимые строки" in issue for issue in issues))
+
+    def test_rejects_missing_requirement_ids_from_source_register(self):
+        source = "\n".join([
+            "0064 | ## 3. Реестр требований R-07…R-29",
+            "0070 | | R-07 | JoinPriority |",
+            "0071 | | R-08 | X-junction |",
+            "0093 | ## 4. Mathematical review"
+        ])
+        answer = "\n".join([
+            "## CLAUSE REGISTER",
+            "| R-07 | JoinPriority | PROVEN | PART-001.md:70-70 |",
+            "## FINDINGS",
+            "**ID: B01**",
+            "Problem PART-001.md:70-71"
+        ])
+        issues = runner.contract_output_issues(answer, [("PART-001.md", source)])
+        self.assertTrue(any("R-08" in issue for issue in issues))
+
+    def test_accepts_complete_requirement_register(self):
+        source = "\n".join([
+            "0064 | ## 3. Реестр требований R-07…R-29",
+            "0070 | | R-07 | JoinPriority |",
+            "0071 | | R-08 | X-junction |",
+            "0093 | ## 4. Mathematical review"
+        ])
+        answer = "\n".join([
+            "## CLAUSE REGISTER",
+            "| R-07 | JoinPriority | PROVEN | PART-001.md:70-70 |",
+            "| R-08 | X-junction | UNDERSPECIFIED | PART-001.md:71-71 |",
+            "## FINDINGS",
+            "**ID: B01**",
+            "Problem PART-001.md:70-71"
+        ])
+        self.assertEqual([], runner.contract_output_issues(answer, [("PART-001.md", source)]))
+
 class ModeSelectionTests(unittest.TestCase):
     def test_default_mode_preserves_implementation_review(self):
         self.assertEqual("implementation_review", runner.requested_mode("ordinary issue"))
