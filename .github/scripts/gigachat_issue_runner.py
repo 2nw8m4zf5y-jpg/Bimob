@@ -165,7 +165,7 @@ def secret_findings(text):
         for match in pattern.finditer(text):
             if category == "credential_assignment":
                 value = (match.group(1) or "").strip().strip("\"'").lower()
-                if value in PLACEHOLDER_VALUES or value.startswith(("your_", "replace_", "example_")):
+                if value in PLACEHOLDER_VALUES or value.startswith(("your_", "replace_", "example_", "secrets.", "vars.", "env.", "os.environ", "os.getenv", "buildconfig.", "system.getenv", "json.load", "response.", "token.")):
                     continue
             findings.append(category)
             break
