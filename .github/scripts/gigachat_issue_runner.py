@@ -64,7 +64,7 @@ def allowed(path):
     parts = p.split("/")
     if any(x in {".git", "build", ".gradle", "node_modules", "vendor", "dist"} for x in parts):
         return False
-    if any(x in p for x in ("secret", "credential", "keystore", "local.properties", ".env", "private_key")):
+    if any(x in p for x in ("secret", "credential", "keystore", "local.properties", ".env", "private_key", "password", "token", ".netrc", ".npmrc", "id_rsa")) or p.endswith("gradle.properties"):
         return False
     if p.endswith((".pem", ".key", ".p12", ".jks", ".keystore", ".png", ".jpg", ".jpeg", ".pdf", ".apk", ".aab", ".zip", ".jar", ".class", ".so", ".bin")):
         return False
@@ -154,7 +154,7 @@ def main():
     issue_body = issue_data.get("body") or ""
     ref = target_ref(issue_body)
     files_wanted = requested_paths(issue_body)
-    trigger = str((event.get("comment") or {}).get("id") or issue.get("id") or number)
+    trigger = str((event.get("comment") or {}).get("id") or ((issue.get("id") or number).__str__() + "-" + str(issue.get("updated_at", ""))))
     marker = f"<!-- nagaplas-gigachat-run:{trigger} -->"
     old_comments = gh(repo, f"issues/{number}/comments?per_page=100", token)
     if isinstance(old_comments, list) and any(marker in (x.get("body") or "") for x in old_comments):
