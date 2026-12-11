@@ -14,7 +14,7 @@ class ContractOutputGateTests(unittest.TestCase):
             "## FINDINGS\n**ID: B01**\nProblem and consequence.",
             [("docs/audit/PART-001.md", "source")]
         )
-        self.assertTrue(any("PART-001.md" in issue for issue in issues))
+        self.assertTrue(any("ссылки" in issue for issue in issues))
         self.assertTrue(any("B01" in issue for issue in issues))
 
     def test_accepts_exact_line_citation_for_each_finding_and_part(self):
@@ -29,13 +29,19 @@ class ContractOutputGateTests(unittest.TestCase):
             answer, [("docs/audit/PART-001.md", "source")]
         ))
 
-    def test_requires_each_transmitted_part_to_be_cited(self):
-        answer = "**ID: B01**\nPART-001.md:1-4"
-        issues = runner.contract_output_issues(answer, [
+    def test_does_not_require_irrelevant_transmitted_parts_to_be_cited(self):
+        answer = "**ID: B01**\nEvidence PART-003:10-15."
+        self.assertEqual([], runner.contract_output_issues(answer, [
             ("docs/audit/PART-001.md", "one"),
-            ("docs/audit/PART-002.md", "two")
-        ])
-        self.assertTrue(any("PART-002.md" in issue for issue in issues))
+            ("docs/audit/PART-002.md", "two"),
+            ("docs/audit/PART-003.md", "three"),
+            ("docs/audit/PART-004.md", "four")
+        ]))
+
+    def test_rejects_citation_to_untransmitted_part(self):
+        answer = "**ID: B01**\nEvidence PART-005:10-15."
+        issues = runner.contract_output_issues(answer, [("docs/audit/PART-001.md", "one")])
+        self.assertTrue(any("непереданный файл" in issue for issue in issues))
 
 
 class ModeSelectionTests(unittest.TestCase):
