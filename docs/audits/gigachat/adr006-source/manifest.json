@@ -1,0 +1,125 @@
+{
+  "source_file": "ADR-006_Rev2.1_working_copy.md",
+  "source_size_bytes": 187685,
+  "source_characters": 148267,
+  "source_lines": 1649,
+  "source_sha256": "4e441480c853f6fd9930b50bcc6d484d1a259b2b05432d7c473533ec597a9f78",
+  "source_status": "RECOVERY WORKING COPY / NON-NORMATIVE / NOT APPROVED",
+  "transmission": "Parts preserve exact source text on line boundaries. Concatenating PART-001..PART-019 in numeric order must reproduce SOURCE exactly.",
+  "parts": [
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-001.md",
+      "start_line": 1,
+      "end_line": 99,
+      "characters": 7972
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-002.md",
+      "start_line": 100,
+      "end_line": 248,
+      "characters": 7999
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-003.md",
+      "start_line": 249,
+      "end_line": 362,
+      "characters": 7969
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-004.md",
+      "start_line": 363,
+      "end_line": 399,
+      "characters": 7994
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-005.md",
+      "start_line": 400,
+      "end_line": 509,
+      "characters": 7998
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-006.md",
+      "start_line": 510,
+      "end_line": 614,
+      "characters": 7850
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-007.md",
+      "start_line": 615,
+      "end_line": 699,
+      "characters": 7979
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-008.md",
+      "start_line": 700,
+      "end_line": 785,
+      "characters": 7723
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-009.md",
+      "start_line": 786,
+      "end_line": 880,
+      "characters": 7886
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-010.md",
+      "start_line": 881,
+      "end_line": 974,
+      "characters": 7685
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-011.md",
+      "start_line": 975,
+      "end_line": 1046,
+      "characters": 7833
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-012.md",
+      "start_line": 1047,
+      "end_line": 1111,
+      "characters": 7838
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-013.md",
+      "start_line": 1112,
+      "end_line": 1186,
+      "characters": 7902
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-014.md",
+      "start_line": 1187,
+      "end_line": 1242,
+      "characters": 7878
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-015.md",
+      "start_line": 1243,
+      "end_line": 1314,
+      "characters": 7691
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-016.md",
+      "start_line": 1315,
+      "end_line": 1411,
+      "characters": 7911
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-017.md",
+      "start_line": 1412,
+      "end_line": 1513,
+      "characters": 7932
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-018.md",
+      "start_line": 1514,
+      "end_line": 1602,
+      "characters": 7754
+    },
+    {
+      "path": "docs/audits/gigachat/adr006-source/PART-019.md",
+      "start_line": 1603,
+      "end_line": 1649,
+      "characters": 6473
+    }
+  ]
+}
