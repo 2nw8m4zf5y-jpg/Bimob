@@ -852,3 +852,32 @@ Task-local capability evidence mapped to existing canonical items:
 The package-root `COMPLETION-STATUS.md` snapshot provenance and prior baseline states are inherited from this ledger's 2026-12-05 checkpoint; the package-root snapshot was not independently exposed by the current skill-file reader in this session. The exact 306-item registry wording was independently rechecked as stated above. No state was promoted, demoted or reset. This checkpoint is append-only evidence, not a new A–Z acceptance decision.
 
 No `main` change, merge, release, deploy, secret change, permission change or protected operation was performed.
+
+
+## NCGS T-322 and ledger-branch CI checkpoint — 2026-12-14
+
+### NCGS cross-repository evidence
+
+- EAX branch: `research/ncgs-governance-audit-20261213`.
+- EAX synchronized HEAD after HRA-029: `5c4a4e06ed46e17361bd6f3dfeb9935ac9c49a1c`.
+- T-322 implementation commit: `a5469c2877e2b5e0ef81801981e129b012f54701`.
+- Candidate human-review Ed25519 verifier uses domain-separated RFC 8785 JCS, a digest-pinned reviewer-key registry, identity/scope/validity/revocation/independence checks and Node `node:crypto` verification.
+- Eighteen new regression tests pass. Push run 49397514230/job 152038048505: 734 tests SUCCESS; NCGS PR run 49397525256/job 152038086245: 762 tests SUCCESS; GigaChat validate run 49397525258/job 152038086182: 762 tests SUCCESS; analyze job 152038088943 SKIPPED.
+- T-322 remains PARTIAL: registry digest trust-root/custody and real reviewer-key registry are absent; key enrollment/rotation/revocation history and delegation/owner-approval signatures are not implemented. No NCGS acceptance or independent closure is claimed.
+- No A–Z state transition is made. This is NCGS contract research in EAX, not product completion.
+
+### Bimob build triggered by the prior ledger PR update
+
+The prior ledger checkpoint commit `b4738f51b939b4ece50cf50853fad235124c8b6f` updated PR #14 (Draft, base `feature/model-core-v1`). Its configured pull-request workflow automatically ran the product build:
+
+- Run [49396288334](https://github.com/2nw8m4zf5y-jpg/Bimob/actions/runs/49396288334), job 152033670596: SUCCESS, checked-out HEAD exactly `b4738f51b939b4ece50cf50853fad235124c8b6f`.
+- Native CTest: 6/6 passed, 0 failures, 0 skipped.
+- Core Kotlin JUnit XML reports: 54 tests across 7 suites, 0 failures, 0 errors, 0 skipped.
+- `:core:test` and `:app:testDebugUnitTest` Gradle tasks both executed; the app unit-test XML was not included in the uploaded report artifact, so no separate app test count is asserted.
+- Native parity snapshot outputs validated; 6 canonical Kotlin parity snapshots validated.
+- Gradle build: SUCCESSFUL; debug APK artifact uploaded by the workflow (artifact ID 16812671170, ZIP SHA-256 `c2fece5ed9ec394dad83bd4a8fb960ca28c4b87c5652e65f5338d5874b56c74b`). Test-report artifacts: IDs 16812650736 and 16812371366; their XML contents were downloaded and inspected. The APK was not requested, delivered, installed or accepted.
+- This build validates the existing Bimob feature branch; it does not convert the NCGS EAX candidate into product functionality and does not change any A–Z completion state.
+
+### A–Z state control
+
+The canonical 306-item registry and ledger wording remain 306/306 matched. Current totals remain unchanged: DONE 211, IMPLEMENTED_NOT_VERIFIED 70, BLOCKED 19, FAILED 2, UNDERSPECIFIED 3, NOT_STARTED 1. No A–Z item is promoted or demoted by this NCGS task or the incidental documentation-PR build. Product-native CTest/Kotlin/Android acceptance criteria remain governed by their own existing item evidence and are not inferred from NCGS Python tests.
