@@ -817,3 +817,38 @@ Unchanged:
 - PR #19 exact head `2f9d800a5aab3d320c608f3794b1e77fbebcc10f`, Run #1048 (ID `47527519078`): SUCCESS. L13 is DONE within the documented snapPoint audit/test scope; remaining branches are still listed as gaps.
 - PR #1 current head remains `377abcde265dd650b7c29f659c382552f6c6d96a`; Run #1002 is the recorded successful run for that exact SHA. No newer PR-triggered run was returned for this SHA in the current query.
 - No ledger item state or total was changed by this checkpoint. No merge, main-branch change, workflow dispatch or permission modification was performed.
+
+
+## NCGS cross-repository engineering checkpoint — 2026-12-14
+
+### Scope and A–Z reconciliation
+
+This checkpoint records NCGS governance engineering performed in the separate repository `2nw8m4zf5y-jpg/NAGAPLAS-EAX`; it is not NAGAPLAS product implementation. The installed canonical `a-z-program.md` registry was independently compared against this ledger: **306 IDs, 306 ledger rows, 306 unique IDs, 0 missing, 0 extra, 0 duplicates, 0 canonical wording mismatches**. Current state totals remain unchanged: DONE 211, IMPLEMENTED_NOT_VERIFIED 70, BLOCKED 19, FAILED 2, UNDERSPECIFIED 3, NOT_STARTED 1.
+
+No A–Z state transition is claimed by this NCGS task. NCGS Python regression tests are not substitutes for product CTest, Kotlin/JNI, Android, native/Kotlin parity, or APK acceptance. Direct GitHub connector operations are not proof of plugin-session Actions MCP activation.
+
+Task-local capability evidence mapped to existing canonical items:
+- E07: Bimob and EAX workflow YAML were read from exact repository refs.
+- G03/G04: workflows were enumerated and YAML inspected through the direct GitHub connector; G01/G02/G03/G04/G11 remain at their prior evidence states because plugin-session Actions MCP acceptance and CTest access are not established.
+- H01: Bimob `build-apk.yml` contains `workflow_dispatch`; EAX NCGS workflow uses push/PR triggers. H02/H03/H04–H08/H12 remain BLOCKED because no callable workflow-dispatch action is exposed in the current tool inventory. No workflow was falsely reported as dispatched.
+- O01/O03 are already DONE in the product ledger. The NCGS-specific 13 new regression tests are additional cross-repository evidence only and do not alter product test-suite acceptance.
+- S02/S03/S09, V01/V03, X10, Y03/Y04, Z05/Z07/Z12 remain at their existing states; exact SHA, run IDs, logs and PR evidence were captured for this NCGS work.
+- D01/D08, G01/G02/G11, H09/H10, I03/I04/I05/I10 and Z03/Z04/Z06 retain their prior states; current direct connector evidence does not prove plugin-specific permissions, CTest/Kotlin/Android execution or workflow dispatch.
+
+### NCGS work and exact EAX evidence
+
+- EAX branch: `research/ncgs-governance-audit-20261213`.
+- EAX current synchronized HEAD: `9e67eaf0e04bcee4cb2d83b54fe6250cf20b2843`.
+- Implementation commit for NCGS-T-321: `d389ad1215478980465ed27fe0a757f17d9fb09b`.
+- NCGS-F-001 through NCGS-F-034 now have 34 canonical open GitHub Issues and 34 persistent engineering ACKNOWLEDGED comments. Duplicate F-011 intake Issue #137 is closed as duplicate; canonical F-011 Issue #138 remains open. See EAX Finding Register and HRA-028.
+- NCGS-F-032 / T-321: EAX candidate derives guard context from exact metadata/event bytes, verifies JCS hashes against independent pins, and binds event identity/state. Thirteen new tests pass. T-321 remains PARTIAL because trusted-pin acquisition and real metadata/event resolution are not integrated. No independent audit closure or NCGS acceptance is claimed.
+- Push CI [49394056524](https://github.com/2nw8m4zf5y-jpg/NAGAPLAS-EAX/actions/runs/49394056524): SUCCESS, 716 tests, exact EAX HEAD.
+- NCGS PR CI [49394069289](https://github.com/2nw8m4zf5y-jpg/NAGAPLAS-EAX/actions/runs/49394069289): SUCCESS, 744 tests, exact EAX PR head; merge checkout and parents are recorded in HRA-027/E-119.
+- GigaChat validation [49394069165](https://github.com/2nw8m4zf5y-jpg/NAGAPLAS-EAX/actions/runs/49394069165): validate job SUCCESS; analyze job SKIPPED. No skipped job is counted as PASS.
+- Failed intermediate runs remain preserved in EAX HRA-027/E-119; the final exact-head runs above passed.
+
+### Evidence boundary
+
+The package-root `COMPLETION-STATUS.md` snapshot provenance and prior baseline states are inherited from this ledger's 2026-12-05 checkpoint; the package-root snapshot was not independently exposed by the current skill-file reader in this session. The exact 306-item registry wording was independently rechecked as stated above. No state was promoted, demoted or reset. This checkpoint is append-only evidence, not a new A–Z acceptance decision.
+
+No `main` change, merge, release, deploy, secret change, permission change or protected operation was performed.
