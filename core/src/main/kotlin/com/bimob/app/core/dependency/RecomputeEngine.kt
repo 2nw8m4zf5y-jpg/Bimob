@@ -104,11 +104,21 @@ object RecomputeEngine {
         var evaluations = 0
         for (node in plan.order) {
             if (cancellation.isCancelled()) return EvaluationResult.Cancelled(completed.toList())
-            val evaluator = evaluators[node] ?: continue
+            val evaluator = evaluators[node] ?: return EvaluationResult.Failure(
+                EvaluationFailure(node, "Missing evaluator for dirty dependency node ${node.stableKey()}."),
+                completed.toList()
+            )
             evaluations++
             if (evaluations > limits.maxEvaluationsPerTransaction) throw EngineBudgetExceeded(EngineBudget.EVALUATIONS, node, evaluations, limits.maxEvaluationsPerTransaction)
             try {
-                val inputs = plan.inputSources[node].orEmpty().mapNotNull { source -> staged[source]?.let { source to it } }.toMap()
+                val inputs = linkedMapOf<DependencyNodeKey, DerivedValue>()
+                for (source in plan.inputSources[node].orEmpty()) {
+                    val value = staged[source] ?: return EvaluationResult.Failure(
+                        EvaluationFailure(node, "Missing dependency input ${source.stableKey()} required by ${node.stableKey()}."),
+                        completed.toList()
+                    )
+                    inputs[source] = value
+                }
                 staged[node] = evaluator.evaluate(project, java.util.Collections.unmodifiableMap(inputs))
                 completed += node
                 if (cancellation.isCancelled()) return EvaluationResult.Cancelled(completed.toList())
