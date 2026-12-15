@@ -39,7 +39,7 @@ class RecomputeEngineTest {
             inputSources = mapOf(dependent to listOf(source))
         )
         var evaluatorCalled = false
-        val evaluators = mapOf(
+        val evaluators = mapOf<DependencyNodeKey, DependencyEvaluator>(
             dependent to DependencyEvaluator { _, _ ->
                 evaluatorCalled = true
                 DerivedValue.TextValue("invalid")
@@ -69,7 +69,7 @@ class RecomputeEngineTest {
             order = listOf(first, second),
             inputSources = mapOf(first to emptyList(), second to listOf(first))
         )
-        val evaluators = mapOf(
+        val evaluators = mapOf<DependencyNodeKey, DependencyEvaluator>(
             first to DependencyEvaluator { _, _ -> DerivedValue.TextValue("computed") }
         )
 
