@@ -9,7 +9,7 @@ class RecomputeEngineTest {
     private fun key(id: String) = EntityProperty(ModelId(id), PropertyAspect.PARAMETERS)
     private fun project() = Project(name = "test")
 
-    @Test fun missingEvaluatorFailsInsteadOfSilentlyDroppingDirtyValue() {
+    @Test fun dirtyNodeWithoutEvaluatorIsInvalidatedWithoutBlockingGraphOnlyCommit() {
         val node = key("dirty")
         val plan = RecomputePlan(
             dirtyNodes = listOf(node),
@@ -24,10 +24,8 @@ class RecomputeEngineTest {
             evaluators = emptyMap()
         )
 
-        assertTrue(result is EvaluationResult.Failure)
-        val failure = (result as EvaluationResult.Failure).failure
-        assertEquals(node, failure.node)
-        assertTrue(failure.message.contains("Missing evaluator"))
+        assertTrue(result is EvaluationResult.Success)
+        assertFalse((result as EvaluationResult.Success).values.containsKey(node))
     }
 
     @Test fun missingDependencyInputFailsBeforeCallingEvaluator() {
@@ -61,29 +59,37 @@ class RecomputeEngineTest {
         assertFalse(evaluatorCalled)
     }
 
-    @Test fun missingEvaluatorAfterEarlierEvaluationReturnsFailureNotSuccess() {
-        val first = key("first")
-        val second = key("second")
+    @Test fun missingEvaluatorInvalidatesIntermediateAndRequiredDownstreamInputFails() {
+        val source = key("source")
+        val intermediate = key("intermediate")
+        val consumer = key("consumer")
         val plan = RecomputePlan(
-            dirtyNodes = listOf(first, second),
-            order = listOf(first, second),
-            inputSources = mapOf(first to emptyList(), second to listOf(first))
+            dirtyNodes = listOf(source, intermediate, consumer),
+            order = listOf(source, intermediate, consumer),
+            inputSources = mapOf(
+                source to emptyList(),
+                intermediate to listOf(source),
+                consumer to listOf(intermediate)
+            )
         )
         val evaluators = mapOf<DependencyNodeKey, DependencyEvaluator>(
-            first to DependencyEvaluator { _, _ -> DerivedValue.TextValue("computed") }
+            source to DependencyEvaluator { _, _ -> DerivedValue.TextValue("fresh") },
+            consumer to DependencyEvaluator { _, values ->
+                DerivedValue.TextValue(values.getValue(intermediate).toString())
+            }
         )
 
         val result = RecomputeEngine.execute(
             plan = plan,
             project = project(),
-            initialValues = emptyMap(),
+            initialValues = mapOf(intermediate to DerivedValue.TextValue("stale")),
             evaluators = evaluators
         )
 
         assertTrue(result is EvaluationResult.Failure)
         val failure = (result as EvaluationResult.Failure).failure
-        assertEquals(second, failure.node)
-        assertTrue(failure.message.contains("Missing evaluator"))
-        assertEquals(listOf(first), (result as EvaluationResult.Failure).completedOrder)
+        assertEquals(consumer, failure.node)
+        assertTrue(failure.message.contains(intermediate.stableKey()))
+        assertEquals(listOf(source), (result as EvaluationResult.Failure).completedOrder)
     }
 }
