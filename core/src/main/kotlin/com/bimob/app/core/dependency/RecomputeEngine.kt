@@ -104,10 +104,9 @@ object RecomputeEngine {
         var evaluations = 0
         for (node in plan.order) {
             if (cancellation.isCancelled()) return EvaluationResult.Cancelled(completed.toList())
-            val evaluator = evaluators[node] ?: return EvaluationResult.Failure(
-                EvaluationFailure(node, "Missing evaluator for dirty dependency node ${node.stableKey()}."),
-                completed.toList()
-            )
+            // A dirty graph node without an evaluator is invalidated but not materialized.
+            // If a downstream evaluator requires its value, strict input resolution below fails.
+            val evaluator = evaluators[node] ?: continue
             evaluations++
             if (evaluations > limits.maxEvaluationsPerTransaction) throw EngineBudgetExceeded(EngineBudget.EVALUATIONS, node, evaluations, limits.maxEvaluationsPerTransaction)
             try {
