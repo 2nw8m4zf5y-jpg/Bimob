@@ -15,7 +15,7 @@ REQUIRED = {
 }
 REQUIRED_OPS = {
     "crud_batch.json": {"moveWall", "resizeWall", "batch", "createLevel", "createWall", "deleteWall", "undo", "redo"},
-    "walljoin_topologies.json": {"moveWallEndpoint", "deleteJoin", "moveWall", "undo", "redo"},
+    "walljoin_topologies.json": {"moveWallEndpoint", "deleteJoin", "moveWall", "detachWall", "undo", "redo"},
     "cascade_delete.json": {"deleteWall", "undo", "redo"},
     "cycle_rollback.json": {"admitDependency", "assertRejected"},
     "engine_limits.json": {"limitCase"},

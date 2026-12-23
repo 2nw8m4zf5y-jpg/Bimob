@@ -4,8 +4,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.CodingErrorAction
 
-/** Version-1 render export in world-space metres.
- * Walls: 4 XY vertices + base elevation + height (10 floats).
+/** Versioned Native render export in world-space metres.
+ * BGR1 walls: footprint corners + elevation + height (10 floats).
+ * BGR2 walls: the same 10 floats followed by canonical axis A/B (4 floats).
  * Wall joins: 4 XY vertices + height (9 floats). Openings/catalogue: 8 floats.
  * IDs are length-prefixed UTF-8 strings after numeric sections in matching sorted order.
  */
@@ -20,10 +21,13 @@ data class RenderGeometryBuffer(
     val openings: FloatArray,
     val catalogInstanceIds: List<String>,
     val catalogInstances: FloatArray,
+    /** Canonical axis endpoints for BGR2: [startX,startY,endX,endY] per wall. Empty for BGR1. */
+    val wallAxes: FloatArray = FloatArray(0),
 ) {
     companion object {
         private const val HEADER_BYTES = 32
         private const val WALL_FLOATS = 10
+        private const val WALL_V2_FLOATS = 14
         private const val JOIN_FLOATS = 9
         private const val OPENING_FLOATS = 8
         private const val CATALOG_FLOATS = 8
@@ -31,20 +35,20 @@ data class RenderGeometryBuffer(
         internal fun decode(bytes: ByteArray): RenderGeometryBuffer {
             require(bytes.size >= HEADER_BYTES) { "Native render geometry unavailable or truncated." }
             val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            require(b.get().toInt().toChar() == 'B' && b.get().toInt().toChar() == 'G' &&
-                b.get().toInt().toChar() == 'R' && b.get().toInt().toChar() == '1') {
-                "Invalid render geometry magic."
-            }
+            val magic = CharArray(4) { b.get().toInt().toChar() }.concatToString()
             val version = b.int
-            require(version == 1) { "Unsupported render geometry format version: $version" }
+            require((magic == "BGR1" && version == 1) || (magic == "BGR2" && version == 2)) {
+                "Unsupported render geometry magic/version: $magic/$version"
+            }
+            val wallRecordFloats = if (version == 2) WALL_V2_FLOATS else WALL_FLOATS
             val revision = b.long
             val counts = IntArray(4) { b.int }
-            val maxRecordFloats = maxOf(WALL_FLOATS, JOIN_FLOATS, OPENING_FLOATS, CATALOG_FLOATS)
+            val maxRecordFloats = maxOf(WALL_V2_FLOATS, JOIN_FLOATS, OPENING_FLOATS, CATALOG_FLOATS)
             require(counts.all { it >= 0 && it <= Int.MAX_VALUE / maxRecordFloats }) {
                 "Invalid render geometry section count."
             }
             val numericEnd = HEADER_BYTES.toLong() +
-                counts[0].toLong() * WALL_FLOATS * Float.SIZE_BYTES +
+                counts[0].toLong() * wallRecordFloats * Float.SIZE_BYTES +
                 counts[1].toLong() * JOIN_FLOATS * Float.SIZE_BYTES +
                 counts[2].toLong() * OPENING_FLOATS * Float.SIZE_BYTES +
                 counts[3].toLong() * CATALOG_FLOATS * Float.SIZE_BYTES
@@ -62,12 +66,19 @@ data class RenderGeometryBuffer(
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(raw)).toString()
             }
-            val wallSection = readSection(counts[0], WALL_FLOATS)
+            val wallRaw = readSection(counts[0], wallRecordFloats)
+            val wallSection = if (version == 2) FloatArray(counts[0] * WALL_FLOATS) { index ->
+                wallRaw[(index / WALL_FLOATS) * WALL_V2_FLOATS + index % WALL_FLOATS]
+            } else wallRaw
+            val wallAxes = if (version == 2) FloatArray(counts[0] * 4) { index ->
+                wallRaw[(index / 4) * WALL_V2_FLOATS + WALL_FLOATS + index % 4]
+            } else FloatArray(0)
             val joinSection = readSection(counts[1], JOIN_FLOATS)
             val openingSection = readSection(counts[2], OPENING_FLOATS)
             val catalogSection = readSection(counts[3], CATALOG_FLOATS)
-            require(wallSection.all { it.isFinite() } && joinSection.all { it.isFinite() } &&
-                openingSection.all { it.isFinite() } && catalogSection.all { it.isFinite() }) {
+            require(wallSection.all { it.isFinite() } && wallAxes.all { it.isFinite() } &&
+                joinSection.all { it.isFinite() } && openingSection.all { it.isFinite() } &&
+                catalogSection.all { it.isFinite() }) {
                 "Render geometry contains non-finite coordinates."
             }
             val wallIds = readIds(counts[0])
@@ -76,7 +87,7 @@ data class RenderGeometryBuffer(
             val catalogIds = readIds(counts[3])
             require(!b.hasRemaining()) { "Render geometry contains trailing data." }
             return RenderGeometryBuffer(version, revision, wallIds, wallSection, joinIds, joinSection,
-                openingIds, openingSection, catalogIds, catalogSection)
+                openingIds, openingSection, catalogIds, catalogSection, wallAxes)
         }
     }
 }
@@ -93,6 +104,7 @@ object NativeEngineBridge {
     }
 
     fun createSession(): Long = guarded(0L) { nativeCreateSession() }
+    fun createSessionWithIdentity(projectId:String,projectName:String):Long = guarded(0L) { nativeCreateSessionWithIdentity(projectId,projectName) }
     fun destroySession(handle: Long) { guarded(Unit) { nativeDestroySession(handle) } }
     fun dispatchCommandJson(handle: Long, commandJson: String): String =
         guarded("""{"ok":false,"error":"JNI command invocation failed safely"}""") {
@@ -100,6 +112,10 @@ object NativeEngineBridge {
         }
     fun exportCanonicalSnapshot(handle: Long): String =
         guarded("{}") { nativeExportCanonicalSnapshot(handle) }
+    fun exportWallTopologyJson(handle: Long): String =
+        guarded("""{"ok":false,"error":"JNI topology export failed safely"}""") {
+            nativeExportWallTopologyJson(handle)
+        }
     fun importCanonicalSnapshot(handle: Long, snapshotJson: String): String =
         guarded("""{"ok":false,"error":"JNI snapshot import failed safely"}""") {
             nativeImportCanonicalSnapshot(handle, snapshotJson)
@@ -112,9 +128,11 @@ object NativeEngineBridge {
     fun commitGesture(handle: Long, gestureId: String): Boolean = guarded(false) { nativeCommitGesture(handle, gestureId) }
     fun cancelGesture(handle: Long, gestureId: String): Boolean = guarded(false) { nativeCancelGesture(handle, gestureId) }
     private external fun nativeCreateSession(): Long
+    private external fun nativeCreateSessionWithIdentity(projectId:String,projectName:String):Long
     private external fun nativeDestroySession(handle: Long)
     private external fun nativeDispatchCommandJson(handle: Long, commandJson: String): String
     private external fun nativeExportCanonicalSnapshot(handle: Long): String
+    private external fun nativeExportWallTopologyJson(handle: Long): String
     private external fun nativeImportCanonicalSnapshot(handle: Long, snapshotJson: String): String
     private external fun nativeExportRenderGeometry(handle: Long): ByteArray
     private external fun nativeBeginGesture(handle: Long, gestureId: String): Boolean

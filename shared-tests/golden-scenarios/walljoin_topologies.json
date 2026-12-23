@@ -1,7 +1,7 @@
 {
   "schema": "bimob.golden.v1",
   "scenarioId": "walljoin_topologies",
-  "description": "Wall join solver fixtures: L/T/X, acute/obtuse and disconnect after endpoint edit/delete.",
+  "description": "Wall join solver fixtures: L/T/X, acute/obtuse, endpoint edits, wall-local resize and explicit detach.",
   "initialState": {
     "project": {
       "id": "project-joins",
@@ -238,12 +238,28 @@
     },
     {
       "op": "redo"
+    },
+    {
+      "op": "detachWall",
+      "id": "X-a"
+    },
+    {
+      "op": "undo"
+    },
+    {
+      "op": "redo"
+    },
+    {
+      "op": "resizeWall",
+      "id": "L-a",
+      "length": 3
     }
   ],
   "assertions": {
     "allJoinNodesDeterministicallyOrdered": true,
     "opposingEndpointsAnchored": true,
     "deleteJoinDisconnectsEndpoints": true,
-    "invalidCandidatesRollback": true
+    "invalidCandidatesRollback": true,
+    "resizeDetachesMovedEndWithoutNeighborPropagation": true
   }
 }

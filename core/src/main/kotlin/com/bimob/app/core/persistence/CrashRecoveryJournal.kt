@@ -14,6 +14,22 @@ private const val MAX_JOURNAL_RECORD=16*1024*1024
 /** Durable append-only full-snapshot journal; record framing makes incomplete tails detectable. */
 class CrashRecoveryJournal(private val storage:AtomicStorage,private val path:String) {
     data class Recovery(val project:Project,val appliedRecords:Long,val stoppedAtCorruptTail:Boolean)
+    data class Inspection(val projectId:String?,val baseDigest:String?,val schemaVersion:Int,val lastSequence:Long,val latestProject:Project?,val corruptTail:Boolean)
+    fun exists():Boolean=storage.exists(path)
+    fun inspect():Inspection? {
+        if(!storage.exists(path))return null
+        val s=scan(storage.read(path))
+        return Inspection(s.headerProjectId,s.baseDigest,s.schemaVersion,s.lastSequence,s.latestProject,s.corrupt)
+    }
+    fun recoverFromJournal():Recovery? {
+        if(!storage.exists(path))return null
+        val s=scan(storage.read(path))
+        val id=s.headerProjectId?:return null
+        val project=s.latestProject?:return null
+        require(project.id.value==id){"Journal snapshot identity mismatch."}
+        require(ModelValidator.validate(project).none{it.severity==com.bimob.app.core.model.ValidationSeverity.ERROR}){"Journal snapshot failed model validation."}
+        return Recovery(project,s.lastSequence,s.corrupt)
+    }
     private fun frame(payload:ByteArray):ByteArray {
         require(payload.size<=MAX_JOURNAL_RECORD)
         val digest=hexToBytes(sha(payload))

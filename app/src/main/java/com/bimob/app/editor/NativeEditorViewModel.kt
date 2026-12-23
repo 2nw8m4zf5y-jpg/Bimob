@@ -19,17 +19,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 internal interface NativeEditorEngine {
- fun createSession():Long;fun destroySession(handle:Long);fun dispatch(handle:Long,json:String):String
+ fun createSession():Long
+ fun createSession(projectId:String,projectName:String):Long=createSession()
+ fun destroySession(handle:Long);fun dispatch(handle:Long,json:String):String
  fun export(handle:Long):RenderGeometryBuffer;fun importSnapshot(handle:Long,json:String):String
- fun snapshot(handle:Long):String
+ fun snapshot(handle:Long):String;fun topology(handle:Long):String
  fun beginGesture(handle:Long,id:String):Boolean;fun commitGesture(handle:Long,id:String):Boolean;fun cancelGesture(handle:Long,id:String):Boolean
 }
 private object JniNativeEditorEngine:NativeEditorEngine {
  override fun createSession()=NativeEngineBridge.createSession()
+ override fun createSession(projectId:String,projectName:String)=NativeEngineBridge.createSessionWithIdentity(projectId,projectName)
  override fun destroySession(handle:Long)=NativeEngineBridge.destroySession(handle)
  override fun dispatch(handle:Long,json:String)=NativeEngineBridge.dispatchCommandJson(handle,json)
  override fun export(handle:Long)=NativeEngineBridge.exportRenderGeometry(handle)
  override fun snapshot(handle:Long)=NativeEngineBridge.exportCanonicalSnapshot(handle)
+ override fun topology(handle:Long)=NativeEngineBridge.exportWallTopologyJson(handle)
  override fun importSnapshot(handle:Long,json:String)=NativeEngineBridge.importCanonicalSnapshot(handle,json)
  override fun beginGesture(handle:Long,id:String)=NativeEngineBridge.beginGesture(handle,id)
  override fun commitGesture(handle:Long,id:String)=NativeEngineBridge.commitGesture(handle,id)
@@ -56,13 +60,28 @@ data class CatalogPreset(val assetId:String,val label:String,val category:String
   val all=listOf(DOOR,DOUBLE_DOOR,WINDOW,WIDE_WINDOW,BED,DOUBLE_BED,SOFA,TABLE,WARDROBE,TOILET,SINK,BATH,SHOWER)
  }
 }
+data class NativeTopologyNode(val id:String,val xMeters:Double,val yMeters:Double,val degree:Int,val wallIds:List<String>)
+data class NativeTopologyGraph(val revision:Long,val snapToleranceMeters:Double,val nodes:List<NativeTopologyNode>){
+ companion object { fun decode(raw:String):NativeTopologyGraph {
+  val json=JSONObject(raw);check(json.optBoolean("ok")){json.optString("error","Native topology export failed safely.")}
+  val revision=json.getLong("revision");require(revision>=0L)
+  val tolerance=json.getDouble("snapToleranceMeters");require(tolerance.isFinite()&&tolerance>=0.0)
+  val array=json.getJSONArray("nodes");val nodes=ArrayList<NativeTopologyNode>(array.length());val ids=HashSet<String>()
+  for(i in 0 until array.length()){val item=array.getJSONObject(i);val id=item.getString("id");require(id.isNotBlank()&&ids.add(id))
+   val x=item.getDouble("xMeters");val y=item.getDouble("yMeters");require(x.isFinite()&&y.isFinite())
+   val degree=item.getInt("degree");require(degree>=0);val walls=item.getJSONArray("wallIds");val wallIds=List(walls.length()){walls.getString(it).also{wallId->require(wallId.isNotBlank())}}
+   nodes+=NativeTopologyNode(id,x,y,degree,wallIds)
+  }
+  return NativeTopologyGraph(revision,tolerance,nodes)
+ }}
+}
 data class CanvasCamera(val zoom:Float=72f,val panX:Float=0f,val panY:Float=0f)
 data class NativeEditorState(val geometry:RenderGeometryBuffer?=null,val typedGeometry:TypedGeometry?=null,val canUndo:Boolean=false,val canRedo:Boolean=false,
- val error:String?=null,val projectId:String="",val selection:EditorSelection?=null,val openingInfo:Map<String,OpeningRenderInfo> = emptyMap(),val isImporting:Boolean=false,val isExporting:Boolean=false)
+ val error:String?=null,val projectId:String="",val selection:EditorSelection?=null,val openingInfo:Map<String,OpeningRenderInfo> = emptyMap(),val isImporting:Boolean=false,val isExporting:Boolean=false,val topology:NativeTopologyGraph?=null,val activeLevelId:String="")
 class NativeEditorViewModel internal constructor(private val engine:NativeEditorEngine):ViewModel() {
  constructor():this(JniNativeEditorEngine)
  private var handle=engine.createSession();private var levelId=""
- private val snapshotIoMutex=Mutex();private val nativeSessionLock=Any();private var requestGeneration=0L;private var activeGestureId:String?=null
+ private val snapshotIoMutex=Mutex();private val snapshotRequestLock=Any();private val nativeSessionLock=Any();private var requestGeneration=0L;private var activeGestureId:String?=null;private var pendingSnapshotExports=0;private var pendingSnapshotImports=0
  private val mutableState=MutableStateFlow(NativeEditorState())
  val state:StateFlow<NativeEditorState> = mutableState.asStateFlow()
  private val mutableCamera=MutableStateFlow(CanvasCamera())
@@ -72,17 +91,69 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   mutableCamera.value=CanvasCamera(zoom.coerceIn(12f,240f),panX.coerceIn(-100000f,100000f),panY.coerceIn(-100000f,100000f))
  }
  init{check(handle!=0L){"Native engine could not create a session."}}
- fun resetProject(projectId:String,projectName:String)=synchronized(nativeSessionLock){
-  if(mutableState.value.projectId==projectId&&levelId.isNotEmpty())return@synchronized
-  if(levelId.isNotEmpty()||mutableState.value.projectId.isNotEmpty()){if(handle!=0L)engine.destroySession(handle);handle=engine.createSession()}
-  check(handle!=0L){"Native engine could not create a session."}
-  levelId="level-"+UUID.randomUUID().toString()
-  val r=engine.dispatch(handle,"""{"type":"CreateLevel","id":"$levelId","name":"Level 1","elevationMeters":0,"heightMeters":3}""")
-  if(!isOk(r)){levelId="";publishError(errorFrom(r));return@synchronized};refresh(projectId)
+ fun resetProject(projectId:String,projectName:String){
+  require(projectId.isNotBlank()&&projectName.isNotBlank()) { "Project identity and name must not be blank." }
+  if(mutableState.value.projectId==projectId&&levelId.isNotEmpty())return
+  synchronized(snapshotRequestLock){requestGeneration++}
+  synchronized(nativeSessionLock){
+   if(mutableState.value.projectId==projectId&&levelId.isNotEmpty())return@synchronized
+   activeGestureId?.let{runCatching{engine.cancelGesture(handle,it)}}
+   activeGestureId=null
+   if(handle!=0L)engine.destroySession(handle)
+   handle=engine.createSession(projectId,projectName.trim())
+   check(handle!=0L){"Native engine could not create an identified session."}
+   levelId="level-"+UUID.randomUUID().toString()
+   val r=engine.dispatch(handle,"""{"type":"CreateLevel","id":"$levelId","name":"Level 1","elevationMeters":0,"heightMeters":3}""")
+   if(!isOk(r)){levelId="";publishError(errorFrom(r));return@synchronized};refresh(projectId)
+  }
  }
  fun exportProjectSnapshot():String=synchronized(nativeSessionLock){val session=handle;if(session==0L)error("Native session is closed.");engine.snapshot(session)}
- fun exportProjectSnapshotAsync(onResult:(Result<String>)->Unit){if(mutableState.value.isExporting||mutableState.value.isImporting)return;mutableState.value=mutableState.value.copy(isExporting=true,error=null);viewModelScope.launch{snapshotIoMutex.withLock{val gen=requestGeneration;val result=runCatching{withContext(Dispatchers.IO){synchronized(nativeSessionLock){val session=handle;if(session==0L)error("Native session is closed.");engine.snapshot(session)}}};if(gen==requestGeneration)mutableState.value=mutableState.value.copy(isExporting=false);onResult(result)}}}
- fun openProjectSnapshotAsync(json:String,onResult:(Boolean)->Unit){if(mutableState.value.isImporting||mutableState.value.isExporting)return;mutableState.value=mutableState.value.copy(isImporting=true,error=null);viewModelScope.launch{snapshotIoMutex.withLock{val gen=requestGeneration;val ok=withContext(Dispatchers.IO){synchronized(nativeSessionLock){openProjectSnapshot(json)}};if(gen==requestGeneration)mutableState.value=mutableState.value.copy(isImporting=false);onResult(gen==requestGeneration&&ok)}}}
+
+ fun exportProjectSnapshotAsync(onResult:(Result<String>)->Unit){
+  val generation=synchronized(snapshotRequestLock){
+   pendingSnapshotExports++;mutableState.value=mutableState.value.copy(isExporting=true,error=null);requestGeneration
+  }
+  viewModelScope.launch{
+   val result=runCatching{
+    snapshotIoMutex.withLock{
+     if(synchronized(snapshotRequestLock){requestGeneration!=generation})error("Project session changed before snapshot export.")
+     withContext(Dispatchers.IO){synchronized(nativeSessionLock){
+      if(synchronized(snapshotRequestLock){requestGeneration!=generation})error("Project session changed before snapshot export.")
+      val session=handle;if(session==0L)error("Native session is closed.");engine.snapshot(session)
+     }}
+    }
+   }
+   val finalResult=synchronized(snapshotRequestLock){
+    pendingSnapshotExports=(pendingSnapshotExports-1).coerceAtLeast(0)
+    mutableState.value=mutableState.value.copy(isExporting=pendingSnapshotExports>0)
+    if(requestGeneration==generation)result else Result.failure(IllegalStateException("Project session changed before snapshot export completed."))
+   }
+   onResult(finalResult)
+  }
+ }
+
+ fun openProjectSnapshotAsync(json:String,onResult:(Boolean)->Unit){
+  val generation=synchronized(snapshotRequestLock){
+   pendingSnapshotImports++;mutableState.value=mutableState.value.copy(isImporting=true,error=null);requestGeneration
+  }
+  viewModelScope.launch{
+   val result=runCatching{
+    snapshotIoMutex.withLock{
+     if(synchronized(snapshotRequestLock){requestGeneration!=generation})false
+     else withContext(Dispatchers.IO){synchronized(nativeSessionLock){
+      if(synchronized(snapshotRequestLock){requestGeneration!=generation})false else openProjectSnapshot(json)
+     }}
+    }
+   }
+   if(result.isFailure)publishError(result.exceptionOrNull()?.message?:"Canonical snapshot import failed safely.")
+   val accepted=synchronized(snapshotRequestLock){
+    pendingSnapshotImports=(pendingSnapshotImports-1).coerceAtLeast(0)
+    mutableState.value=mutableState.value.copy(isImporting=pendingSnapshotImports>0)
+    requestGeneration==generation&&result.getOrDefault(false)
+   }
+   onResult(accepted)
+  }
+ }
  fun openProjectSnapshot(json:String):Boolean = synchronized(nativeSessionLock) {
   val snapshot=try{JSONObject(json)}catch(e:Exception){publishError(e.message?:"Invalid canonical snapshot JSON.");return@synchronized false}
   val pid=snapshot.optString("projectId").takeIf{it.isNotBlank()}
@@ -99,7 +170,15 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   refresh(pid)
   return mutableState.value.projectId==pid && mutableState.value.geometry!=null
  }
- fun closeAndReset(){requestGeneration++;synchronized(nativeSessionLock){cancelActiveGesture();if(handle!=0L)engine.destroySession(handle);handle=engine.createSession();levelId="";mutableState.value=NativeEditorState()}}
+ fun closeAndReset(){
+  synchronized(snapshotRequestLock){requestGeneration++}
+  synchronized(nativeSessionLock){
+   cancelActiveGesture();activeGestureId=null
+   if(handle!=0L)engine.destroySession(handle)
+   handle=engine.createSession();levelId=""
+   synchronized(snapshotRequestLock){mutableState.value=NativeEditorState(isImporting=pendingSnapshotImports>0,isExporting=pendingSnapshotExports>0)}
+  }
+ }
  fun createWall(sx:Double,sy:Double,ex:Double,ey:Double,thicknessMeters:Double=0.2,anchor:String="ОСЬ"):Boolean{
   if(levelId.isBlank()){publishError("Сначала создайте проект с активным уровнем.");return false}
   if(!listOf(sx,sy,ex,ey,thicknessMeters).all{it.isFinite()}){publishError("Координаты и толщина стены должны быть конечными числами.");return false}
@@ -109,8 +188,9 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   val offset=when(anchor.uppercase()){"НАРУЖ"->thicknessMeters/2.0;"ВНУТР"->-thicknessMeters/2.0;else->0.0}
   val nx=-(ey-sy)/length;val ny=(ex-sx)/length
   val ax=sx+nx*offset;val ay=sy+ny*offset;val bx=ex+nx*offset;val by=ey+ny*offset
+      val wallId="wall-${UUID.randomUUID()}"
   mutableState.value=mutableState.value.copy(error=null)
-  mutate("""{"type":"CreateWall","id":"wall-${UUID.randomUUID()}","levelId":"$levelId","startX":$ax,"startY":$ay,"endX":$bx,"endY":$by,"heightMeters":2.7,"thicknessMeters":$thicknessMeters}""")
+  mutate("""{"type":"CreateWall","autoJoin":true,"id":"$wallId","levelId":"$levelId","startX":$ax,"startY":$ay,"endX":$bx,"endY":$by,"heightMeters":2.7,"thicknessMeters":$thicknessMeters}""")
   return mutableState.value.error==null
  }
  fun createRoom(x:Double,y:Double,width:Double,depth:Double,thicknessMeters:Double=0.2,anchor:String="ОСЬ"):Boolean{
@@ -118,9 +198,25 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
   if(!listOf(x,y,width,depth,thicknessMeters).all{it.isFinite()}||width<0.05||depth<0.05||thicknessMeters<=0.01||thicknessMeters>5.0){publishError("Параметры комнаты недопустимы.");return false}
   val points=listOf(Vec2(x,y),Vec2(x+width,y),Vec2(x+width,y+depth),Vec2(x,y+depth),Vec2(x,y))
   val offset=when(anchor.uppercase()){"НАРУЖ"->thicknessMeters/2.0;"ВНУТР"->-thicknessMeters/2.0;else->0.0}
-  val walls=(0 until 4).map{idx->val a=points[idx];val b=points[idx+1];val len=hypot(b.x-a.x,b.y-a.y);val nx=-(b.y-a.y)/len;val ny=(b.x-a.x)/len;val ax=a.x+nx*offset;val ay=a.y+ny*offset;val bx=b.x+nx*offset;val by=b.y+ny*offset;"""{"type":"CreateWall","id":"wall-${UUID.randomUUID()}","levelId":"$levelId","startX":$ax,"startY":$ay,"endX":$bx,"endY":$by,"heightMeters":2.7,"thicknessMeters":$thicknessMeters}"""}.joinToString(",")
+  val wallIds=ArrayList<String>(4);val axisStarts=ArrayList<Vec2>(4);val axisEnds=ArrayList<Vec2>(4);val commands=ArrayList<String>(8)
+  for(idx in 0 until 4){
+   val a=points[idx];val b=points[idx+1];val len=hypot(b.x-a.x,b.y-a.y);val nx=-(b.y-a.y)/len;val ny=(b.x-a.x)/len
+   val start=Vec2(a.x+nx*offset,a.y+ny*offset);val end=Vec2(b.x+nx*offset,b.y+ny*offset);val id="wall-${UUID.randomUUID()}"
+   wallIds+=id;axisStarts+=start;axisEnds+=end
+   commands+="""{"type":"CreateWall","id":"$id","levelId":"$levelId","startX":${start.x},"startY":${start.y},"endX":${end.x},"endY":${end.y},"heightMeters":2.7,"thicknessMeters":$thicknessMeters}"""
+  }
+  // Axis-anchored room corners are durable endpoint joins in the same native Batch.
+  // Non-axis offsets intentionally remain unjoined until a dedicated room-anchor contract exists.
+  if(anchor.uppercase()=="ОСЬ"){
+   for(idx in 0 until 4){
+    val next=(idx+1)%4;val point=axisEnds[idx];val nextStart=axisStarts[next]
+    if(hypot(point.x-nextStart.x,point.y-nextStart.y)<=1e-9){
+     commands+="""{"type":"CreateWallJoin","id":"join-${UUID.randomUUID()}","wallA":"${wallIds[idx]}","endA":true,"wallB":"${wallIds[next]}","endB":false,"x":${point.x},"y":${point.y}}"""
+    }
+   }
+  }
   mutableState.value=mutableState.value.copy(error=null)
-  mutate("""{"type":"Batch","commands":[$walls]}""")
+  mutate("""{"type":"Batch","commands":[${commands.joinToString(",")}]}""")
   return mutableState.value.error==null
  }
  fun createOpening(kind:String,x:Double,y:Double,widthOverride:Double?=null,heightOverride:Double?=null,sillOverride:Double?=null):Boolean{
@@ -173,7 +269,8 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
  }
  fun selectElement(s:EditorSelection?){select(s)}
  private fun select(s:EditorSelection?){mutableState.value=mutableState.value.copy(selection=s)}
- fun moveWall(id:String,dx:Double,dy:Double){if(dx!=0.0||dy!=0.0)mutate("""{"type":"MoveWall","id":"$id","deltaX":$dx,"deltaY":$dy}""")}
+ fun moveWall(id:String,dx:Double,dy:Double):Boolean{if(!dx.isFinite()||!dy.isFinite()){publishError("Move delta must be finite.");return false};if(dx==0.0&&dy==0.0)return true;return mutateResult("""{"type":"MoveWall","id":"$id","deltaX":$dx,"deltaY":$dy}""")}
+ fun detachWall(id:String):Boolean=mutateResult("""{"type":"DetachWall","id":"$id"}""")
  fun moveElement(kind:EditorElementKind,id:String,dx:Double,dy:Double){
   if(!dx.isFinite()||!dy.isFinite()||(dx==0.0&&dy==0.0))return
   val g=mutableState.value.typedGeometry?:return
@@ -262,33 +359,51 @@ class NativeEditorViewModel internal constructor(private val engine:NativeEditor
    EditorElementKind.CATALOG->{val item=g.catalog.firstOrNull{it.id==selection.id}?:return;mutate("""{"type":"UpdateCatalogInstance","id":"${item.id}","x":${item.center.x},"y":${item.center.y},"widthMeters":${item.width*factor},"depthMeters":${item.depth*factor},"heightMeters":${item.height*factor}}""")}
   }
  }
- fun beginGesture():String?{if(activeGestureId!=null)return null;val id="gesture-"+UUID.randomUUID().toString();if(handle!=0L&&engine.beginGesture(handle,id)){activeGestureId=id;return id};return null}
- fun commitGesture(id:String){if(activeGestureId!=id)return;try{if(engine.commitGesture(handle,id))refresh(mutableState.value.projectId)else publishError("Native gesture commit failed.")}finally{activeGestureId=null}}
- fun cancelGesture(id:String){if(activeGestureId!=id)return;try{if(engine.cancelGesture(handle,id))refresh(mutableState.value.projectId)else publishError("Native gesture cancellation failed.")}finally{activeGestureId=null}}
- fun cancelActiveGesture(){activeGestureId?.let(::cancelGesture)}
+ fun beginGesture():String?=synchronized(nativeSessionLock){if(activeGestureId!=null)return@synchronized null;val id="gesture-"+UUID.randomUUID().toString();if(handle!=0L&&engine.beginGesture(handle,id)){activeGestureId=id;id}else null}
+ fun commitGesture(id:String):Boolean=synchronized(nativeSessionLock){
+  if(activeGestureId!=id)return@synchronized false
+  try{val committed=engine.commitGesture(handle,id);if(committed){activeGestureId=null;refresh(mutableState.value.projectId);true}else{publishError("Native gesture commit failed.");false}}
+  catch(e:Exception){publishError(e.message?:"Native gesture commit failed safely.");false}
+  catch(e:LinkageError){publishError(e.message?:"Native gesture commit linkage failed safely.");false}
+ }
+ fun cancelGesture(id:String):Boolean=synchronized(nativeSessionLock){
+  if(activeGestureId!=id)return@synchronized false
+  try{val cancelled=engine.cancelGesture(handle,id);if(cancelled){activeGestureId=null;refresh(mutableState.value.projectId);true}else{publishError("Native gesture cancellation failed.");false}}
+  catch(e:Exception){publishError(e.message?:"Native gesture cancellation failed safely.");false}
+  catch(e:LinkageError){publishError(e.message?:"Native gesture cancellation linkage failed safely.");false}
+ }
+ fun cancelActiveGesture():Boolean=activeGestureId?.let(::cancelGesture)?:true
  fun undo():Boolean=history("Undo");fun redo():Boolean=history("Redo")
- private fun history(t:String):Boolean{if(handle==0L)return false;mutableState.value=mutableState.value.copy(error=null);val r=engine.dispatch(handle,"""{"type":"$t"}""");if(isOk(r)){refresh(mutableState.value.projectId);return mutableState.value.error==null}else{publishError(errorFrom(r));return false}}
- private fun mutate(c:String){try{if(handle==0L){publishError("Native session is closed.");return};val r=engine.dispatch(handle,c);if(isOk(r))refresh(mutableState.value.projectId)else publishError(errorFrom(r))}catch(e:Exception){publishError(e.message?:"Native command failed safely.")}catch(e:LinkageError){publishError(e.message?:"Native engine linkage failed safely.")}}
+ private fun history(t:String):Boolean=synchronized(nativeSessionLock){if(handle==0L)return@synchronized false;mutableState.value=mutableState.value.copy(error=null);val r=engine.dispatch(handle,"""{"type":"$t"}""");if(isOk(r)){refresh(mutableState.value.projectId);mutableState.value.error==null}else{publishError(errorFrom(r));false}}
+ private fun mutate(c:String){mutateResult(c)}
+ private fun mutateResult(c:String):Boolean=synchronized(nativeSessionLock){try{if(handle==0L){publishError("Native session is closed.");return@synchronized false};mutableState.value=mutableState.value.copy(error=null);val r=engine.dispatch(handle,c);if(isOk(r)){refresh(mutableState.value.projectId);mutableState.value.error==null}else{publishError(errorFrom(r));false}}catch(e:Exception){publishError(e.message?:"Native command failed safely.");false}catch(e:LinkageError){publishError(e.message?:"Native command linkage failed safely.");false}}
  private fun refresh(projectId:String){try{
-  val g=engine.export(handle);val snap=engine.snapshot(handle);val h=engine.dispatch(handle,"""{"type":"HistoryState"}""")
+  val g=engine.export(handle);val topology=NativeTopologyGraph.decode(engine.topology(handle));check(g.revision==topology.revision){"Native render/topology revision mismatch: ${g.revision} vs ${topology.revision}."};val snap=engine.snapshot(handle);val h=engine.dispatch(handle,"""{"type":"HistoryState"}""")
   val info=mutableMapOf<String,OpeningRenderInfo>()
   val catalogInfo=mutableMapOf<String,CatalogRenderInfo>()
+  val wallLevelIds=mutableMapOf<String,String>()
   val elements=JSONObject(snap).optJSONArray("elements")?:JSONArray()
   for(i in 0 until elements.length()){
    val element=elements.optJSONObject(i)?:continue
    val id=element.optString("id")
    when(element.optString("kind")){
+    "wall"->{val wallLevel=element.optString("levelId");if(id.isNotBlank()&&wallLevel.isNotBlank())wallLevelIds[id]=wallLevel}
     "opening"->{val host=element.optString("hostWallId");val kind=element.optString("openingKind");if(id.isNotBlank()&&host.isNotBlank()&&kind.isNotBlank())info[id]=OpeningRenderInfo(kind,host)}
     "catalogInstance"->{val host=element.optString("hostWallId");val asset=element.optString("assetId");val category=element.optString("category");if(id.isNotBlank())catalogInfo[id]=CatalogRenderInfo(host,asset,category)}
    }
   }
   val history=JSONObject(h)
   val sel=mutableState.value.selection?.takeIf{when(it.kind){EditorElementKind.WALL->g.wallIds.contains(it.id);EditorElementKind.OPENING->g.openingIds.contains(it.id);EditorElementKind.CATALOG->g.catalogInstanceIds.contains(it.id)}}
-  mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info)
+  synchronized(snapshotRequestLock){
+   mutableState.value=NativeEditorState(g,GeometryMapper.map(g,info,catalogInfo,wallLevelIds),history.optBoolean("canUndo"),history.optBoolean("canRedo"),projectId=projectId,selection=sel,openingInfo=info,isImporting=pendingSnapshotImports>0,isExporting=pendingSnapshotExports>0,topology=topology,activeLevelId=levelId)
+  }
  }catch(e:Exception){publishError(e.message?:"BGR1 export failed.")}catch(e:LinkageError){publishError(e.message?:"Native geometry export linkage failed safely.")}}
  private fun isOk(s:String)=runCatching{JSONObject(s).optBoolean("ok")}.getOrDefault(false)
  private fun errorFrom(s:String)=runCatching{JSONObject(s).optString("error").takeIf{it.isNotBlank()}}.getOrNull()?:"Native command rejected."
  private fun publishError(s:String){mutableState.value=mutableState.value.copy(error=s)}
- fun close(){requestGeneration++;synchronized(nativeSessionLock){cancelActiveGesture();if(handle!=0L){engine.destroySession(handle);handle=0L}}}
+ fun close(){
+  synchronized(snapshotRequestLock){requestGeneration++}
+  synchronized(nativeSessionLock){cancelActiveGesture();activeGestureId=null;if(handle!=0L){engine.destroySession(handle);handle=0L}}
+ }
  override fun onCleared(){close();super.onCleared()}
 }
