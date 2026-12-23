@@ -131,12 +131,40 @@ interface AtomicStorage {
     fun delete(path:String)
 }
 data class SaveResult(val digest:String,val journalRotationWarning:String?=null)
-class ProjectRepository(internal val storage:AtomicStorage,private val writer:BimobArchiveWriter=BimobArchiveWriter(),private val reader:BimobArchiveReader=BimobArchiveReader(),private val journal:CrashRecoveryJournal?=null) {
+data class ProjectLoadResult(
+    val project:Project,
+    val recoveredFromJournal:Boolean=false,
+    val appliedJournalRecords:Long=0,
+    val journalTailCorrupt:Boolean=false,
+    val journalRotationWarning:String?=null
+)
+
+class ProjectRepository(
+    internal val storage:AtomicStorage,
+    private val writer:BimobArchiveWriter=BimobArchiveWriter(),
+    private val reader:BimobArchiveReader=BimobArchiveReader(),
+    private val journal:CrashRecoveryJournal?=null,
+    private val journalFactory:((String)->CrashRecoveryJournal)?=null
+) {
+    private fun journalFor(path:String):CrashRecoveryJournal? = journalFactory?.invoke(path) ?: journal
+
     fun save(path:String,project:Project):SaveResult {
         val caps=storage.capabilities
         require(caps.atomicReplace&&caps.durableFileSync&&caps.stagedReadbackVerification&&caps.directorySync){"Storage does not satisfy atomic-save durability requirements, including directory sync."}
+        val activeJournal=journalFor(path)
+        if(storage.exists(path)||(activeJournal?.exists()==true)) {
+            val current=loadDetailed(path).project
+            require(current.id==project.id){"Cannot replace an archive with a different project identity."}
+        }
+        val existingBytes=if(storage.exists(path))storage.read(path) else null
+        if(existingBytes!=null) {
+            val existingProject=reader.read(existingBytes)
+            require(existingProject.id==project.id){"Saved project identity differs from requested snapshot."}
+            activeJournal?.append(project.id.value,sha(existingBytes),project)
+        }
         val bytes=writer.write(project)
-        val staged=reader.read(bytes);require(staged==project){"Staged archive round-trip mismatch."}
+        val staged=reader.read(bytes)
+        require(staged==project){"Staged archive round-trip mismatch."}
         storage.writeAtomically(path,bytes)
         val readBack=storage.read(path)
         require(readBack.contentEquals(bytes)){"Project archive read-back bytes mismatch."}
@@ -144,9 +172,76 @@ class ProjectRepository(internal val storage:AtomicStorage,private val writer:Bi
         require(verified==project){"Project archive read-back model mismatch."}
         val digest=sha(bytes)
         var warning:String?=null
-        try{journal?.compact(project.id.value,digest,project.schemaVersion)}catch(e:Exception){warning=e.message?:e.javaClass.simpleName}
+        try{activeJournal?.compact(project.id.value,digest,project.schemaVersion)}catch(e:Exception){warning=e.message?:e.javaClass.simpleName}
         return SaveResult(digest,warning)
     }
-    fun load(path:String)=reader.read(storage.read(path))
-    fun recover(path:String,project:Project):Project? { val bytes=storage.read(path);val saved=reader.read(bytes);require(saved==project){"Recovery base project does not match saved file."};return journal?.recover(sha(bytes),saved) }
+
+    fun load(path:String):Project = loadDetailed(path).project
+
+    fun loadDetailed(path:String):ProjectLoadResult {
+        val activeJournal=journalFor(path)
+        if(!storage.exists(path)) {
+            val recovery=activeJournal?.recoverFromJournal()
+                ?: throw ArchiveFormatException("Project archive is missing and no complete journal snapshot can recover it.")
+            return restoreFromJournal(path,recovery,activeJournal)
+        }
+        val archiveBytes=storage.read(path)
+        val saved=try {
+            reader.read(archiveBytes)
+        } catch(e:UnsupportedSchemaException) {
+            throw e
+        } catch(e:PersistenceException) {
+            val recovery=activeJournal?.recoverFromJournal() ?: throw e
+            return restoreFromJournal(path,recovery,activeJournal)
+        }
+        val active=activeJournal?.inspect() ?: return ProjectLoadResult(saved)
+        if(active.projectId!=saved.id.value)throw IntegrityException("Journal project identity does not match the saved archive.")
+        if(active.schemaVersion!=saved.schemaVersion)throw IntegrityException("Journal schema version does not match the saved archive.")
+        val archiveDigest=sha(archiveBytes)
+        val pending=active.latestProject
+        if(active.baseDigest==archiveDigest) {
+            if(pending!=null&&pending!=saved) {
+                val recovery=CrashRecoveryJournal.Recovery(pending,active.lastSequence,active.corruptTail)
+                return restoreFromJournal(path,recovery,activeJournal)
+            }
+            if(pending!=null||active.corruptTail) {
+                val warning=compactSafely(activeJournal,saved,archiveDigest)
+                return ProjectLoadResult(saved,false,0,active.corruptTail,warning)
+            }
+            return ProjectLoadResult(saved)
+        }
+        if(pending!=null&&pending!=saved) {
+            throw IntegrityException("Journal base digest differs from the archive and its pending snapshot is not the committed archive.")
+        }
+        val warning=compactSafely(activeJournal,saved,archiveDigest)
+        return ProjectLoadResult(saved,false,0,active.corruptTail,warning)
+    }
+
+    private fun restoreFromJournal(path:String,recovery:CrashRecoveryJournal.Recovery,activeJournal:CrashRecoveryJournal?):ProjectLoadResult {
+        val project=recovery.project
+        val bytes=writer.write(project)
+        storage.writeAtomically(path,bytes)
+        val readBack=storage.read(path)
+        require(readBack.contentEquals(bytes)){"Recovered project archive read-back bytes mismatch."}
+        val verified=reader.read(readBack)
+        require(verified==project){"Recovered project archive model read-back mismatch."}
+        val warning=compactSafely(activeJournal,verified,sha(readBack))
+        return ProjectLoadResult(verified,true,recovery.appliedRecords,recovery.stoppedAtCorruptTail,warning)
+    }
+
+    private fun compactSafely(activeJournal:CrashRecoveryJournal?,project:Project,digest:String):String? {
+        return try {
+            activeJournal?.compact(project.id.value,digest,project.schemaVersion)
+            null
+        } catch(e:Exception) {
+            e.message?:e.javaClass.simpleName
+        }
+    }
+
+    fun recover(path:String,project:Project):Project? {
+        val bytes=storage.read(path)
+        val saved=reader.read(bytes)
+        require(saved==project){"Recovery base project does not match saved file."}
+        return journalFor(path)?.recover(sha(bytes),saved)
+    }
 }

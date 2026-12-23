@@ -34,6 +34,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.bimob.app.editor.NativeEditorViewModel
 import com.bimob.app.core.persistence.CanonicalProjectJson
 import com.bimob.app.core.persistence.ProjectRepository
+import com.bimob.app.core.persistence.CrashRecoveryJournal
 import com.bimob.app.core.persistence.BimobArchiveWriter
 import com.bimob.app.core.persistence.BimobArchiveReader
 import com.bimob.app.core.model.ModelId
@@ -58,7 +59,7 @@ class MainActivity:ComponentActivity(){
  private val prefs by lazy{getSharedPreferences("bimob_native_projects",MODE_PRIVATE)}
  private val dir by lazy{File(filesDir,"native_projects").apply{mkdirs()}}
  private val projectStorage by lazy{PrivateFileAtomicStorage(dir)}
- private val projectRepository by lazy{ProjectRepository(projectStorage)}
+ private val projectRepository by lazy{ProjectRepository(projectStorage,journalFactory={archivePath->CrashRecoveryJournal(projectStorage,"$archivePath.journal")})}
  private val projectPersistenceCoordinator by lazy{ProjectPersistenceCoordinator()}
  private var pendingNasBytes=ByteArray(0)
  private var pendingName="Импортированный проект"
@@ -186,7 +187,7 @@ class MainActivity:ComponentActivity(){
   }
  }
  private fun loadSavedProject(projectId:String,done:(String,String,String)->Unit){lifecycleScope.launch{
-  val result=projectPersistenceCoordinator.withExclusiveOperation{runCatching{withContext(Dispatchers.IO){val file=File(dir,projectFileName(projectId));require(file.isFile){ "Файл NAS-проекта не найден." };val project=projectRepository.load(file.name);require(project.id.value==projectId&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "NAS project identity or structure is invalid." };Log.d("NGPS_LOAD",JSONObject().put("phase","archive_verified").put("projectId",project.id.value).put("archive",file.name).put("levels",project.levels.size).put("elements",project.elements.size).put("joins",project.joins.size).toString());Triple(CanonicalProjectJson.encode(project).toString(Charsets.UTF_8),project.id.value,project.name)}}}
+  val result=projectPersistenceCoordinator.withExclusiveOperation{runCatching{withContext(Dispatchers.IO){val file=File(dir,projectFileName(projectId));require(file.isFile){ "Файл NAS-проекта не найден." };val loadResult=projectRepository.loadDetailed(file.name);val project=loadResult.project;require(project.id.value==projectId&&project.name.isNotBlank()&&project.levels.isNotEmpty()){ "NAS project identity or structure is invalid." };Log.d("NGPS_LOAD",JSONObject().put("phase","archive_verified").put("projectId",project.id.value).put("archive",file.name).put("levels",project.levels.size).put("elements",project.elements.size).put("joins",project.joins.size).put("recoveredFromJournal",loadResult.recoveredFromJournal).put("appliedJournalRecords",loadResult.appliedJournalRecords).put("journalTailCorrupt",loadResult.journalTailCorrupt).put("journalRotationWarning",loadResult.journalRotationWarning).toString());Triple(CanonicalProjectJson.encode(project).toString(Charsets.UTF_8),project.id.value,project.name)}}}
   result.onSuccess{done(it.first,it.second,it.third)}.onFailure{toast(it.message?: "Не удалось открыть проект")}
  }}
  private fun deleteSavedProject(projectId:String,onRefresh:()->Unit){
@@ -196,8 +197,11 @@ class MainActivity:ComponentActivity(){
     val path=projectFileName(projectId)
     val file=File(dir,path)
     require(file.isFile){ "NAS project file does not exist." }
-    val stored=projectRepository.load(path)
+    val stored=projectRepository.loadDetailed(path).project
     require(stored.id.value==projectId){ "Project ID does not match the archive identity." }
+    val journalPath="$path.journal"
+    if(projectStorage.exists(journalPath))projectStorage.delete(journalPath)
+    check(!projectStorage.exists(journalPath)){ "Project recovery journal was not deleted." }
     check(NasProjectFileIdentity.deleteProjectFile(dir,projectId)){ "Project archive was not deleted." }
     check(!file.exists()){ "Project archive still exists after deletion." }
     val editor=prefs.edit().remove(projectIndexKey(projectId))

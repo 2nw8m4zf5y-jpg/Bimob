@@ -292,4 +292,107 @@ class PersistenceTest {
         root.deleteRecursively()
     }
 
+    @Test fun repositoryAutomaticallyRecoversInterruptedSaveAfterProcessRestart() {
+        val dir=File(System.getProperty("java.io.tmpdir"),"bimob-journal-replay-"+System.nanoTime())
+        val real=JvmAtomicStorage(dir)
+        val journalPath:(String)->String={ "$it.journal" }
+        val repository=ProjectRepository(real,journalFactory={path->CrashRecoveryJournal(real,journalPath(path))})
+        val base=fixture()
+        repository.save("project.nas",base)
+        val changed=base.copy(name="Committed by recovery",levels=base.levels.map{it.copy(heightMeters=3.5)})
+        val failing=object:AtomicStorage {
+            override val capabilities=real.capabilities
+            override fun read(path:String)=real.read(path)
+            override fun appendDurably(path:String,bytes:ByteArray)=real.appendDurably(path,bytes)
+            override fun exists(path:String)=real.exists(path)
+            override fun delete(path:String)=real.delete(path)
+            override fun writeAtomically(path:String,bytes:ByteArray) {
+                if(path=="project.nas")throw IllegalStateException("Injected process death after journal append")
+                real.writeAtomically(path,bytes)
+            }
+        }
+        try {
+            ProjectRepository(failing,journalFactory={path->CrashRecoveryJournal(failing,journalPath(path))}).save("project.nas",changed)
+            fail("Injected crash boundary must interrupt the archive write.")
+        } catch(e:IllegalStateException) {
+            assertEquals("Injected process death after journal append",e.message)
+        }
+        val restarted=ProjectRepository(real,journalFactory={path->CrashRecoveryJournal(real,journalPath(path))})
+        val loaded=restarted.loadDetailed("project.nas")
+        assertEquals(changed,loaded.project)
+        assertTrue(loaded.recoveredFromJournal)
+        assertEquals(1L,loaded.appliedJournalRecords)
+        assertFalse(loaded.journalTailCorrupt)
+        assertEquals(changed,BimobArchiveReader().read(real.read("project.nas")))
+        dir.deleteRecursively()
+    }
+
+    @Test fun repositoryRecoversMissingArchiveFromCompleteJournalSnapshot() {
+        val dir=File(System.getProperty("java.io.tmpdir"),"bimob-journal-missing-"+System.nanoTime())
+        val storage=JvmAtomicStorage(dir)
+        val repo=ProjectRepository(storage,journalFactory={path->CrashRecoveryJournal(storage,"$path.journal")})
+        val base=fixture()
+        val saved=repo.save("project.nas",base)
+        val changed=base.copy(name="Recovered without archive")
+        CrashRecoveryJournal(storage,"project.nas.journal").append(base.id.value,saved.digest,changed)
+        storage.delete("project.nas")
+        val recovered=repo.loadDetailed("project.nas")
+        assertEquals(changed,recovered.project)
+        assertTrue(recovered.recoveredFromJournal)
+        dir.deleteRecursively()
+    }
+
+    @Test fun repositoryRecoversCorruptArchiveFromCompleteJournalSnapshot() {
+        val dir=File(System.getProperty("java.io.tmpdir"),"bimob-journal-corrupt-"+System.nanoTime())
+        val storage=JvmAtomicStorage(dir)
+        val repo=ProjectRepository(storage,journalFactory={path->CrashRecoveryJournal(storage,"$path.journal")})
+        val base=fixture()
+        val saved=repo.save("project.nas",base)
+        val changed=base.copy(name="Recovered corrupt archive")
+        CrashRecoveryJournal(storage,"project.nas.journal").append(base.id.value,saved.digest,changed)
+        storage.writeAtomically("project.nas","corrupt".toByteArray())
+        val recovered=repo.loadDetailed("project.nas")
+        assertEquals(changed,recovered.project)
+        assertTrue(recovered.recoveredFromJournal)
+        dir.deleteRecursively()
+    }
+
+    @Test fun repositoryRejectsDivergentJournalWhenBaseDigestIsStale() {
+        val dir=File(System.getProperty("java.io.tmpdir"),"bimob-journal-stale-"+System.nanoTime())
+        val storage=JvmAtomicStorage(dir)
+        val repo=ProjectRepository(storage,journalFactory={path->CrashRecoveryJournal(storage,"$path.journal")})
+        val base=fixture()
+        val saved=repo.save("project.nas",base)
+        val pending=base.copy(name="Divergent pending")
+        CrashRecoveryJournal(storage,"project.nas.journal").append(base.id.value,saved.digest,pending)
+        val externallyCommitted=base.copy(name="Different committed archive")
+        storage.writeAtomically("project.nas",BimobArchiveWriter().write(externallyCommitted))
+        try {
+            repo.load("project.nas")
+            fail("A stale journal with a divergent pending snapshot must fail closed.")
+        } catch(e:IntegrityException) {
+            assertTrue(e.message!!.contains("pending snapshot"))
+        }
+        dir.deleteRecursively()
+    }
+
+    @Test fun repositoryRecoversLastCompleteSnapshotAndReportsCorruptJournalTail() {
+        val dir=File(System.getProperty("java.io.tmpdir"),"bimob-journal-tail-repo-"+System.nanoTime())
+        val storage=JvmAtomicStorage(dir)
+        val repo=ProjectRepository(storage,journalFactory={path->CrashRecoveryJournal(storage,"$path.journal")})
+        val base=fixture()
+        val saved=repo.save("project.nas",base)
+        val changed=base.copy(name="Last complete journal record")
+        val journal=CrashRecoveryJournal(storage,"project.nas.journal")
+        journal.append(base.id.value,saved.digest,changed)
+        storage.appendDurably("project.nas.journal",byteArrayOf(0x01,0x02,0x03))
+        val loaded=repo.loadDetailed("project.nas")
+        assertEquals(changed,loaded.project)
+        assertTrue(loaded.recoveredFromJournal)
+        assertTrue(loaded.journalTailCorrupt)
+        assertFalse(CrashRecoveryJournal(storage,"project.nas.journal").inspect()!!.corruptTail)
+        dir.deleteRecursively()
+    }
+
+
 }
