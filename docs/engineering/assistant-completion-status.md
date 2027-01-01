@@ -1317,3 +1317,12 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - A–Z state remains unchanged. This NCGS work supplies direct GitHub connector evidence only; it does not satisfy the plugin-specific fresh-session acceptance for F03/F04/F06/F07/F12 or G05/G06/G07/G08/G09/G12/G14/G15. Those items remain IMPLEMENTED_NOT_VERIFIED and are not promoted to DONE.
 - No A–Z aggregate count changed. No product Function ID was inferred because the work is contract governance and no canonical product roadmap artifact was located in the live target sources. Roadmap alignment remains NOT VERIFIED.
 - NCGS workstream remains IN PROGRESS / NOT ACCEPTED: Independent Auditor retest and Owner decisions remain separate gates; no normative contract, main branch, or merge was changed.
+
+
+### NCGS contract-governance evidence update 003 — 2027-01-01
+
+- Final synchronized NCGS repository heads at this checkpoint: Documents branch engineering/ncgs-level2-audit065-remediation-20261231 HEAD 04a82e65c9df42597a50835ae05e063c1aa00611; NCVES evidence branch engineering/ncgs-level2-audit065-continuation-20261231 HEAD ac44ef8d35de3f703b41892fe048d5621826d724.
+- Current Engineering code/validation SHA remains 0c20682e3c871078f1d8a30359c8bb4fa2dc2513. CI Run #102 / job 164378059860 SUCCESS; 50 unittest methods passed; seven core schemas valid; all 12 date/date-time fields asserted using FormatChecker; expected inventory 5/5 with scope PARTIAL; registry preview 758/758 with zero mismatches.
+- Current Engineering branch has no PR. PR #18 is a separate OPEN/DRAFT/UNMERGED Researcher candidate branch at SHA 90f59b5c32bd91c0be9d9affc705083af056160e. No main write or merge occurred.
+- A–Z completion statuses and aggregate totals remain unchanged. The direct GitHub connector evidence does not satisfy plugin-specific fresh-session acceptance for F03/F04/F06/F07/F12 or G05/G06/G07/G08/G09/G12/G14/G15; these remain IMPLEMENTED_NOT_VERIFIED.
+- NCGS work remains IN PROGRESS / NOT ACCEPTED. Independent Auditor retest and Owner decisions remain separate gates; no normative acceptance is claimed.
