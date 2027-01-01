@@ -1370,3 +1370,11 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - NCVES evidence mirror branch: 17e77000e3f774b16eafd6cacb7f35e37613a6ae.
 - EDIT NCGS v1.3 and owner decision/evidence/checkpoint records now cite Owner record 106; key EDIT/index/evidence blob SHAs match between Documents and NCVES.
 - Bimob is NAGAPLAS and in NCGS inventory scope. Full all-branch recursive inventory remains incomplete; EDIT-009 IN PROGRESS; index PARTIAL; OD-007 NOT APPROVED. No normative changes or main/merge operations.
+
+
+### NCGS contract-governance evidence update 009 — 2027-01-01
+
+- Final Documents NCGS Engineering branch head after EVD-127 path correction: 5e518654aa0cee5d53bf5ae7ec2b3173316cc1ed.
+- Final NCVES evidence mirror branch head after matching correction: 1c43dd4503d1f0c92f503a5c030ac5852b5886c9.
+- EVD-127 now points to the exact EAX path `conversation-archive/messages/conv-20261224-ncgs-pilot-001/000000000106-EAX-NCGS-LEVEL2-OWNER-106.json`, blob 56e4ef6dcd23495c1772a91a3e2177eb1378a99f. All six scope/continuity files and the corrected evidence register were read back; Documents/NCVES blob SHAs match.
+- EDIT-009 remains IN PROGRESS because all 40 Bimob branch trees have not yet been recursively inspected. No individual candidate contract is approved; index remains PARTIAL; OD-007 NOT APPROVED.
