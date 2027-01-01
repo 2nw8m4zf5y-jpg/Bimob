@@ -1334,3 +1334,11 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Latest numbered NCGS checkpoint: NCGS_AUD_065_ENGINEERING_CONTINUATION_CHECKPOINT_019_20270101.md. Current verified code SHA remains 0c20682e3c871078f1d8a30359c8bb4fa2dc2513; CI run #102 / job 164378059860 SUCCESS / 50 tests.
 - A–Z item states and aggregate totals remain unchanged. No A–Z item is newly promoted to DONE. Plugin-specific fresh-session acceptance for F03/F04/F06/F07/F12 and G05/G06/G07/G08/G09/G12/G14/G15 remains unverified.
 - No main write, merge, or product roadmap/function mapping was introduced. NCGS remains IN PROGRESS / NOT ACCEPTED pending Owner and Independent Auditor gates.
+
+
+### NCGS contract-governance evidence update 005 — 2027-01-01
+
+- Final synchronized NCGS repository heads after evidence-register provenance correction: Documents branch engineering/ncgs-level2-audit065-remediation-20261231 HEAD c0946120fdab88c92dece9a390b91292dbf1acc5; NCVES evidence branch engineering/ncgs-level2-audit065-continuation-20261231 HEAD 22297080b9b2ac52918c9d93d307ced79d4e114a.
+- Documents/NCVES evidence-register blob SHA matches exactly: 2e70ccabae1fe7230f1ff678f28e27acf9b2b39b. EVD-123 continuity-index and EVD-126 checkpoint blob references are resolved; no SHA_PENDING placeholders remain.
+- Latest NCGS checkpoint: 019. Current code SHA 0c20682e3c871078f1d8a30359c8bb4fa2dc2513; CI run #102 / job 164378059860 SUCCESS / 50 tests.
+- A–Z item states and aggregate totals remain unchanged. No A–Z item is newly promoted to DONE. NCGS remains IN PROGRESS / NOT ACCEPTED pending Owner and Independent Auditor gates. No main write or merge occurred.
