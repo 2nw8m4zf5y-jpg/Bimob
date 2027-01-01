@@ -1361,3 +1361,12 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - EDIT NCGS version 1.3 and the continuity index/evidence register were read back and synchronized by identical Git blob SHAs in Documents and NCVES. Latest checkpoint 021; inventory scan addendum 003 is synchronized.
 - Owner scope clarification is recorded as ENG-NCGS-OD-008. The Bimob repository is NAGAPLAS and is in NCGS scope. This does not classify or approve individual artifacts.
 - Full recursive inventory of 40 branches is still incomplete; EDIT-009 IN PROGRESS; index PARTIAL; OD-007 NOT APPROVED. No main/merge/normative changes.
+
+
+### NCGS contract-governance evidence update 008 — 2027-01-01
+
+- Correct Owner scope source: EAX Owner record 106, blob 56e4ef6dcd23495c1772a91a3e2177eb1378a99f, archive commit 7c68b8df54036c0a661e9e0b278023266f9fcd82. Earlier reference to Owner record 103 was incorrect and is corrected in Documents/NCVES.
+- Documents NCGS Engineering branch: 8fe7932ab6ebfd69e995fab3dc31974ebfd94367.
+- NCVES evidence mirror branch: 17e77000e3f774b16eafd6cacb7f35e37613a6ae.
+- EDIT NCGS v1.3 and owner decision/evidence/checkpoint records now cite Owner record 106; key EDIT/index/evidence blob SHAs match between Documents and NCVES.
+- Bimob is NAGAPLAS and in NCGS inventory scope. Full all-branch recursive inventory remains incomplete; EDIT-009 IN PROGRESS; index PARTIAL; OD-007 NOT APPROVED. No normative changes or main/merge operations.
