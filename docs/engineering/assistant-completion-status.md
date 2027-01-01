@@ -1308,3 +1308,12 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Existing R/S/T/U/V/W/X/Y completion states and aggregate totals are unchanged. No A–Z item is newly promoted to DONE by this NCGS work.
 - NCGS-specific status is preserved in Documents/NCVES EDIT NCGS, remediation register, evidence register, test register, response register and continuation checkpoint 014. Independent Auditor acceptance, Owner acceptance, global repository scope, F-006/F-008/F-010 canonical-row restoration, F-049 adjudication, and historical allocation chronology remain separate open gates.
 - Roadmap alignment: no canonical product roadmap artifact was located in the live Documents working branch or Bimob main tree. Because this task is contract governance rather than product feature selection, no product roadmap item is inferred or assigned. Roadmap alignment remains NOT VERIFIED; do not invent a Function ID.
+
+
+### NCGS contract-governance evidence update 002 — 2027-01-01
+
+- Current NCGS Engineering code/validation SHA: 0c20682e3c871078f1d8a30359c8bb4fa2dc2513. CI Run #102 / job 164378059860 SUCCESS; 50 unittest methods passed; seven core schemas valid; all 12 date/date-time fields asserted with FormatChecker using valid and invalid samples; expected inventory 5/5 with scope PARTIAL; registry preview 758/758 with zero mismatches.
+- Current synchronized repository heads: Documents branch engineering/ncgs-level2-audit065-remediation-20261231 at bb828c2c0424e5a24482be119eeea3a2648fa119; NCVES evidence branch engineering/ncgs-level2-audit065-continuation-20261231 at 9cb43b8778325ece7c56d7ce05549874cc7fe947.
+- A–Z state remains unchanged. This NCGS work supplies direct GitHub connector evidence only; it does not satisfy the plugin-specific fresh-session acceptance for F03/F04/F06/F07/F12 or G05/G06/G07/G08/G09/G12/G14/G15. Those items remain IMPLEMENTED_NOT_VERIFIED and are not promoted to DONE.
+- No A–Z aggregate count changed. No product Function ID was inferred because the work is contract governance and no canonical product roadmap artifact was located in the live target sources. Roadmap alignment remains NOT VERIFIED.
+- NCGS workstream remains IN PROGRESS / NOT ACCEPTED: Independent Auditor retest and Owner decisions remain separate gates; no normative contract, main branch, or merge was changed.
