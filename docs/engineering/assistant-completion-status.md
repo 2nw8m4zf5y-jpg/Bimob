@@ -1326,3 +1326,11 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Current Engineering branch has no PR. PR #18 is a separate OPEN/DRAFT/UNMERGED Researcher candidate branch at SHA 90f59b5c32bd91c0be9d9affc705083af056160e. No main write or merge occurred.
 - A–Z completion statuses and aggregate totals remain unchanged. The direct GitHub connector evidence does not satisfy plugin-specific fresh-session acceptance for F03/F04/F06/F07/F12 or G05/G06/G07/G08/G09/G12/G14/G15; these remain IMPLEMENTED_NOT_VERIFIED.
 - NCGS work remains IN PROGRESS / NOT ACCEPTED. Independent Auditor retest and Owner decisions remain separate gates; no normative acceptance is claimed.
+
+
+### NCGS contract-governance evidence update 004 — 2027-01-01
+
+- Final NCGS repository heads after the latest continuity/checkpoint synchronization: Documents branch engineering/ncgs-level2-audit065-remediation-20261231 HEAD 77d1605331a8982364423896294de181bfbb04e8; NCVES evidence branch engineering/ncgs-level2-audit065-continuation-20261231 HEAD 39e4e88ef543796ff826bd8c2e70fdf403a7635e.
+- Latest numbered NCGS checkpoint: NCGS_AUD_065_ENGINEERING_CONTINUATION_CHECKPOINT_019_20270101.md. Current verified code SHA remains 0c20682e3c871078f1d8a30359c8bb4fa2dc2513; CI run #102 / job 164378059860 SUCCESS / 50 tests.
+- A–Z item states and aggregate totals remain unchanged. No A–Z item is newly promoted to DONE. Plugin-specific fresh-session acceptance for F03/F04/F06/F07/F12 and G05/G06/G07/G08/G09/G12/G14/G15 remains unverified.
+- No main write, merge, or product roadmap/function mapping was introduced. NCGS remains IN PROGRESS / NOT ACCEPTED pending Owner and Independent Auditor gates.
