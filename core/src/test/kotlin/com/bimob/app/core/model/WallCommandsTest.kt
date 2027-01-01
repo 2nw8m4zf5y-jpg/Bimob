@@ -31,4 +31,5 @@ class WallCommandsTest {
         assertEquals(.2, session.snapshot().walls.single().thicknessMeters, .0)
         assertEquals(1L, session.snapshot().revisionNumber)
     }
+
 }

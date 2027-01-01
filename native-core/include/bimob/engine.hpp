@@ -86,7 +86,11 @@ Mutation moveLevel(ModelId id, Meters elevation);
 Mutation resizeLevel(ModelId id, Meters height);
 Mutation deleteLevel(ModelId id);
 Mutation createWall(Wall value);
+/** Native-authoritative creation that persists endpoint and T-interior attachments atomically. */
+Mutation createWallAutoJoin(Wall value);
+Mutation createWallJoin(WallJoin value);
 Mutation moveWall(ModelId id, Point2 delta);
+Mutation detachWall(ModelId id);
 Mutation moveWallEndpoint(ModelId id, bool movedStart, Point2 joint);
 Mutation resizeWall(ModelId id, Meters length);
 Mutation setWallHeight(ModelId id, Meters height);

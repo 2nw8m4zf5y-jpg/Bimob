@@ -123,13 +123,6 @@ class CompositeCommand(
     override fun stage(before: Project, context: TransactionContext): Project = batch.stage(before, context)
 }
 
-data class ModelRevision(
-    val number: Long,
-    val project: Project,
-    val dependencyGraph: DependencyGraph = DependencyGraph.empty(),
-    val derivedValues: Map<DependencyNodeKey, DerivedValue> = emptyMap()
-)
-
 enum class CommandFailureCode {
     STALE_REVISION, CANCELLED, VALIDATION_FAILED, COMMAND_FAILED, DEPENDENCY_REJECTED, EVALUATION_FAILED, ENGINE_LIMIT_EXCEEDED,
     HISTORY_EMPTY, REVISION_OVERFLOW, EVENT_QUEUE_FULL

@@ -97,6 +97,7 @@ object CanonicalProjectJson {
         "materials" to JA(p.materials.sortedBy{it.id.value}.map{jo("id" to js(it.id.value),"name" to js(it.name),"category" to js(it.category),"densityKgPerCubicMeter" to (it.densityKgPerCubicMeter?.let(Json::d)?:JNull),"thermalConductivityWPerMeterKelvin" to (it.thermalConductivityWPerMeterKelvin?.let(Json::d)?:JNull),"costPerUnit" to (it.costPerUnit?.let(Json::d)?:JNull),"costUnit" to nullable(it.costUnit))}),
         "types" to JA(p.types.sortedBy{it.id.value}.map{jo("id" to js(it.id.value),"name" to js(it.name),"category" to js(it.category.name),"parameters" to parameters(it.parameters))}),
         "joins" to JA(p.joins.sortedBy{it.id.value}.map{jo("id" to js(it.id.value),"wallA" to js(it.wallA.value),"endA" to JB(it.endA),"wallB" to js(it.wallB.value),"endB" to JB(it.endB),"point" to point(it.point))}),
+        "detachedWallEndpoints" to JA(p.detachedWallEndpoints.sortedWith(compareBy<WallEndpointDetach>{it.wallId.value}.thenBy{it.atEnd}).map{jo("wallId" to js(it.wallId.value),"atEnd" to JB(it.atEnd))}),
         "elements" to JA(p.elements.sortedBy{it.id.value}.map{e->when(e){
             is WallElement->jo("kind" to js("wall"),"id" to js(e.id.value),"typeId" to id(e.typeId),"levelId" to id(e.levelId),
                 "axis" to jo("start" to point(e.axis.start),"end" to point(e.axis.end)),
@@ -124,6 +125,7 @@ object CanonicalProjectJson {
             else->error("Unsupported element kind: $kind")
         }}
         val joins=o.opt("joins").let { if(it==JNull) emptyList() else it.array().a.map{j->val x=j.obj();WallJoin(modelId(x.req("id")),modelId(x.req("wallA")),x.req("endA").bool(),modelId(x.req("wallB")),x.req("endB").bool(),readPoint(x.req("point")))} }
-        return Project(modelId(o.req("projectId")),o.req("name").text(),o.req("schemaVersion").long().toInt(),Site(modelId(s.req("id")),s.req("name").text()),buildings,levels,elements,materials,types,joins)
+        val detached=o.opt("detachedWallEndpoints").let{if(it==JNull)emptyList() else it.array().a.map{v->val x=v.obj();WallEndpointDetach(modelId(x.req("wallId")),x.req("atEnd").bool())}}
+        return Project(modelId(o.req("projectId")),o.req("name").text(),o.req("schemaVersion").long().toInt(),Site(modelId(s.req("id")),s.req("name").text()),buildings,levels,elements,materials,types,joins,detached)
     }
 }

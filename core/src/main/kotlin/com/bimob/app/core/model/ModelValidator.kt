@@ -1,6 +1,24 @@
 package com.bimob.app.core.model
 
 import kotlin.math.abs
+import kotlin.math.hypot
+
+private const val PERSISTENT_JOIN_POINT_TOLERANCE_METERS = 1e-6
+
+private fun pointOnFiniteAxis(point: Point2, axis: WallAxis): Boolean {
+    val dx = axis.end.xMeters - axis.start.xMeters
+    val dy = axis.end.yMeters - axis.start.yMeters
+    val length = hypot(dx, dy)
+    if (!point.xMeters.isFinite() || !point.yMeters.isFinite() || !length.isFinite() || length <= 0.0) return false
+    val ux = dx / length
+    val uy = dy / length
+    val along = (point.xMeters - axis.start.xMeters) * ux + (point.yMeters - axis.start.yMeters) * uy
+    if (!along.isFinite()) return false
+    val t = (along / length).coerceIn(0.0, 1.0)
+    val projectedX = axis.start.xMeters + t * dx
+    val projectedY = axis.start.yMeters + t * dy
+    return hypot(point.xMeters - projectedX, point.yMeters - projectedY) <= PERSISTENT_JOIN_POINT_TOLERANCE_METERS
+}
 
 enum class ValidationSeverity { ERROR, WARNING }
 
@@ -59,12 +77,29 @@ object ModelValidator {
         val materialIds = project.materials.map { it.id }.toSet()
         val elementIds = project.elements.map { it.id }.toSet()
 
-        val wallIds = project.elements.filterIsInstance<WallElement>().map { it.id }.toSet()
+        val wallsById = project.elements.filterIsInstance<WallElement>().associateBy { it.id }
+        val wallIds = wallsById.keys
+        val detachedKeys=mutableSetOf<Pair<ModelId,Boolean>>()
+        project.detachedWallEndpoints.forEach { detached ->
+            if(detached.wallId !in wallIds) error("wall.endpoint.detach.wall_missing","Detached endpoint references a missing wall.",detached.wallId)
+            if(!detachedKeys.add(detached.wallId to detached.atEnd)) error("wall.endpoint.detach.duplicate","Detached endpoint marker must be unique.",detached.wallId)
+        }
+
         project.joins.forEach { join ->
             if (join.wallA !in wallIds) error("wall.join.wall_a.missing", "Join references wall A that does not exist.", join.id)
             if (join.wallB !in wallIds) error("wall.join.wall_b.missing", "Join references wall B that does not exist.", join.id)
             if (join.wallA == join.wallB) error("wall.join.self", "A wall join must connect distinct walls.", join.id)
-            if (!join.point.xMeters.isFinite() || !join.point.yMeters.isFinite()) error("wall.join.point.invalid", "Join point must be finite.", join.id)
+            val wallA = wallsById[join.wallA]
+            val wallB = wallsById[join.wallB]
+            if (wallA != null && wallB != null && wallA.levelId != wallB.levelId) {
+                error("wall.join.level.mismatch", "Wall joins cannot connect walls on different levels.", join.id)
+            }
+            if (!join.point.xMeters.isFinite() || !join.point.yMeters.isFinite()) {
+                error("wall.join.point.invalid", "Join point must be finite.", join.id)
+            } else if (wallA != null && wallB != null &&
+                (!pointOnFiniteAxis(join.point, wallA.axis) || !pointOnFiniteAxis(join.point, wallB.axis))) {
+                error("wall.join.point.off_axis", "Persistent join point must lie on both finite wall axes.", join.id)
+            }
         }
 
         project.elements.forEach { element ->

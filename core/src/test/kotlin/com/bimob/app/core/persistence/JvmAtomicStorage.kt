@@ -1,15 +1,16 @@
 package com.bimob.app.core.persistence
 
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 
-/** Test-only JVM adapter exercising fsync + same-filesystem atomic rename. */
+/** Test-only JVM adapter exercising file + directory fsync and same-filesystem atomic rename. */
 class JvmAtomicStorage(private val root:File):AtomicStorage {
-    override val capabilities=AtomicStorageCapabilities(atomicReplace=true,durableFileSync=true,stagedReadbackVerification=true,directorySync=false)
+    override val capabilities=AtomicStorageCapabilities(atomicReplace=true,durableFileSync=true,stagedReadbackVerification=true,directorySync=true)
     init { root.mkdirs() }
     private fun resolve(path:String):File {
         require(!path.startsWith("/")&&!path.split('/').any{it==".."||it=="."})
@@ -29,6 +30,7 @@ class JvmAtomicStorage(private val root:File):AtomicStorage {
         catch(e:Exception){temp.delete();throw IllegalStateException("Temporary write/fsync/verify failed.",e)}
         try{Files.move(temp.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)}
         catch(e:Exception){temp.delete();throw IllegalStateException("Atomic replacement failed; old destination must remain.",e)}
-        try{FileInputStream(target.parentFile).use{it.fd.sync()}}catch(_:Exception){/* JVM/platform may not expose directory fsync */}
+        try{FileChannel.open(target.parentFile.toPath(),StandardOpenOption.READ).use{it.force(true)}}
+        catch(e:Exception){throw IllegalStateException("Directory fsync failed after atomic replacement.",e)}
     }
 }

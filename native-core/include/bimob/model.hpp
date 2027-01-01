@@ -15,6 +15,7 @@ struct WallAxis final { Point2 start; Point2 end; [[nodiscard]] Meters length() 
 struct Level final { ModelId id; std::string name; Meters elevation; Meters height; friend bool operator==(const Level&, const Level&) = default; };
 struct Wall final { ModelId id; WallAxis axis; Meters height; Meters thickness; ModelId levelId; [[nodiscard]] bool valid() const noexcept; friend bool operator==(const Wall&, const Wall&) = default; };
 struct WallJoin final { ModelId id; ModelId wallA; bool endA{}; ModelId wallB; bool endB{}; Point2 joint; friend bool operator==(const WallJoin&, const WallJoin&) = default; };
+struct DetachedWallEndpoint final { ModelId wallId; bool atEnd{}; friend bool operator==(const DetachedWallEndpoint&, const DetachedWallEndpoint&) = default; };
 enum class OpeningKind : std::uint8_t { Door, Window, Generic };
 struct Opening final { ModelId id; ModelId hostWallId; OpeningKind kind{OpeningKind::Generic}; Meters offsetAlongWall; Meters width; Meters height; Meters sillHeight; friend bool operator==(const Opening&, const Opening&) = default; };
 enum class ScalingMode : std::uint8_t { FreeStretch, Uniform, Presets };
@@ -44,8 +45,8 @@ public:
  void clear(){detach();storage_->clear();}
  friend bool operator==(const CowVector&a,const CowVector&b){return *a.storage_==*b.storage_;}
 };
-struct Project final { ModelId id; std::string name; CowVector<Wall> walls; CowVector<Level> levels; CowVector<WallJoin> joins; CowVector<Opening> openings; CowVector<CatalogInstance> catalogInstances; };
-enum class ValidationCode : std::uint8_t { InvalidProjectId, EmptyProjectName, InvalidWallId, DuplicateWallId, NonFiniteCoordinate, ZeroLengthWall, InvalidWallHeight, InvalidWallThickness, InvalidLevel, DuplicateLevelId, UnknownWallLevel, InvalidOpening, DuplicateOpeningId, OpeningOutOfBounds, InvalidCatalogInstance, DuplicateCatalogInstanceId, UnknownCatalogLevel, UnknownCatalogHost, InvalidWallJoin, DuplicateWallJoinId };
+struct Project final { ModelId id; std::string name; CowVector<Wall> walls; CowVector<Level> levels; CowVector<WallJoin> joins; CowVector<Opening> openings; CowVector<CatalogInstance> catalogInstances; CowVector<DetachedWallEndpoint> detachedWallEndpoints; };
+enum class ValidationCode : std::uint8_t { InvalidProjectId, EmptyProjectName, InvalidWallId, DuplicateWallId, NonFiniteCoordinate, ZeroLengthWall, InvalidWallHeight, InvalidWallThickness, InvalidLevel, DuplicateLevelId, UnknownWallLevel, InvalidOpening, DuplicateOpeningId, OpeningOutOfBounds, InvalidCatalogInstance, DuplicateCatalogInstanceId, UnknownCatalogLevel, UnknownCatalogHost, InvalidWallJoin, DuplicateWallJoinId, InvalidDetachedWallEndpoint };
 struct ValidationIssue { ValidationCode code; std::string elementId; std::string message; };
 [[nodiscard]] std::vector<ValidationIssue> validate(const Project& project);
 } // namespace bimob
