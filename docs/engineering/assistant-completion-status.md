@@ -1342,3 +1342,13 @@ Scope note: this checkpoint follows the owner's explicit continuation instructio
 - Documents/NCVES evidence-register blob SHA matches exactly: 2e70ccabae1fe7230f1ff678f28e27acf9b2b39b. EVD-123 continuity-index and EVD-126 checkpoint blob references are resolved; no SHA_PENDING placeholders remain.
 - Latest NCGS checkpoint: 019. Current code SHA 0c20682e3c871078f1d8a30359c8bb4fa2dc2513; CI run #102 / job 164378059860 SUCCESS / 50 tests.
 - A–Z item states and aggregate totals remain unchanged. No A–Z item is newly promoted to DONE. NCGS remains IN PROGRESS / NOT ACCEPTED pending Owner and Independent Auditor gates. No main write or merge occurred.
+
+
+### NCGS contract-governance evidence update 006 — 2027-01-01
+
+- Owner explicitly confirmed that this repository (2nw8m4zf5y-jpg/Bimob) is the NAGAPLAS product repository under its legacy name and is within NCGS scope. This is recorded as ENG-NCGS-OD-008 in Documents; Owner EAX record 103 blob 16bdb92b702e3bc72d60284e09df35084d781e25, archive commit d54beda66a58549812e3710789dcf99c36247238.
+- Documents NCGS Engineering branch head: af6dc9bb2c0f92d9abee2ff5d563fcdcde1d7636.
+- NCVES evidence mirror branch head: 2bf299263a2191a10ef274a926f8b439aef460c2.
+- The feature/nagaplas-foundation-001 branch was inspected at SHA 63770ef0903c0820ea6853951209f8eb39a6bbd2; 14 candidate artifact blobs were recorded in Documents Addendum 003. These are not 14 approved standalone contracts.
+- GitHub branch enumeration returned 40 branches, but recursive tree inspection across all 40 branches is not complete. NCGS EDIT-009 remains IN PROGRESS; index remains PARTIAL. OD-007 remains NOT APPROVED and was not implemented.
+- No NCGS IDs, candidate classifications, lifecycle approvals, normative changes, main writes, merges or product A–Z status promotions were made.
